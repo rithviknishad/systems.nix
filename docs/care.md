@@ -628,3 +628,40 @@ video pipeline isn't probeable without a live viewer; add one line per camera
 you onboard. The mock vitals devices are outbound-only and unprobeable; their
 failure shows up as stale observations. Alerts go to the usual
 `avocado-alerts` ntfy topic ([Monitoring](monitoring.md)).
+
+## Throwaway: care-plugs-test
+
+A **temporary**, minimal CARE in `k8s/care-plugs-test/` (namespace
+`care-plugs-test`) for testing relative plug URLs in care_fe
+([ohcnetwork/care_fe#17184](https://github.com/ohcnetwork/care_fe/pull/17184))
+with the [care_flappy_filly](https://github.com/rithviknishad/care_flappy_filly) MFE.
+Public at `https://care-plugs-relative-remote-entry.rithviknishad.dev`, one
+origin with **nothing absolute baked in**:
+
+| Path | Backend |
+|---|---|
+| `/api/*` | `care-backend` (stock `ghcr.io/ohcnetwork/care:latest`) |
+| `/plugs/care_flappy_filly/*` | `care-flappy-filly-fe` (built with `--base=/plugs/care_flappy_filly/`) |
+| `/*` | `care-fe` built from the PR branch with an **empty** `REACT_CARE_API_URL` |
+
+The plug is registered with a **relative** `meta.url`
+(`/plugs/care_flappy_filly/assets/remoteEntry.js`) plus
+`localPath: /plugs/care_flappy_filly` for its translations.
+
+```sh
+just care-plugs-test-images [fe_ref] [fe_repo] [plug_ref]   # build + import into k3s
+just care-plugs-test-deploy     # manifests + random in-cluster Secret
+just care-plugs-test-seed       # load_fixtures + register the plug (once, empty DB)
+just care-plugs-test-register   # (re)register the plug (relative url)
+just care-plugs-test-status
+```
+
+Deliberately cut corners (it's disposable): no object storage (uploads
+fail; flappy filly only keeps its high score in user preferences), no backups,
+no stable JWKS (a backend restart logs everyone out), DB on `local-path`
+(dies with the namespace), the Secret is generated in-cluster rather than
+sops-managed, demo creds (`admin`/`admin`, `care-doctor`/`Ohcn@123`), and no
+Gatus probe or gallery tile. **Remove when done:** `just
+care-plugs-test-destroy`, drop its host from `modules/cloudflared.nix` (+ `just
+deploy`), delete the CNAME in Cloudflare, and delete `k8s/care-plugs-test/`,
+its recipes and this section.

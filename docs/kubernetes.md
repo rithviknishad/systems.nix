@@ -128,6 +128,9 @@ containerd — upstream either publishes no image or bakes config/plugins in at
 build time. Nightly `pg_dump` CronJobs back up both databases. Documented on
 its own [CARE](care.md) page.
 
+A throwaway single-origin CARE for plug testing lives in
+`k8s/care-plugs-test/` — see [CARE → Throwaway: care-plugs-test](care.md#throwaway-care-plugs-test).
+
 ### ONVIF Console — `k8s/onvif-console/`
 
 10bedicu's [onvif-console](https://github.com/10bedicu/onvif-console), a browser

@@ -636,6 +636,65 @@ care-dns:
     for h in care care-api care-teleicu-gateway care-teleicu-devices mock-ptz-camera; do \
         cloudflared tunnel route dns avocado "$h.rithviknishad.dev"; done
 
+# --- CARE plugs test (THROWAWAY; k8s/care-plugs-test) ------------------------
+# Minimal single-origin CARE for testing care_fe relative plug URLs (PR
+# ohcnetwork/care_fe#17184) with the care_flappy_filly MFE, at
+# https://care-plugs-relative-remote-entry.rithviknishad.dev. See
+# docs/care.md "Throwaway: care-plugs-test". Remove with
+# `just care-plugs-test-destroy` (+ the cloudflared host).
+
+care_plugs_test_origin := "https://care-plugs-relative-remote-entry.rithviknishad.dev"
+
+# Build care_fe at `fe_ref` (default: the PR branch) with an EMPTY
+# REACT_CARE_API_URL (relative /api), plus the flappy filly MFE built for
+# /plugs/care_flappy_filly/, and import both into avocado's k3s.
+care-plugs-test-images fe_ref="claude/plugs-relative-remoteentry-urls-9962fc" fe_repo="ohcnetwork/care_fe" plug_ref="main":
+    rm -rf {{care_build}}/care_fe-plugs-test
+    mkdir -p {{care_build}}
+    git clone --depth 1 --branch {{fe_ref}} https://github.com/{{fe_repo}} {{care_build}}/care_fe-plugs-test
+    printf 'REACT_CARE_API_URL=\n' > {{care_build}}/care_fe-plugs-test/.env.local
+    docker build -t care-fe-plugs-test:local {{care_build}}/care_fe-plugs-test
+    docker build -t care-flappy-filly-fe:local --build-arg CARE_FLAPPY_FILLY_REF={{plug_ref}} k8s/care-plugs-test/flappy-filly-fe
+    docker save care-fe-plugs-test:local care-flappy-filly-fe:local | ssh {{NIX_SSHOPTS}} {{target}} 'k3s ctr images import -'
+
+# Apply the manifests and create the Secret (random Postgres password +
+# Django key, generated here and never printed or stored outside the cluster
+# — acceptable only because the whole stack is disposable). Idempotent: an
+# existing Secret is kept, or Postgres would lose its password.
+care-plugs-test-deploy:
+    #!/usr/bin/env sh
+    set -eu
+    k() { KUBECONFIG={{kubeconfig_path}} kubectl -n care-plugs-test "$@"; }
+    KUBECONFIG={{kubeconfig_path}} kubectl apply -k k8s/care-plugs-test
+    if ! k get secret care-plugs-test-secret >/dev/null 2>&1; then
+        pw=$(python3 -c 'import secrets; print(secrets.token_hex(24))')
+        k create secret generic care-plugs-test-secret \
+            --from-literal=POSTGRES_PASSWORD="$pw" \
+            --from-literal=DATABASE_URL="postgres://care:$pw@postgres:5432/care" \
+            --from-literal=DJANGO_SECRET_KEY="$(python3 -c 'import secrets; print(secrets.token_hex(48))')"
+    fi
+
+# Seed demo data (facility, patients, care-doctor/Ohcn@123 etc. and
+# admin/admin), then register the plug. Same Faker/DEBUG caveats as
+# care-seed-demo. Run once, on an empty DB.
+care-plugs-test-seed:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n care-plugs-test exec deploy/care-backend -- \
+        sh -c 'pip install -q Faker==38.2.0 && DJANGO_DEBUG=true python manage.py load_fixtures'
+    just care-plugs-test-register
+
+# Register (idempotently) the flappy filly plug with a RELATIVE url — the
+# behaviour under test.
+care-plugs-test-register:
+    just care_origin={{care_plugs_test_origin}} care-register-plug care_flappy_filly '{"url":"/plugs/care_flappy_filly/assets/remoteEntry.js","localPath":"/plugs/care_flappy_filly","name":"care_flappy_filly"}'
+
+care-plugs-test-status:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n care-plugs-test get pods,svc,ingress,pvc
+
+# Tear the whole thing down (namespace incl. its DB volume).
+[confirm("Delete the care-plugs-test namespace and its database?")]
+care-plugs-test-destroy:
+    KUBECONFIG={{kubeconfig_path}} kubectl delete namespace care-plugs-test
+
 # --- ONVIF Camera Testing Console (10bedicu/onvif-console) --------------------
 # Vendor-neutral ONVIF PTZ testing console (k8s/onvif-console). Public host is
 # Access-gated (no auth of its own; relays camera credentials). See

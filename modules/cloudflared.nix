@@ -51,6 +51,9 @@ in
         "care-api.rithviknishad.dev" = "http://localhost:80";
         "care-teleicu-gateway.rithviknishad.dev" = "http://localhost:80";
         "care-teleicu-devices.rithviknishad.dev" = "http://localhost:80";
+        # THROWAWAY single-origin CARE for testing relative plug URLs
+        # (k8s/care-plugs-test, care_fe#17184). Remove with the stack.
+        "care-plugs-relative-remote-entry.rithviknishad.dev" = "http://localhost:80";
         # Mock PTZ camera web UI (k8s/care-teleicu) — a throwaway ONVIF/RTSP
         # simulator with baked-in admin/admin Basic auth. Public by choice for
         # convenient demos; deliberately NOT Access-gated (unlike

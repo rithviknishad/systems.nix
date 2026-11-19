@@ -1,0 +1,317 @@
+# THROWAWAY CARE stack for testing care_fe relative plug URLs
+# (https://github.com/ohcnetwork/care_fe/pull/17184). Delete when done:
+#   just care-plugs-test-destroy
+#
+# Visit: https://care-plugs-relative-remote-entry.rithviknishad.dev
+#
+# ONE origin, path-routed by Traefik, NOTHING absolute baked in anywhere:
+#   /api/*                       -> care-backend (stock upstream image)
+#   /plugs/care_flappy_filly/*   -> care_flappy_filly MFE (flappy-filly-fe/)
+#   /*                           -> care_fe built from the PR branch with an
+#                                   EMPTY REACT_CARE_API_URL (relative API)
+# The plug_config row uses a RELATIVE url
+# (/plugs/care_flappy_filly/assets/remoteEntry.js) — the thing under test.
+#
+# Deliberately minimal vs k8s/care: no object storage (file uploads won't
+# work; flappy filly only stores its high score in user preferences via /api),
+# no plugs baked into the backend (care_flappy_filly is FE-only), no backups,
+# no stable JWKS (care writes one to the container fs; a backend restart
+# just logs everyone out), no Gatus probe / gallery tile (short-lived).
+# Postgres is on default `local-path` (reclaim Delete) ON PURPOSE: destroying
+# the namespace should take the data with it.
+#
+# All pods pin to avocado: the :local images are only imported into
+# avocado's containerd (the cluster also has the headless/g8way workers).
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: care-plugs-test
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: care-backend-env
+  namespace: care-plugs-test
+data:
+  DJANGO_SETTINGS_MODULE: config.settings.deployment
+  # TLS terminates at Cloudflare; the hop to the pod is plain http.
+  DJANGO_SECURE_SSL_REDIRECT: "false"
+  DJANGO_ALLOWED_HOSTS: '["*"]'
+  CORS_ALLOWED_ORIGINS: '["https://care-plugs-relative-remote-entry.rithviknishad.dev"]'
+  CSRF_TRUSTED_ORIGINS: '["https://care-plugs-relative-remote-entry.rithviknishad.dev"]'
+  CURRENT_DOMAIN: https://care-plugs-relative-remote-entry.rithviknishad.dev
+  BACKEND_DOMAIN: https://care-plugs-relative-remote-entry.rithviknishad.dev
+  REDIS_URL: redis://redis:6379/0
+  CELERY_BROKER_URL: redis://redis:6379/0
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: "5432"
+  POSTGRES_USER: care
+  POSTGRES_DB: care
+  GUNICORN_WORKERS: "2"
+  CELERY_WORKER_CONCURRENCY: "1"
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: care-db
+  namespace: care-plugs-test
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  namespace: care-plugs-test
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: postgres }
+  template:
+    metadata:
+      labels: { app: postgres }
+    spec:
+      nodeSelector: { kubernetes.io/hostname: avocado }
+      containers:
+        - name: postgres
+          image: postgres:17-alpine
+          envFrom:
+            - configMapRef: { name: care-backend-env }
+            - secretRef: { name: care-plugs-test-secret }
+          ports: [{ containerPort: 5432 }]
+          volumeMounts:
+            - { name: db, mountPath: /var/lib/postgresql/data }
+      volumes:
+        - name: db
+          persistentVolumeClaim: { claimName: care-db }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: care-plugs-test
+spec:
+  selector: { app: postgres }
+  ports: [{ port: 5432 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: care-plugs-test
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: redis }
+  template:
+    metadata:
+      labels: { app: redis }
+    spec:
+      nodeSelector: { kubernetes.io/hostname: avocado }
+      containers:
+        - name: redis
+          image: redis:8-alpine
+          ports: [{ containerPort: 6379 }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  namespace: care-plugs-test
+spec:
+  selector: { app: redis }
+  ports: [{ port: 6379 }]
+---
+# --- care backend (stock upstream image; no plugs needed) ---------------------
+# enableServiceLinks: false everywhere — the `postgres` Service would inject
+# POSTGRES_PORT=tcp://..., which wait_for_db.sh misreads (see k8s/care).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: care-backend
+  namespace: care-plugs-test
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: care-backend }
+  template:
+    metadata:
+      labels: { app: care-backend }
+    spec:
+      nodeSelector: { kubernetes.io/hostname: avocado }
+      enableServiceLinks: false
+      containers:
+        - name: api
+          image: ghcr.io/ohcnetwork/care:latest
+          command: [bash, start.sh]
+          envFrom:
+            - configMapRef: { name: care-backend-env }
+            - secretRef: { name: care-plugs-test-secret }
+          ports: [{ containerPort: 9000 }]
+          # 500s until celery-beat finishes migrations (upstream ordering);
+          # startupProbe gates liveness so slow collectstatic can't kill it.
+          startupProbe:
+            httpGet: { path: /ping/, port: 9000 }
+            periodSeconds: 10
+            failureThreshold: 90
+          readinessProbe:
+            httpGet: { path: /ping/, port: 9000 }
+            timeoutSeconds: 20
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: care-backend
+  namespace: care-plugs-test
+spec:
+  selector: { app: care-backend }
+  ports: [{ port: 9000 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: care-celery-worker
+  namespace: care-plugs-test
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: care-celery-worker }
+  template:
+    metadata:
+      labels: { app: care-celery-worker }
+    spec:
+      nodeSelector: { kubernetes.io/hostname: avocado }
+      enableServiceLinks: false
+      containers:
+        - name: worker
+          image: ghcr.io/ohcnetwork/care:latest
+          command: [bash, celery_worker.sh]
+          envFrom:
+            - configMapRef: { name: care-backend-env }
+            - secretRef: { name: care-plugs-test-secret }
+---
+# celery beat also runs migrate + sync_permissions_roles + sync_valueset.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: care-celery-beat
+  namespace: care-plugs-test
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: care-celery-beat }
+  template:
+    metadata:
+      labels: { app: care-celery-beat }
+    spec:
+      nodeSelector: { kubernetes.io/hostname: avocado }
+      enableServiceLinks: false
+      containers:
+        - name: beat
+          image: ghcr.io/ohcnetwork/care:latest
+          command: [bash, celery_beat.sh]
+          envFrom:
+            - configMapRef: { name: care-backend-env }
+            - secretRef: { name: care-plugs-test-secret }
+          startupProbe:
+            exec:
+              command: [test, -f, /tmp/healthy]
+            periodSeconds: 10
+            failureThreshold: 120
+---
+# --- care_fe from the PR branch (built with an empty REACT_CARE_API_URL) -------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: care-fe
+  namespace: care-plugs-test
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: care-fe }
+  template:
+    metadata:
+      labels: { app: care-fe }
+    spec:
+      nodeSelector: { kubernetes.io/hostname: avocado }
+      containers:
+        - name: nginx
+          image: care-fe-plugs-test:local
+          imagePullPolicy: Never
+          ports: [{ containerPort: 80 }]
+          readinessProbe:
+            httpGet: { path: /, port: 80 }
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: care-fe
+  namespace: care-plugs-test
+spec:
+  selector: { app: care-fe }
+  ports: [{ port: 80 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: care-flappy-filly-fe
+  namespace: care-plugs-test
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: care-flappy-filly-fe }
+  template:
+    metadata:
+      labels: { app: care-flappy-filly-fe }
+    spec:
+      nodeSelector: { kubernetes.io/hostname: avocado }
+      containers:
+        - name: nginx
+          image: care-flappy-filly-fe:local
+          imagePullPolicy: Never
+          ports: [{ containerPort: 80 }]
+          readinessProbe:
+            httpGet: { path: /plugs/care_flappy_filly/assets/remoteEntry.js, port: 80 }
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: care-flappy-filly-fe
+  namespace: care-plugs-test
+spec:
+  selector: { app: care-flappy-filly-fe }
+  ports: [{ port: 80 }]
+---
+# Public via the Cloudflare Tunnel (modules/cloudflared.nix). Paths are
+# forwarded unmodified; Traefik matches the longest prefix first.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: care
+  namespace: care-plugs-test
+spec:
+  rules:
+    - host: care-plugs-relative-remote-entry.rithviknishad.dev
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service: { name: care-backend, port: { number: 9000 } }
+          - path: /plugs/care_flappy_filly
+            pathType: Prefix
+            backend:
+              service: { name: care-flappy-filly-fe, port: { number: 80 } }
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: care-fe, port: { number: 80 } }
