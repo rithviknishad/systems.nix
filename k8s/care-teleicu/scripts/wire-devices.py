@@ -9,7 +9,11 @@ Creates, on the given facility:
   - one ONVIF camera per stream in RTSPTOWEB_CONFIG_JSON, reusing the stream's
     id as the device's stream_id (so the declarative RTSPtoWeb seed keeps
     working unchanged) and the ONVIF host/creds embedded in its RTSP URL,
-  - a vitals-observation device for the mock HL7 monitor.
+  - a vitals-observation device for the mock HL7 monitor,
+  - the mock camera placed on a demo bed (MOCK_CAMERA_BED, from load_fixtures)
+    with one PTZ preset there, so the bed's TeleICU view has a feed and a
+    preset out of the box. Skipped (with a note) if the facility has no such
+    bed.
 Prints the gateway id, which goes into GATEWAY_DEVICE_ID
 (k8s/care-teleicu/care-teleicu.yaml). Camera creds go only into the request
 bodies; nothing secret is printed.
@@ -23,13 +27,16 @@ import json
 import sys
 import urllib.error
 import urllib.request
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 API = "https://care.rithviknishad.dev"
 GATEWAY_HOST = "care-teleicu-gateway.rithviknishad.dev"
 # One of the device_ids the mock HL7 monitor emits (mock_data/hl7-monitor.json
 # covers 192.168.1.11-20); the middleware matches observations on it.
 VITALS_ADDR = "192.168.1.13"
+# (parent location, bed) — both names as load_fixtures creates them.
+MOCK_CAMERA_BED = ("Ward A", "Bed 3")
+MOCK_CAMERA_PRESET = {"name": "Bed View", "ptz": {"x": 0.9, "y": 0.5, "zoom": 0.0}, "sort_index": 1}
 
 facility, user, password = sys.argv[1], sys.argv[2], sys.argv[3]
 
@@ -92,11 +99,12 @@ gateway = ensure(
     {"endpoint_address": GATEWAY_HOST, "insecure": False},
 )
 
+mock_camera = None
 for stream_id, stream in streams.items():
     u = urlsplit(stream["channels"]["0"]["url"])
     ven = vendor(u)
     label = "mock" if ven == "Mock PTZ" else u.hostname
-    ensure(
+    did = ensure(
         {"care_type": "camera", "manufacturer": ven, "registered_name": f"{ven} camera ({label})", "user_friendly_name": f"{ven} Camera"},
         {
             "type": "ONVIF",
@@ -107,11 +115,41 @@ for stream_id, stream in streams.items():
             "stream_id": stream_id,
         },
     )
+    if ven == "Mock PTZ":
+        mock_camera = did
 
 ensure(
     {"care_type": "vitals-observation", "registered_name": "Mock HL7 Monitor", "user_friendly_name": "HL7 Monitor"},
     {"type": "HL7-Monitor", "gateway": gateway, "endpoint_address": VITALS_ADDR},
 )
+
+
+def find_location(name, parent=""):
+    # parent="" selects root locations (CARE special-cases the empty filter);
+    # `name` is icontains, so match exactly here.
+    q = f"/api/v1/facility/{facility}/location/?limit=100&parent={parent}&name={quote(name)}"
+    return next((loc for loc in call("GET", q, token=token)["results"] if loc["name"] == name), None)
+
+
+ward = find_location(MOCK_CAMERA_BED[0])
+bed = ward and find_location(MOCK_CAMERA_BED[1], ward["id"])
+if mock_camera and bed:
+    # associate_location 400s when the device is already there, so check first.
+    current = call("GET", f"{dev_path}{mock_camera}/", token=token).get("current_location") or {}
+    if current.get("id") != bed["id"]:
+        call("POST", f"{dev_path}{mock_camera}/associate_location/", {"location": bed["id"]}, token)
+    print(f"placed    {mock_camera}  mock camera on {' / '.join(MOCK_CAMERA_BED)}")
+    presets_path = f"/api/camera_device/{mock_camera}/position_presets/"
+    presets = call("GET", f"{presets_path}?limit=100&location={bed['id']}", token=token)["results"]
+    preset = next((p for p in presets if p["name"] == MOCK_CAMERA_PRESET["name"]), None)
+    body = {**MOCK_CAMERA_PRESET, "location": bed["id"]}
+    if preset:
+        call("PUT", f"{presets_path}{preset['id']}/", body, token)
+    else:
+        preset = call("POST", presets_path, body, token)
+    print(f"preset    {preset['id']}  {MOCK_CAMERA_PRESET['name']}")
+elif mock_camera:
+    print(f"skipped mock camera placement: no {' / '.join(MOCK_CAMERA_BED)} on this facility")
 
 print(f"\nGATEWAY_DEVICE_ID={gateway}")
 print("-> set it in k8s/care-teleicu/care-teleicu.yaml, `just care-teleicu-deploy`, then restart teleicu-middleware + teleicu-celery")

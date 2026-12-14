@@ -156,6 +156,13 @@ Five images can't be consumed from upstream registries as-is:
 | `care-teleicu-devices-fe:local` | upstream publishes no image |
 | `mock-ptz-camera:local` | upstream publishes no image |
 
+The TeleICU gateway itself (middleware + celery, and its nginx reverse proxy)
+is **not** built here: it tracks the gateway repo's `develop` branch through
+the published `ghcr.io/10bedicu/teleicu_gateway{,_nginx}:latest` images
+(upstream CI pushes `:latest` on every `develop` push), with
+`imagePullPolicy: Always`, so `kubectl -n care-teleicu rollout restart
+deploy/teleicu-middleware deploy/teleicu-celery` rolls to the newest build.
+
 `just care-images` and `just care-teleicu-images` shallow-clone upstream into
 the gitignored `.build/`, `docker build` (docker exists solely for this — see
 [`docker.nix`](nix-modules.md#dockernix--local-image-builds)), and pipe
@@ -267,7 +274,7 @@ the one that applies migrations (see [Architecture](#architecture)).
 
 ```sh
 just care-images <be_ref> <fe_ref>   # build + import backend, SPA, ABDM MFE
-just care-teleicu-images    # build + import MFE + mock camera
+just care-teleicu-images    # build + import devices MFE + mock camera (gateway: ghcr :latest)
 just care-secrets           # create secrets/care.enc.yaml   (see k8s/care/secret.example.yaml)
 just care-teleicu-secrets   # create secrets/care-teleicu.enc.yaml
 just care-deploy            # namespace care: manifests + sops secret
@@ -316,6 +323,9 @@ sets (care and the gateway each need their **own**).
    host + creds come from its RTSP URL, so the declarative streams below keep
    working unchanged), and the **mock HL7 monitor** vitals device
    (`endpoint_address` = one of the mock's `device_id`s, `192.168.1.13`).
+   It also **places the mock camera on Ward A / Bed 3** (fixture locations)
+   with a "Bed View" PTZ preset, so that bed's TeleICU view shows a feed and
+   a preset out of the box (skipped if the facility has no such bed).
    Idempotent by `registered_name` (existing devices are PUT); secrets are
    never printed. It prints the gateway device ID. This is what a DB
    reset/restore needs afterwards — devices live in the CARE DB.
@@ -359,7 +369,52 @@ sets (care and the gateway each need their **own**).
       `stream_id` — all top-level, see the note in step 2).
 
    The **Vitals observation device** for the mock HL7 monitor is also
-   created by `care-wire-devices`.
+   created by `care-wire-devices`. It only feeds CARE once it's attached to
+   a patient **encounter**: the middleware's `automated_observations` task
+   asks CARE for the gateway's monitors with `current_encounter` set and
+   records their latest reading into that encounter. Until then the mock's
+   `POST /update_observations` 200s land in the middleware only, and the
+   task logs `Found 0 monitors` (which still proves the gateway → CARE JWT
+   trust works: a broken trust is a 401, not an empty list).
+
+   > **Gateway history (2026-12-04 → 12-14).** The gateway's `develop`
+   > (= ghcr `:latest`) used to send each observation's `interpretation` as
+   > a string (`"normal"`), but CARE's `ObservationSpec` has required a dict
+   > since `emr` 0066 — so every hourly
+   > `POST /api/vitals_observation_device/automated_observations/<id>/record/`
+   > 500'd (the `care_teleicu_devices` plug lets the pydantic error escape),
+   > and an unauthenticated request to the public gateway could move cameras
+   > and mint stream tokens (DRF's default `AllowAny`). Until the fixes
+   > merged, the middleware + celery ran a locally built image with the open
+   > PRs merged in. On 2026-12-14 all three landed in `develop` (`a22ddee`)
+   > and the Deployments went back to ghcr `:latest`:
+   > - [#23](https://github.com/10bedicu/teleicu_gateway/pull/23) —
+   >   `interpretation` as `{display, code (HL7 v3 N/L/H), highlight}`, the
+   >   monitor's alarm limits as one `normal` reference range; S3 observation
+   >   dump every 30 min (was 30 s), JSON body, Redis keys deleted only after
+   >   upload.
+   > - [#26](https://github.com/10bedicu/teleicu_gateway/pull/26) —
+   >   `IsAuthenticated` by default; `Authorization: Care_Bearer <jwt>`
+   >   (verified against CARE's `/api/gateway_device/jwks.json/`) required on
+   >   every camera action, both `getToken` endpoints and `/devices/status`.
+   >   CARE's `GatewayClient` already signs every gateway call that way, so
+   >   the UI is unaffected; `update_observations` (mock vitals),
+   >   `verifyToken` (stream server) and `health/*` stay public.
+   > - [#25](https://github.com/10bedicu/teleicu_gateway/pull/25) — ONVIF
+   >   requests time out (`CAMERA_REQUEST_TIMEOUT`, default 10 s) and move
+   >   polling has a deadline (`CAMERA_MOVE_TIMEOUT`, default 30 s), answering
+   >   504 instead of a hung sync worker that also stalls the health check.
+   >
+   > Known upstream wart: when a camera is unreachable the middleware logs
+   > the whole camera request, **ONVIF password included**
+   > (`onvif_zeep_camera_controller.py`), and Vector ships pod logs to
+   > VictoriaLogs. Live vitals in the bed view (WebSocket from the gateway)
+   > never depended on any of this.
+   >
+   > Testing it by hand: the middleware's `AppConfig.ready()` runs
+   > `cache.clear()`, so **any** `manage.py` invocation in the middleware pod
+   > wipes the Redis observation buffer first — sleep ~15 s before calling
+   > the task, or it reports `No observations ... stored in redis`.
    WS-Discovery multicast doesn't cross the pod network, so onboarding is
    always by explicit address — which is how CARE does it anyway. (A
    ventilator mock Deployment also exists but is parked at `replicas: 0`: the
@@ -377,6 +432,21 @@ sets (care and the gateway each need their **own**).
    > `80 → containerPort 8080`, so the hardcoded port 80 still lands on the
    > mock's real listener. If a future real camera's ONVIF is ever on a
    > non-80 port, it needs the same Service-level alias (or an upstream fix).
+
+   > **An offline camera used to stall the whole gateway** (fixed by
+   > teleicu_gateway#25, in `develop` since 2026-12-14). Each PTZ/status call
+   > to an unreachable camera blocked in the middleware for ~25 s (the ONVIF
+   > client is synchronous), and a few of them back to back starved its
+   > probes (observed 2026-11-27, opening the then-offline CP Plus and
+   > MATRIX): `teleicu-middleware` went unready, `reverse-proxy` (whose probe
+   > goes through it) 502'd, Traefik answered `no available server` on the
+   > gateway host, and `mock-vitals-hl7` crash-looped because it couldn't
+   > POST — which is where most of that Deployment's restart count comes
+   > from. Now such a call answers 504 after `CAMERA_REQUEST_TIMEOUT` (10 s)
+   > and the probes stay green (verified 2026-12-14). Gatus'
+   > `teleicu/cameras` group still shows which cameras are down. The
+   > middleware's error log prints the camera's credentials on such failures
+   > (upstream), so treat its logs as sensitive.
 
 ### Declarative camera streams
 

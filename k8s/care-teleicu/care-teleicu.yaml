@@ -53,7 +53,7 @@ data:
   # Set after registering the device; enables automated vitals observations
   # and is sent as X-Gateway-Id when the middleware calls CARE. Restart the
   # middleware after changing this.
-  GATEWAY_DEVICE_ID: "4811afd7-3f7c-4689-997d-f0e3f92cf826"
+  GATEWAY_DEVICE_ID: "a22d676c-9ec3-4a21-bbcc-60cbbbbd8c9e"
 ---
 # --- Postgres -----------------------------------------------------------------
 apiVersion: v1
@@ -150,7 +150,12 @@ spec:
       enableServiceLinks: false
       containers:
         - name: middleware
+          # Tracks the gateway's `develop` branch: upstream CI pushes :latest
+          # on every develop push (staging/tags get other tags). Always pull,
+          # so a rollout restart picks up the newest develop build:
+          #   kubectl -n care-teleicu rollout restart deploy/teleicu-middleware deploy/teleicu-celery
           image: ghcr.io/10bedicu/teleicu_gateway:latest
+          imagePullPolicy: Always
           # collectstatic + daphne on :8090 (upstream compose command).
           command: [sh, /app/start-backend.sh]
           envFrom:
@@ -199,7 +204,9 @@ spec:
       enableServiceLinks: false # see teleicu-middleware
       containers:
         - name: celery
+          # Same image as teleicu-middleware — restart both together.
           image: ghcr.io/10bedicu/teleicu_gateway:latest
+          imagePullPolicy: Always
           command: [sh, /app/start-celery.sh]
           envFrom:
             - configMapRef: { name: teleicu-env }

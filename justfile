@@ -399,8 +399,10 @@ care-abdm-fe-image:
 # k3s ctr needs root.
 care-images be_ref="develop" fe_ref="develop" be_repo="ohcnetwork/care" fe_repo="ohcnetwork/care_fe": (care-backend-image be_ref be_repo) (care-fe-image fe_ref fe_repo) care-abdm-fe-image
 
-# Build + import the TeleICU custom images (devices MFE + mock PTZ camera).
-# The gateway itself uses published ghcr.io/10bedicu images — no build needed.
+# Build + import the TeleICU custom images (devices MFE, mock PTZ camera).
+# The gateway (middleware + celery) and its nginx reverse proxy track the
+# gateway repo's `develop` via the published ghcr :latest images — no build;
+# `kubectl -n care-teleicu rollout restart` picks up a newer develop build.
 care-teleicu-images:
     rm -rf {{care_build}}/care_teleicu_devices_fe {{care_build}}/mock-ptz-camera
     mkdir -p {{care_build}}
