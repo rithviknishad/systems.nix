@@ -205,6 +205,7 @@ matched returns `http_status:404`.
 | `care-teleicu-devices.rithviknishad.dev` | TeleICU `teleicu-devices-fe` | [CARE](care.md) |
 | `mock-ptz-camera.rithviknishad.dev` | TeleICU `mock-ptz-camera` (mock UI, `admin`/`admin`) | [CARE](care.md) |
 | `care-plugs-relative-remote-entry.rithviknishad.dev` | THROWAWAY `care-plugs-test`: `/api` -> `care-backend`, `/plugs/care_flappy_filly` -> `care-flappy-filly-fe`, `/` -> `care-fe` | [CARE](care.md#throwaway-care-plugs-test) |
+| `care-passkey.rithviknishad.dev` | THROWAWAY `care-passkey`: `/api` -> `care-backend`, `/plugs/care_passkeys_fe` -> `care-passkeys-fe`, `/` -> `care-fe` | [CARE](care.md#throwaway-care-passkey) |
 | `suchi.rithviknishad.dev` | suchi `suchi` (own account auth) | [suchi](suchi.md) |
 | `mailpit.rithviknishad.dev` | Mailpit `mailpit` web inbox (own basic auth; SMTP not routed) | [Mailpit](mailpit.md) |
 | `apps.rithviknishad.dev` | Homepage `homepage` app gallery (no auth by design) | [App gallery](apps.md) |

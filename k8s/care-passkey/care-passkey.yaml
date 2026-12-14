@@ -1,0 +1,344 @@
+# THROWAWAY CARE 3.1 stack for testing passkey (WebAuthn) sign-in:
+#   backend plug  https://github.com/jesbinjoseph/care_passkeys
+#   FE plug (MFE) https://github.com/jesbinjoseph/care_passkeys_fe
+#   care_fe       stock develop, built with REACT_MFE_REGISTERED_COMPONENTS=
+#                 Login (the FE plug overrides it to add the button)
+# Delete when done: just care-passkey-destroy (see docs/care.md
+# "Throwaway: care-passkey" for the rest of the teardown).
+#
+# Visit: https://care-passkey.rithviknishad.dev
+#
+# ONE origin, path-routed by Traefik:
+#   /api/*                      -> care-backend (care develop + care_passkeys
+#                                  baked in; its API is /api/care_passkeys/*)
+#   /plugs/care_passkeys_fe/*   -> care_passkeys_fe MFE (passkeys-fe/)
+#   /*                          -> care_fe develop
+# The plug_config url and REACT_CARE_API_URL are absolute (this origin).
+#
+# WebAuthn binds every passkey to PASSKEY_RP_ID (the frontend host) and only
+# works over HTTPS — Cloudflare terminates TLS, so the browser sees https://.
+# Renaming the host invalidates every registered passkey.
+#
+# Same deliberate cut corners as k8s/care-plugs-test: no object storage
+# (uploads fail), no backups, no stable JWKS (a backend restart logs everyone
+# out), no Gatus probe / gallery tile, Postgres on `local-path` (reclaim
+# Delete) so destroying the namespace takes the data with it.
+#
+# All pods pin to avocado: the :local images are only imported into
+# avocado's containerd (the cluster also has the headless/g8way workers).
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: care-passkey
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: care-backend-env
+  namespace: care-passkey
+data:
+  DJANGO_SETTINGS_MODULE: config.settings.deployment
+  # TLS terminates at Cloudflare; the hop to the pod is plain http.
+  DJANGO_SECURE_SSL_REDIRECT: "false"
+  DJANGO_ALLOWED_HOSTS: '["*"]'
+  CORS_ALLOWED_ORIGINS: '["https://care-passkey.rithviknishad.dev"]'
+  CSRF_TRUSTED_ORIGINS: '["https://care-passkey.rithviknishad.dev"]'
+  CURRENT_DOMAIN: https://care-passkey.rithviknishad.dev
+  BACKEND_DOMAIN: https://care-passkey.rithviknishad.dev
+  REDIS_URL: redis://redis:6379/0
+  CELERY_BROKER_URL: redis://redis:6379/0
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: "5432"
+  POSTGRES_USER: care
+  POSTGRES_DB: care
+  GUNICORN_WORKERS: "2"
+  CELERY_WORKER_CONCURRENCY: "1"
+  # The build pip-installs care_passkeys, but upstream's prod.Dockerfile sets
+  # ENV ADDITIONAL_PLUGS only in its BUILDER stage, so the runtime image has
+  # none: without this the package is installed yet never in INSTALLED_APPS
+  # (no /api/care_passkeys, no migrations). At runtime only `name` (+
+  # `configs`) is read — package_name/version don't matter here, which is why
+  # this needn't carry the SHA the image was built at.
+  ADDITIONAL_PLUGS: '[{"name": "care_passkeys", "package_name": "git+https://github.com/jesbinjoseph/care_passkeys.git", "version": "@main"}]'
+  # care_passkeys settings, read from the environment (no `configs` above, so
+  # the image stays host-agnostic).
+  # Its system checks (care_passkeys.E001-E005) fail `migrate` — and so
+  # celery-beat — if these are missing or don't match, so every backend pod
+  # gets them via this ConfigMap. ALLOWED_ORIGINS is django-environ's list
+  # cast: comma-separated, NOT JSON.
+  PASSKEY_RP_ID: care-passkey.rithviknishad.dev
+  PASSKEY_ALLOWED_ORIGINS: https://care-passkey.rithviknishad.dev
+  PASSKEY_RP_NAME: CARE (passkey test)
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: care-db
+  namespace: care-passkey
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  namespace: care-passkey
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: postgres }
+  template:
+    metadata:
+      labels: { app: postgres }
+    spec:
+      nodeSelector: { kubernetes.io/hostname: avocado }
+      containers:
+        - name: postgres
+          image: postgres:17-alpine
+          envFrom:
+            - configMapRef: { name: care-backend-env }
+            - secretRef: { name: care-passkey-secret }
+          ports: [{ containerPort: 5432 }]
+          volumeMounts:
+            - { name: db, mountPath: /var/lib/postgresql/data }
+      volumes:
+        - name: db
+          persistentVolumeClaim: { claimName: care-db }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: care-passkey
+spec:
+  selector: { app: postgres }
+  ports: [{ port: 5432 }]
+---
+# Also the Django cache: care_passkeys keeps its single-use WebAuthn
+# challenges here (PASSKEY_CHALLENGE_TTL_SECONDS).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: care-passkey
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: redis }
+  template:
+    metadata:
+      labels: { app: redis }
+    spec:
+      nodeSelector: { kubernetes.io/hostname: avocado }
+      containers:
+        - name: redis
+          image: redis:8-alpine
+          ports: [{ containerPort: 6379 }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  namespace: care-passkey
+spec:
+  selector: { app: redis }
+  ports: [{ port: 6379 }]
+---
+# --- care backend (care develop + care_passkeys; `just care-passkey-backend-image`)
+# enableServiceLinks: false everywhere — the `postgres` Service would inject
+# POSTGRES_PORT=tcp://..., which wait_for_db.sh misreads (see k8s/care).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: care-backend
+  namespace: care-passkey
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: care-backend }
+  template:
+    metadata:
+      labels: { app: care-backend }
+    spec:
+      nodeSelector: { kubernetes.io/hostname: avocado }
+      enableServiceLinks: false
+      containers:
+        - name: api
+          image: care-backend-passkey:local
+          imagePullPolicy: Never
+          command: [bash, start.sh]
+          envFrom:
+            - configMapRef: { name: care-backend-env }
+            - secretRef: { name: care-passkey-secret }
+          ports: [{ containerPort: 9000 }]
+          # 500s until celery-beat finishes migrations (upstream ordering);
+          # startupProbe gates liveness so slow collectstatic can't kill it.
+          startupProbe:
+            httpGet: { path: /ping/, port: 9000 }
+            periodSeconds: 10
+            failureThreshold: 90
+          readinessProbe:
+            httpGet: { path: /ping/, port: 9000 }
+            timeoutSeconds: 20
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: care-backend
+  namespace: care-passkey
+spec:
+  selector: { app: care-backend }
+  ports: [{ port: 9000 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: care-celery-worker
+  namespace: care-passkey
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: care-celery-worker }
+  template:
+    metadata:
+      labels: { app: care-celery-worker }
+    spec:
+      nodeSelector: { kubernetes.io/hostname: avocado }
+      enableServiceLinks: false
+      containers:
+        - name: worker
+          image: care-backend-passkey:local
+          imagePullPolicy: Never
+          command: [bash, celery_worker.sh]
+          envFrom:
+            - configMapRef: { name: care-backend-env }
+            - secretRef: { name: care-passkey-secret }
+---
+# celery beat also runs migrate (incl. care_passkeys') + sync_permissions_roles
+# + sync_valueset.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: care-celery-beat
+  namespace: care-passkey
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: care-celery-beat }
+  template:
+    metadata:
+      labels: { app: care-celery-beat }
+    spec:
+      nodeSelector: { kubernetes.io/hostname: avocado }
+      enableServiceLinks: false
+      containers:
+        - name: beat
+          image: care-backend-passkey:local
+          imagePullPolicy: Never
+          command: [bash, celery_beat.sh]
+          envFrom:
+            - configMapRef: { name: care-backend-env }
+            - secretRef: { name: care-passkey-secret }
+          startupProbe:
+            exec:
+              command: [test, -f, /tmp/healthy]
+            periodSeconds: 10
+            failureThreshold: 120
+---
+# --- care_fe develop (`just care-passkey-fe-image`) ---------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: care-fe
+  namespace: care-passkey
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: care-fe }
+  template:
+    metadata:
+      labels: { app: care-fe }
+    spec:
+      nodeSelector: { kubernetes.io/hostname: avocado }
+      containers:
+        - name: nginx
+          image: care-fe-passkey:local
+          imagePullPolicy: Never
+          ports: [{ containerPort: 80 }]
+          readinessProbe:
+            httpGet: { path: /, port: 80 }
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: care-fe
+  namespace: care-passkey
+spec:
+  selector: { app: care-fe }
+  ports: [{ port: 80 }]
+---
+# --- care_passkeys_fe MFE (`just care-passkey-plug-fe-image`) -----------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: care-passkeys-fe
+  namespace: care-passkey
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: care-passkeys-fe }
+  template:
+    metadata:
+      labels: { app: care-passkeys-fe }
+    spec:
+      nodeSelector: { kubernetes.io/hostname: avocado }
+      containers:
+        - name: nginx
+          image: care-passkeys-fe:local
+          imagePullPolicy: Never
+          ports: [{ containerPort: 80 }]
+          readinessProbe:
+            httpGet: { path: /plugs/care_passkeys_fe/assets/remoteEntry.js, port: 80 }
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: care-passkeys-fe
+  namespace: care-passkey
+spec:
+  selector: { app: care-passkeys-fe }
+  ports: [{ port: 80 }]
+---
+# Public via the Cloudflare Tunnel (modules/cloudflared.nix). Paths are
+# forwarded unmodified; Traefik matches the longest prefix first.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: care
+  namespace: care-passkey
+spec:
+  rules:
+    - host: care-passkey.rithviknishad.dev
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service: { name: care-backend, port: { number: 9000 } }
+          - path: /plugs/care_passkeys_fe
+            pathType: Prefix
+            backend:
+              service: { name: care-passkeys-fe, port: { number: 80 } }
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: care-fe, port: { number: 80 } }

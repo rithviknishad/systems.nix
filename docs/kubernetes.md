@@ -130,6 +130,8 @@ its own [CARE](care.md) page.
 
 A throwaway single-origin CARE for plug testing lives in
 `k8s/care-plugs-test/` — see [CARE → Throwaway: care-plugs-test](care.md#throwaway-care-plugs-test).
+Another, for passkey sign-in (care_passkeys + care_passkeys_fe), lives in
+`k8s/care-passkey/` — see [CARE → Throwaway: care-passkey](care.md#throwaway-care-passkey).
 
 ### ONVIF Console — `k8s/onvif-console/`
 
