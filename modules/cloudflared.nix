@@ -58,6 +58,11 @@ in
         # (k8s/care-passkey). WebAuthn needs HTTPS, which Cloudflare's edge
         # provides. Remove with the stack.
         "care-passkey.rithviknishad.dev" = "http://localhost:80";
+        # careapps (k8s/careapps) — public static host for frontend-only CARE
+        # plugs at /plugs/<name>/, loaded cross-origin by any CARE deployment.
+        # Public by design: it serves only open-source build output (no data,
+        # no auth to bypass). See docs/careapps.md.
+        "careapps.rithviknishad.dev" = "http://localhost:80";
         # Mock PTZ camera web UI (k8s/care-teleicu) — a throwaway ONVIF/RTSP
         # simulator with baked-in admin/admin Basic auth. Public by choice for
         # convenient demos; deliberately NOT Access-gated (unlike

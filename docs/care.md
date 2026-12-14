@@ -506,6 +506,11 @@ any new `abdm` migrations.
 Upgrading a plug's pinned ref = re-run `just care-images` and roll the
 affected Deployments (see [Custom images](#custom-images-built-on-the-box-no-registry)).
 
+Frontend-only plugs (no backend half: the dental chart, I/O balance and
+pressure sore questionnaire groups) are hosted separately on
+[careapps](careapps.md) and registered per CARE instance with
+`just careapps-register <plug>`.
+
 ## ABDM (care-abdm plug)
 
 [care-abdm](https://github.com/ohcnetwork/care-abdm) integrates CARE with

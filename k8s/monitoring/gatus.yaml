@@ -296,6 +296,41 @@ data:
         alerts:
           - type: ntfy
 
+      # --- careapps: frontend-only CARE plugs (k8s/careapps) -----------------
+      # One probe per plug's remoteEntry.js through the full public path
+      # (edge -> tunnel -> Traefik -> nginx). A 404 here means every CARE
+      # instance that registered the plug silently renders without it. All
+      # plugs share one pod, so an outage fires all three at once.
+      - name: careapps-dental
+        group: ohcnetwork/careapps
+        url: "https://careapps.rithviknishad.dev/plugs/care_dental_fe/assets/remoteEntry.js"
+        interval: 5m
+        conditions:
+          - "[STATUS] == 200"
+          - "[CERTIFICATE_EXPIRATION] > 240h"
+        alerts:
+          - type: ntfy
+
+      - name: careapps-io-balance
+        group: ohcnetwork/careapps
+        url: "https://careapps.rithviknishad.dev/plugs/care_io_balance_fe/assets/remoteEntry.js"
+        interval: 5m
+        conditions:
+          - "[STATUS] == 200"
+          - "[CERTIFICATE_EXPIRATION] > 240h"
+        alerts:
+          - type: ntfy
+
+      - name: careapps-pressure-sore
+        group: ohcnetwork/careapps
+        url: "https://careapps.rithviknishad.dev/plugs/care_pressure_sore_fe/assets/remoteEntry.js"
+        interval: 5m
+        conditions:
+          - "[STATUS] == 200"
+          - "[CERTIFICATE_EXPIRATION] > 240h"
+        alerts:
+          - type: ntfy
+
       # --- care-box: CARE on the Raspberry Pi lumine (docs/care-box.md) ------
       # One origin through lumine's own tunnel, path-routed by nginx on the
       # Pi (plus a tailnet origin, probed last). Only /api/ reaches the
@@ -644,7 +679,7 @@ spec:
         app.kubernetes.io/name: gatus
       annotations:
         # Bump to roll the pod when the config changes.
-        checksum/config: config-v39
+        checksum/config: config-v40
     spec:
       securityContext:
         runAsNonRoot: true

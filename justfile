@@ -829,6 +829,55 @@ care-passkey-status:
 care-passkey-destroy:
     KUBECONFIG={{kubeconfig_path}} kubectl delete namespace care-passkey
 
+# --- careapps: public host for frontend-only CARE plugs (k8s/careapps) -------
+# Module-federation remotes served at
+# https://careapps.rithviknishad.dev/plugs/<name>/ for any CARE deployment to
+# load cross-origin. See docs/careapps.md.
+
+careapps_origin := "https://careapps.rithviknishad.dev"
+
+# Build every plug into one nginx image and import it into avocado's k3s.
+# Branches are resolved to commit SHAs first and printed, so the build log
+# and the image labels record exactly what is served (a SHA passes through).
+# After a rebuild: `just careapps-restart`.
+careapps-image dental_ref="care-3.1" io_balance_ref="care-3.1" pressure_sore_ref="care-3.1":
+    #!/usr/bin/env sh
+    set -eu
+    sha() { s=$(git ls-remote "https://github.com/rithviknishad/$1" "$2" | head -n1 | cut -f1); echo "${s:-$2}"; }
+    dental=$(sha care_dental_fe '{{dental_ref}}')
+    io=$(sha care_io_balance_fe '{{io_balance_ref}}')
+    sore=$(sha care_pressure_sore_fe '{{pressure_sore_ref}}')
+    echo "care_dental_fe        {{dental_ref}} @ $dental"
+    echo "care_io_balance_fe    {{io_balance_ref}} @ $io"
+    echo "care_pressure_sore_fe {{pressure_sore_ref}} @ $sore"
+    docker build -t careapps-plugs:local \
+        --build-arg CARE_DENTAL_FE_REF="$dental" \
+        --build-arg CARE_IO_BALANCE_FE_REF="$io" \
+        --build-arg CARE_PRESSURE_SORE_FE_REF="$sore" \
+        k8s/careapps/plugs
+    docker save careapps-plugs:local | ssh {{NIX_SSHOPTS}} {{target}} 'k3s ctr images import -'
+
+careapps-deploy:
+    KUBECONFIG={{kubeconfig_path}} kubectl apply -k k8s/careapps
+
+# Roll the pod onto a freshly imported :local image.
+careapps-restart:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n careapps rollout restart deploy/careapps-plugs
+    KUBECONFIG={{kubeconfig_path}} kubectl -n careapps rollout status deploy/careapps-plugs
+
+careapps-status:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n careapps get pods,svc,ingress
+
+# Register (idempotently) one careapps plug on a CARE instance (default:
+# avocado's care.rithviknishad.dev):
+#   just careapps-register care_dental_fe
+#   just careapps-register care_dental_fe https://care-box.rithviknishad.dev myadmin 's3cr3t'
+# slug and `name` are the federation name. localPath must be the FULL plug
+# URL: care_fe fetches <localPath>/locale/<lng>.json and, without one, falls
+# back to the remoteEntry's bare ORIGIN (careapps.../locale/), which 404s.
+careapps-register plug origin=care_origin user="admin" pass="admin":
+    just care_origin={{origin}} care-register-plug {{plug}} '{"url":"{{careapps_origin}}/plugs/{{plug}}/assets/remoteEntry.js","localPath":"{{careapps_origin}}/plugs/{{plug}}","name":"{{plug}}"}' '{{user}}' '{{pass}}'
+
 # --- ONVIF Camera Testing Console (10bedicu/onvif-console) --------------------
 # Vendor-neutral ONVIF PTZ testing console (k8s/onvif-console). Public host is
 # Access-gated (no auth of its own; relays camera credentials). See

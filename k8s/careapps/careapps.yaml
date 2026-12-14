@@ -1,0 +1,67 @@
+# careapps — a public static host for frontend-only CARE plugs
+# (module-federation remotes), one path per plug:
+#   https://careapps.rithviknishad.dev/plugs/<federation name>/assets/remoteEntry.js
+# Any CARE deployment (avocado's, care-box, a laptop) loads them cross-origin
+# by registering that URL in its plug_config. No backend, no data, no secrets:
+# one nginx pod over an image that bakes every plug in (plugs/Dockerfile).
+# See docs/careapps.md.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: careapps
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: careapps-plugs
+  namespace: careapps
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: careapps-plugs }
+  template:
+    metadata:
+      labels: { app: careapps-plugs }
+    spec:
+      # The :local image only exists in avocado's containerd (imported by
+      # `just careapps-image`), so the pod must not land on an agent.
+      nodeSelector: { kubernetes.io/hostname: avocado }
+      containers:
+        - name: nginx
+          image: careapps-plugs:local
+          imagePullPolicy: Never
+          ports: [{ containerPort: 80 }]
+          readinessProbe:
+            httpGet: { path: /plugs/care_dental_fe/assets/remoteEntry.js, port: 80 }
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { memory: 64Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: careapps-plugs
+  namespace: careapps
+spec:
+  selector: { app: careapps-plugs }
+  ports: [{ port: 80 }]
+---
+# Public via the Cloudflare Tunnel (modules/cloudflared.nix); paths are
+# forwarded unmodified. Only /plugs is routed: everything else on the host is
+# Traefik's 404. No gethomepage.dev tile: there is nothing to browse here
+# (no index page), only module entry points for CARE to load.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: careapps
+  namespace: careapps
+spec:
+  rules:
+    - host: careapps.rithviknishad.dev
+      http:
+        paths:
+          - path: /plugs
+            pathType: Prefix
+            backend:
+              service: { name: careapps-plugs, port: { number: 80 } }

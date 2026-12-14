@@ -133,6 +133,15 @@ A throwaway single-origin CARE for plug testing lives in
 Another, for passkey sign-in (care_passkeys + care_passkeys_fe), lives in
 `k8s/care-passkey/` — see [CARE → Throwaway: care-passkey](care.md#throwaway-care-passkey).
 
+### careapps (CARE plug host) — `k8s/careapps/`
+
+A public static host for frontend-only CARE plugs (module-federation remotes):
+one nginx pod over a box-built image that bakes in every plug, serving
+`https://careapps.rithviknishad.dev/plugs/<name>/` with CORS `*` so any CARE
+deployment can load them cross-origin through its `plug_config`
+(`just careapps-image`, `just careapps-deploy`). Documented on its own
+[careapps](careapps.md) page.
+
 ### ONVIF Console — `k8s/onvif-console/`
 
 10bedicu's [onvif-console](https://github.com/10bedicu/onvif-console), a browser
