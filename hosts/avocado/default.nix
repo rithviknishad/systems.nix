@@ -21,6 +21,7 @@
     ../../modules/cloudflared.nix
     ../../modules/docker.nix
     ../../modules/care-box.nix
+    ../../modules/claude-code.nix
 
     ../../modules/zerodha-kite.nix
     ../../modules/settle-up-mcp.nix

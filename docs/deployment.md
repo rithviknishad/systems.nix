@@ -193,6 +193,7 @@ the recipe:
 | `just eval` | evaluate config locally (no build) |
 | `just fmt` | format Nix files |
 | `just update [input]` | update all flake inputs (or one) |
+| `just claude-code-update [version]` | pin Claude Code to an upstream release (`latest` default, `stable`, or exact) in `pkgs/claude-code`; no `flake.lock` change. See [Claude Code](claude-code.md#updating) |
 | `just generations` | list the box's generations |
 | `just install` | fresh nixos-anywhere install (**destroys disks**) |
 

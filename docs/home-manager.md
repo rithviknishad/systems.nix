@@ -31,8 +31,11 @@ It ships two ways (see [the flake](nix-modules.md#the-flake-flakenix)):
 | `direnv` | `direnv` + `nix-direnv`, wired into zsh |
 | `opencode` | installs the `opencode` terminal AI agent |
 | `lens` | installs Lens (Kubernetes IDE, unfree) |
-| `claude-code` | installs Claude Code (unfree) |
 | `python` | installs `python3`; its bundled `python` symlink makes `python` resolve to python3 |
+
+> Claude Code used to be an app here. It's now system-level on every host
+> (`modules/claude-code.nix`), so it also reaches headless, which has no Home
+> Manager. See [Claude Code](claude-code.md).
 
 ## Notable details
 

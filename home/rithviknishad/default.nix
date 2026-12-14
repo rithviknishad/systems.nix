@@ -13,7 +13,6 @@
     ./apps/lens
     ./apps/zsh
     ./apps/ssh
-    ./apps/claude-code
     ./apps/direnv
     ./apps/python
   ];

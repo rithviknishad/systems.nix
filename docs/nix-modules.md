@@ -62,6 +62,7 @@ imports = [
   ../../modules/tailscale.nix ../../modules/k3s.nix
   ../../modules/monitoring.nix ../../modules/cloudflared.nix
   ../../modules/docker.nix ../../modules/care-box.nix
+  ../../modules/claude-code.nix
   ../../modules/zerodha-kite.nix ../../modules/settle-up-mcp.nix
   ../../users/rithviknishad.nix
 ];
@@ -371,6 +372,22 @@ Listed disks get `acknowledged="true"` on `smartmon_device_smart_healthy`,
 which `SmartDeviceUnhealthy` skips; the `SmartNvme*` alerts still watch them
 (see [Monitoring](monitoring.md#smart-smart-vmrulesyaml)). headless uses it for
 its worn-out NVMe.
+
+### `claude-code.nix` — Claude Code on every host
+
+Installs Claude Code system-wide on all three hosts and writes Claude
+Code's **managed** policy files. The package is the newer of nixpkgs' and our
+own upstream-manifest pin in `pkgs/claude-code` (bumped with
+`just claude-code-update`):
+
+- `/etc/claude-code/managed-settings.json`: telemetry off, plus `deny` rules
+  that keep the agent out of `/run/secrets`, the age keys, and `sops -d`.
+- `/etc/claude-code/CLAUDE.md`: per-host memory with the hostname, the
+  cluster roles and the repo's ground rules.
+
+It's system-level rather than Home Manager so it reaches headless (which has
+no Home Manager) and leaves `~/.claude/settings.json` writable. Login is
+per-host and interactive. See [Claude Code](claude-code.md).
 
 ## The system user (`users/rithviknishad.nix`)
 

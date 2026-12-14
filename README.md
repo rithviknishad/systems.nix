@@ -33,6 +33,8 @@ modules/
   desktop-cinnamon.nix        Cinnamon + LightDM, PipeWire, Bluetooth (g8way)
   jumpbox.nix                 cluster tools + sops-delivered admin kubeconfig (g8way)
   care-box.nix                control plane for the Pi lumine: host key + nightly backup pull
+  claude-code.nix             Claude Code + managed settings/memory, all hosts (docs/claude-code.md)
+pkgs/claude-code/             Claude Code pinned to an upstream release (`just claude-code-update`)
 users/rithviknishad.nix       user + authorized SSH key
 lumine/                       Raspberry Pi lumine (Raspberry Pi OS): CARE in a box at
                               care-box.rithviknishad.dev, driven from here by `just box-*`

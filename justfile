@@ -48,6 +48,19 @@ fmt:
 update *input:
     nix flake update {{input}}
 
+# Pin Claude Code to an upstream release (default: the `latest` channel; also
+# `stable` or an exact version like 2.1.331) by vendoring its manifest into
+# pkgs/claude-code. Doesn't touch flake.lock. Then `just eval`, build and deploy
+# (docs/claude-code.md).
+claude-code-update version="latest":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    base=https://downloads.claude.ai/claude-code-releases
+    v={{version}}
+    if [ "$v" = latest ] || [ "$v" = stable ]; then v=$(curl -fsSL "$base/$v"); fi
+    curl -fsSL "$base/$v/manifest.json" -o pkgs/claude-code/manifest.json
+    echo "pkgs/claude-code pinned to $v"
+
 # Edit the encrypted secrets file.
 secrets:
     sops {{secrets}}

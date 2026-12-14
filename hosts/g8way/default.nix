@@ -11,6 +11,7 @@
 # user's SSH key), and nh. Plus k3s agent (modules/k3s-agent.nix): joins
 # avocado over the tailnet, tainted so workloads only land here by opting in.
 # Plus host ZFS/SMART metrics for node-exporter (modules/monitoring.nix).
+# Plus Claude Code (modules/claude-code.nix).
 #
 # LAN NIC: enp0s25 (Intel I218-V, MAC 94:c6:91:14:ea:af). DHCP with no router
 # reservation — if the address moves, find it again by MAC:
@@ -36,6 +37,8 @@
     ../../modules/k3s-agent.nix
     # Host ZFS + SMART textfile metrics for node-exporter (docs/monitoring.md).
     ../../modules/monitoring.nix
+    # Claude Code + its managed settings/memory (docs/claude-code.md).
+    ../../modules/claude-code.nix
     ../../users/rithviknishad.nix
   ];
 
