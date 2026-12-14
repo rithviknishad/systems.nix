@@ -344,12 +344,25 @@ care_origin := "https://care.rithviknishad.dev"
 # shared, so this overwrites whatever ref was built last — roll back by
 # rebuilding from develop. Restart the three consumers afterwards to pick the
 # new image up:
-#   just care-backend-image rithviknishad/bodhi/ENG-737-test-fixtures rithviknishad/care
+#   just care-backend-image ENG-998                          # upstream branch
+#   just care-backend-image my-branch rithviknishad/care     # fork
 #   kubectl -n care rollout restart deploy/care-backend deploy/care-celery-worker deploy/care-celery-beat
+#
+# The append below carries ohcnetwork/care#3761 (still open): care-abdm's
+# signals import ReportUpload, whose FK targets emr.Template, but core never
+# imports the report models at app load — so Django's model check fails
+# (fields.E300) and all three backend pods crash-loop, beat included, so
+# nothing migrates. Verified still needed on develop 2026-12-04. The grep
+# makes it a no-op on any ref that already has the imports; delete this step
+# once #3761 merges. The imports must go LAST (the report models import from
+# care.emr.models itself).
 care-backend-image ref="develop" repo="ohcnetwork/care":
     rm -rf {{care_build}}/care
     mkdir -p {{care_build}}
     git clone --depth 1 --branch {{ref}} https://github.com/{{repo}} {{care_build}}/care
+    f={{care_build}}/care/care/emr/models/__init__.py; grep -q '^from \.report\.report_upload import' "$f" \
+        || { printf 'from .report.template import *  # noqa F403\nfrom .report.report_upload import *  # noqa F403\n' >> "$f" \
+        && echo "applied care#3761 (report-model registration) to $f"; }
     docker build -t care-backend:local \
         --build-arg ADDITIONAL_PLUGS="$(cat k8s/care/additional-plugs.json)" \
         -f {{care_build}}/care/docker/prod.Dockerfile {{care_build}}/care

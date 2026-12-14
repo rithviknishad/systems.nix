@@ -172,24 +172,32 @@ Each image has its own recipe — `care-backend-image <ref> [repo]`,
 all three. `care` and `care_fe` have **independent branches** (and may come
 from forks), so each takes its own ref.
 
-Currently deployed (2026-10-13):
+**Both repos track `develop`** (since 2026-11-27) — the recipes' defaults, so
+an upgrade is a plain `just care-images` + restart. Currently deployed
+(rebuilt 2026-12-14):
 
 | Image | Source |
 |---|---|
-| backend | `rithviknishad/care@rithviknishad/ENG-737-backup` @ `0d254c4` (fork: upstream `ohcnetwork/care@ENG-737-backup` + a cherry-pick of the report-model registration fix, [care#3761](https://github.com/ohcnetwork/care/pull/3761)) |
-| SPA | `ohcnetwork/care_fe@bodhi/questionnaire-actions` @ `a129f14` |
+| backend | `ohcnetwork/care@develop` @ `1711ebe` + the care#3761 fix (below) |
+| SPA | `ohcnetwork/care_fe@develop` @ `b079099` (includes [care_fe#17547](https://github.com/ohcnetwork/care_fe/pull/17547), merged 2026-12-04, which the SPA had run as a feature-branch build before this refresh) |
 | ABDM MFE | `ohcnetwork/care-abdm@969a278` (from `additional-plugs.json`) |
 
-Why the fork: every ENG-737 line so far lacks care#3761 (still open), and
-without it the care-abdm plug fails Django's model check at start —
-`emr.ReportUpload.template: (fields.E300) ... 'emr.Template' ... not
-installed` — so all three backend pods crash-loop (beat included, so nothing
-migrates). Moving to a new upstream branch = branch it on the fork, cherry-pick
-the fix (`82ae319`; the report imports go *last* in
-`care/emr/models/__init__.py`), build from the fork. Pre-flight a new backend
-image before restarting anything — a throwaway pod with the backend's env
-runs `check --tag models` (deterministic for E300; plain `check` is
-import-order dependent) and `migrate --plan` (read-only):
+**The care#3761 fix.** Upstream never imports the report models at app load
+([care#3761](https://github.com/ohcnetwork/care/pull/3761) fixes that, still
+open), and care-abdm's signals import `ReportUpload`, whose FK targets
+`emr.Template` — so with the plug, Django's model check fails at start
+(`emr.ReportUpload.template: (fields.E300) ... 'emr.Template' ... not
+installed`) and all three backend pods crash-loop (beat included, so nothing
+migrates). Verified still true on develop `1711ebe` (2026-12-14). Rather than a fork,
+`care-backend-image` appends the PR's two imports (*last* in
+`care/emr/models/__init__.py`) after cloning, guarded by a grep so it's a
+no-op on any ref that already has them; delete that step once #3761 merges.
+(Until 2026-11-27 this was a fork branch, `rithviknishad/care@rithviknishad/ENG-737-backup`,
+carrying a cherry-pick.)
+
+Pre-flight a new backend image before restarting anything — a throwaway pod
+with the backend's env runs `check --tag models` (deterministic for E300;
+plain `check` is import-order dependent) and `migrate --plan` (read-only):
 
 ```sh
 kubectl -n care run care-preflight --rm -i --restart=Never \
@@ -200,30 +208,58 @@ kubectl -n care run care-preflight --rm -i --restart=Never \
     "envFrom":[{"configMapRef":{"name":"care-backend-env"}},{"secretRef":{"name":"care-secret"}}]}]}}'
 ```
 
-The 2026-10-13 switch from the ENG-737-test-fixtures fork branch applied
-`emr` 0089–0094 (valueset `disable_composition`, immunization
-policy/recommendation/record, workspaces; all additive). The images it
-replaced are kept in k3s as `care-backend:pre-eng737-backup` /
-`care-fe:pre-eng737-backup`; to roll back, `just care-db-restore
-pinned/care-pre-ENG-737-backup-rollout-20261013.dump`, then on the box
-`k3s ctr images tag --force docker.io/library/care-backend:pre-eng737-backup
-docker.io/library/care-backend:local` (same for care-fe) and restart the
-Deployments as below.
+The 2026-11-27 switch to `develop` **could not migrate the DB forward**: the
+ENG-737 line was never merged as such, so the old DB sat at `emr` 0094 with
+14 migrations (0081–0094) develop doesn't have, while develop ends at its own,
+different `emr` 0083/0084. So the DB was reset (`care-db-reset`) and rebuilt
+from migrations + demo fixtures + the post-deploy wiring below. The images it
+replaced are kept in k3s as `care-backend:pre-develop` / `care-fe:pre-develop`;
+to roll back, on the box `k3s ctr images tag --force
+docker.io/library/care-backend:pre-develop docker.io/library/care-backend:local`
+(same for care-fe), then `just care-db-restore
+pinned/care-pre-develop-20261127.dump` (it restarts the backend), restart
+care-fe, and put the old `GATEWAY_DEVICE_ID`
+(`4811afd7-3f7c-4689-997d-f0e3f92cf826`) back. The image tag must come first:
+the restored DB needs the old code's migrations.
+
+The **2026-12-04 refresh** to the latest `develop` (`ddfd840` → `cdc603d`,
+SPA `5e02f9a` → `ef60eab`) would have migrated forward fine (pre-flight
+planned only additive `emr` 0085–0089), but the DB was deliberately reset
+and rebuilt from scratch anyway (migrations → `care-seed-demo` → plug
+registrations → ABDM bridge → `care-wire-devices` on "FACILITY WITH
+PATIENTS" → new `GATEWAY_DEVICE_ID`). The images it replaced are kept as
+`care-backend:develop-20261127` / `care-fe:develop-20261127` /
+`care-abdm-fe:develop-20261127`; rolling back is the same dance as above with
+those tags, `pinned/care-pre-reset-20261204-080503.dump` and the old
+`GATEWAY_DEVICE_ID` `9440e488-1576-48e5-8b73-7151db6999f3`.
+
+The **2026-12-14 refresh** to the latest `develop` (`cdc603d` → `1711ebe`,
+SPA `1739c9f` (care_fe#17547 feature branch) → `b079099`) migrated forward in place — pre-flight planned
+only the additive `emr.0090_detectedissue_note`, applied by beat; no reset,
+so devices, plug registrations and `GATEWAY_DEVICE_ID` carried over. care#3761
+was still needed (the append applied). The ABDM MFE was rebuilt from the same
+pinned commit. Rollback: tag `care-backend:pre-20261214` /
+`care-fe:pre-20261214` / `care-abdm-fe:pre-20261214` back onto `:local`
+(same `k3s ctr images tag --force` dance), `just care-db-restore
+pinned/care-pre-20261214.dump`, then restart care-fe and care-abdm-fe.
 
 Upgrading = re-run the image recipe and restart the affected Deployments:
 
 ```sh
-just care-backend-image ENG-998                          # backend (default develop)
+just care-images                                         # all three at develop (the tracked branch)
+just care-backend-image ENG-998                          # backend feature branch (default develop)
 just care-backend-image my-branch rithviknishad/care     # backend from a fork
-just care-fe-image bodhi/questionnaire-actions           # SPA only
+just care-fe-image my-branch                             # SPA only (default develop)
 just care-abdm-fe-image                                  # ABDM MFE (sha from additional-plugs.json)
-just care-images <be_ref> <fe_ref> [be_repo] [fe_repo]   # all three
+just care-images <be_ref> <fe_ref> [be_repo] [fe_repo]   # all three, other refs
 kubectl -n care rollout restart deploy/care-backend deploy/care-celery-worker deploy/care-celery-beat
 kubectl -n care rollout restart deploy/care-fe deploy/care-abdm-fe   # if rebuilt
 ```
 
 The `:local` tag is shared, so a branch build overwrites whatever ref was built
-last — roll back by rebuilding from `develop` and restarting again. Restart all
+last — roll back by rebuilding from `develop` and restarting again. A feature
+branch whose migrations develop doesn't have leaves the DB unable to go back
+to develop (see the 2026-11-27 switch above) — pin a dump first. Restart all
 three backend Deployments together: they run the same image, and celery beat is
 the one that applies migrations (see [Architecture](#architecture)).
 
@@ -558,6 +594,13 @@ just care-wire-devices <facility-uuid>                 # TeleICU devices; new GA
 just care-db-restore pinned/care-pre-abdm-reset-2026-09-29.dump   # [confirm] pin, then restore
 ```
 
+> **Login is rate-limited to 5 per 10 min per username** (`RATE_LIMIT`,
+> default `5/10m`; failures count too). `care-register-abdm`,
+> `care-register-mfe` and `care-wire-devices` each log in as admin, so the
+> rebuild sequence above uses 3 of the 5 — a couple of manual API checks on
+> top and admin logins answer `429 Too Many Requests Provide Captcha` until
+> the window rolls over.
+
 Both destructive recipes pin the current state first, so each is undoable
 with `care-db-restore`. Restore works for a dump **older** than the running
 code (beat migrates it forward on start). A dump that needs migrations the
@@ -575,7 +618,10 @@ with `DATABASE_URL`'s db swapped to `care_old`, `dropdb care_old` when done).
 | `pinned/care-pre-abdm-reset-2026-09-29.dump` | the DB before the ABDM/ENG-737 reset (develop-era schema; demo fixtures + users, **no** TeleICU gateway/camera devices — those predate every retained dump). sha256 `ea1aa8c4ad085633b8effc0fb55a41a7008e028d2790bf73938352b45fbf2148`, 1680 TOC entries; test-restored into a scratch DB cleanly |
 | `pinned/care-pre-reset-20260929-141606.dump` | same state, taken automatically by `care-db-reset` (sha256 `e8f4e12d…696bd`) |
 | `pinned/care-pre-ENG-737-backup-20261013.dump` | the DB on the ENG-737-test-fixtures fork backend, before the switch to `ENG-737-backup` (sha256 `680b9083…3cb41`, 2152 TOC entries) |
-| `pinned/care-pre-ENG-737-backup-rollout-20261013.dump` | same, re-pinned right before the rollout applied `emr` 0089–0094 — the one to restore when rolling back (sha256 `6208df3f…63edd`, 2152 TOC entries) |
+| `pinned/care-pre-ENG-737-backup-rollout-20261013.dump` | same, re-pinned right before the rollout applied `emr` 0089–0094 (sha256 `6208df3f…63edd`, 2152 TOC entries) |
+| `pinned/care-pre-develop-20261127.dump` | the last ENG-737-backup-era DB (`emr` 0094; "OHC Hospital" + TeleICU devices, mock camera on Ward A / Bed 3), before the reset onto `develop` — the one to restore when rolling back (needs the `:pre-develop` images, see [Custom images](#custom-images-built-on-the-box-no-registry)). sha256 `3b3d3f7a…159d8`, 2282 TOC entries |
+| `pinned/care-pre-reset-20261127-111302.dump` | same state, taken automatically by `care-db-reset` (sha256 `1c2eb11f…06047`) |
+| `pinned/care-pre-reset-20261204-080503.dump` | the develop `ddfd840` DB (`emr` 0084; demo fixtures + TeleICU devices from the 2026-11-27 rebuild), taken by `care-db-reset` before the 2026-12-04 rebuild on develop `cdc603d` — restore with the `:develop-20261127` images. sha256 `0af43853…f1fa78e29c8df`, 2371 TOC entries |
 
 ### The backup PVC must outlive its namespace
 

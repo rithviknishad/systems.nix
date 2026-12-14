@@ -435,6 +435,15 @@ accounts).
 - **ABDM callbacks** arrive server-to-server through your edge: a CDN
   bot/WAF challenge on `/api/abdm/*` drops them silently.
 - **Migrations run from celery beat**, not the API — preserve that ordering.
+- **care-abdm needs ohcnetwork/care#3761** (open as of 2026-12-04, still
+  needed on `develop`): core never imports `care.emr.models.report.*` at app
+  load, and the plug's signals import `ReportUpload` (FK → `emr.Template`), so
+  Django's model check fails with `fields.E300` and every backend process
+  crash-loops — beat included, so nothing migrates. Carry the PR's two
+  imports (appended *last* to `care/emr/models/__init__.py`) in the build
+  until it merges, and pre-flight new images with `manage.py check --tag
+  models` (deterministic; plain `check` is import-order dependent). On this
+  repo `care-backend-image` does the append, idempotently.
 
 ## Validation / definition of done
 
