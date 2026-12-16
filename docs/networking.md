@@ -170,6 +170,7 @@ flowchart LR
             suchi[suchi]
             mailpit[mailpit]
             apps[homepage]
+            mayfly[mayfly + mf-* instances]
         end
     end
 
@@ -184,13 +185,18 @@ flowchart LR
     traefik -->|suchi.rithviknishad.dev| suchi
     traefik -->|mailpit.rithviknishad.dev| mailpit
     traefik -->|apps.rithviknishad.dev| apps
+    traefik -->|mayfly + mf-*.rithviknishad.dev| mayfly
 ```
 
 ### Public routing table
 
 Every hostname below is mapped by the tunnel to `http://localhost:80`, where
-Traefik routes by `Host` header to the matching k8s Ingress. Anything not
-matched returns `http_status:404`.
+Traefik routes by `Host` header to the matching k8s Ingress. A last
+**catch-all** rule, `*.rithviknishad.dev`, sends every other subdomain to
+Traefik too, so [Mayfly](mayfly.md)'s instances need no tunnel change. That
+exposes nothing new: a name only reaches the tunnel if it has a DNS record,
+there's no wildcard record, and Traefik answers 404 for hosts no Ingress
+claims. Anything outside the zone returns `http_status:404`.
 
 | Hostname | Ingress → Service | Page |
 |---|---|---|
@@ -210,6 +216,8 @@ matched returns `http_status:404`.
 | `suchi.rithviknishad.dev` | suchi `suchi` (own account auth) | [suchi](suchi.md) |
 | `mailpit.rithviknishad.dev` | Mailpit `mailpit` web inbox (own basic auth; SMTP not routed) | [Mailpit](mailpit.md) |
 | `apps.rithviknishad.dev` | Homepage `homepage` app gallery (no auth by design) | [App gallery](apps.md) |
+| `mayfly.rithviknishad.dev` | [Mayfly](mayfly.md) `mayfly`: portal (GitHub allowlist), `/mcp` + `/v1` (bearer token), `/health` | [Mayfly](mayfly.md) |
+| `mf-*.rithviknishad.dev` | Throwaway Mayfly instances, one namespace each. Reached through the **catch-all** rule; each name has its own CNAME that Mayfly creates and deletes through the Cloudflare API | [Mayfly](mayfly.md#hosts-and-dns) |
 
 Notes:
 
@@ -243,7 +251,8 @@ Notes:
 ### Adding a public service
 
 1. Add the ingress host to the `ingress` map in `modules/cloudflared.nix` and
-   `just deploy`.
+   `just deploy`. (The catch-all rule would route it anyway; the explicit
+   entry documents the host and its auth choice.)
 2. Create the DNS route once:
    `cloudflared tunnel route dns avocado <host>.rithviknishad.dev`.
 3. Add a matching k8s `Ingress` with that `host` (Traefik does the final hop).

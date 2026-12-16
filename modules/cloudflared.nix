@@ -100,6 +100,20 @@ in
         # are already public (each keeps its own gate) and the stats are
         # homelab numbers. See docs/apps.md for exactly what it discloses.
         "apps.rithviknishad.dev" = "http://localhost:80";
+
+        # Mayfly (k8s/mayfly) — portal + MCP for throwaway CARE instances.
+        # Its own login (GitHub allowlist) and bearer tokens gate it, so no
+        # Cloudflare Access. See docs/mayfly.md.
+        "mayfly.rithviknishad.dev" = "http://localhost:80";
+
+        # Catch-all for every other subdomain, so Mayfly's instances
+        # (mf-*.rithviknishad.dev) never need a `just deploy`. Safe because a
+        # name only reaches the tunnel if it has a DNS record: Mayfly creates
+        # one CNAME per instance through the Cloudflare API and deletes it on
+        # expiry, and no wildcard record exists. Traefik then routes by Host
+        # (unknown hosts get its 404). Rule order doesn't matter here: every
+        # rule in this map targets the same Traefik.
+        "*.rithviknishad.dev" = "http://localhost:80";
       };
     };
   };
