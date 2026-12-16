@@ -37,8 +37,9 @@ only reached avocado and g8way. It moved to the system level because:
 
 **Managed settings:**
 
-- `env`: `DISABLE_TELEMETRY=1` and `DISABLE_ERROR_REPORTING=1`. This matches
-  the no-telemetry stance of the Firefox and Zed modules.
+- `env`: `DISABLE_ERROR_REPORTING=1` (no Sentry crash reports), in line with
+  the Firefox and Zed modules. Usage telemetry is deliberately **left on**:
+  see [Remote Control](#remote-control).
 - `permissions.deny`: keeps the agent away from plaintext secrets
   ([AGENTS.md](https://github.com/rithviknishad/systems.nix/blob/main/AGENTS.md)
   golden rule #3). It blocks:
@@ -120,6 +121,28 @@ ssh rithviknishad@<host> 'claude --version; cat /etc/claude-code/managed-setting
 
 Inside a session, `/status` shows the account and the settings sources
 (managed included), and `/memory` lists the managed `CLAUDE.md`.
+
+## Remote Control
+
+`claude remote-control` (or `/remote-control` inside a session) lets you
+drive a session on the box from claude.ai or the Claude app. It needs a
+claude.ai login (see [Login](#login-one-time-per-host)), not an API key or a
+`claude setup-token` token.
+
+Remote Control eligibility is a **GrowthBook feature flag**, and Claude Code
+skips feature-flag evaluation whenever `DISABLE_TELEMETRY`, `DO_NOT_TRACK` or
+`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` is set. You then get:
+
+```text
+Error: Remote Control requires feature-flag evaluation, which is disabled
+because DISABLE_TELEMETRY is set. ...
+```
+
+So the managed settings **must not set any of those three**. That's why
+telemetry stays on and only error reporting is off. Managed `env` beats the
+user's shell and `~/.claude/settings.json`, so once a managed file sets one of
+them, a user can't unset it. If you see the error after a deploy, check that
+none of the three is in your shell (`env | grep -E 'TELEMETRY|DO_NOT_TRACK|NONESSENTIAL'`).
 
 ## MCP servers
 

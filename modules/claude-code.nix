@@ -39,9 +39,14 @@ in
   environment.etc."claude-code/managed-settings.json".text = builtins.toJSON {
     "$schema" = "https://json.schemastore.org/claude-code-settings.json";
 
-    # Same no-telemetry stance as the Firefox/Zed modules.
+    # Error reporting (Sentry) off, in line with the Firefox/Zed modules. Usage
+    # telemetry stays ON on purpose: Claude Code gates Remote Control
+    # (`claude remote-control`) on GrowthBook feature-flag evaluation, and
+    # DISABLE_TELEMETRY, DO_NOT_TRACK and CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC
+    # each switch that off ("Remote Control requires feature-flag evaluation").
+    # Being managed settings, a user can't unset them, so none of those may go
+    # here while Remote Control is wanted.
     env = {
-      DISABLE_TELEMETRY = "1";
       DISABLE_ERROR_REPORTING = "1";
     };
 

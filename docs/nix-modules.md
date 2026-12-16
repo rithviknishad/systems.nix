@@ -380,8 +380,10 @@ Code's **managed** policy files. The package is the newer of nixpkgs' and our
 own upstream-manifest pin in `pkgs/claude-code` (bumped with
 `just claude-code-update`):
 
-- `/etc/claude-code/managed-settings.json`: telemetry off, plus `deny` rules
-  that keep the agent out of `/run/secrets`, the age keys, and `sops -d`.
+- `/etc/claude-code/managed-settings.json`: error reporting off (usage
+  telemetry stays on, because Remote Control needs feature flags), plus
+  `deny` rules that keep the agent out of `/run/secrets`, the age keys, and
+  `sops -d`.
 - `/etc/claude-code/CLAUDE.md`: per-host memory with the hostname, the
   cluster roles and the repo's ground rules.
 
