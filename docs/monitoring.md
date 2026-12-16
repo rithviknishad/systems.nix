@@ -330,8 +330,8 @@ group (`ui.default-sort-by: group`):
 
 | Group | Endpoints | "Up" means | ntfy topic |
 |---|---|---|---|
-| `internal` | Grafana / VMSingle / VictoriaLogs `/health`, blackbox-exporter `/-/healthy`, [suchi](suchi.md) `/readyz`, [Mailpit](mailpit.md) `/readyz` + SMTP TCP `:1025`, the MCP servers (Kite `/`, Settle Up `/health`) | `[STATUS] == 200` | `avocado-alerts` |
-| `public` | `rithviknishad.dev`, `photos.rithviknishad.dev` (Immich `/api/server/ping`), `kite.rithviknishad.dev` (`/healthz`), `suchi.rithviknishad.dev` (`/readyz`), `mailpit.rithviknishad.dev` (`/readyz`), `apps.rithviknishad.dev` ([app gallery](apps.md) `/api/healthcheck`) | 200 + body + TLS-expiry | `avocado-alerts` |
+| `internal` | Grafana / VMSingle / VictoriaLogs `/health`, blackbox-exporter `/-/healthy`, [suchi](suchi.md) `/readyz`, [Mailpit](mailpit.md) `/readyz` + SMTP TCP `:1025`, the MCP servers (Kite `/`, Settle Up `/health`), [Mayfly](mayfly.md) `/health` | `[STATUS] == 200` | `avocado-alerts` |
+| `public` | `rithviknishad.dev`, `photos.rithviknishad.dev` (Immich `/api/server/ping`), `kite.rithviknishad.dev` (`/healthz`), `suchi.rithviknishad.dev` (`/readyz`), `mailpit.rithviknishad.dev` (`/readyz`), `apps.rithviknishad.dev` ([app gallery](apps.md) `/api/healthcheck`), `mayfly.rithviknishad.dev` ([Mayfly](mayfly.md) `/health`) | 200 + body + TLS-expiry | `avocado-alerts` |
 | `ohcnetwork/care` | CARE public edges (`care-api /ping/`, SPA, `/api/abdm/health`, ABDM MFE `remoteEntry.js`, gateway `/`, devices MFE `/health`) + in-cluster (VersityGW, middleware, RTSPtoWeb) | 200 (+ TLS-expiry on public) | `avocado-alerts` |
 | `ohcnetwork/careapps` | [careapps](careapps.md) plug hosts: each plug's public `remoteEntry.js` (`care_dental_fe`, `care_io_balance_fe`, `care_pressure_sore_fe`) | 200 + TLS-expiry | `avocado-alerts` |
 | `ohcnetwork/teleicu/cameras` | Mock PTZ camera (in-cluster + public edge) and the physical ONVIF cameras (`matrix-cctv`, `prama-cctv`, `cpplus-cctv`) as raw TCP connects to RTSP `:554` | mock: reachable + non-5xx; physical: `[CONNECTED] == true` | `avocado-alerts` |

@@ -1,0 +1,90 @@
+# The namespace fence: an admission policy that limits every write Mayfly's
+# ServiceAccount makes, whatever its RBAC says.
+#
+# Why this exists: on 2026-08-31 deleting the `care` namespace took its
+# database and 14 days of backups with it (docs/care.md). Mayfly's reaper
+# deletes namespaces for a living, so a bug in it must not be able to touch
+# anything but its own throwaway instances. RBAC can't scope by name pattern
+# or label; a ValidatingAdmissionPolicy (GA since 1.30, in-process, no
+# webhook to keep alive) can.
+#
+# Rules, for requests from system:serviceaccount:mayfly:mayfly only:
+#   - Namespaces: only names starting with mf- that carry
+#     mayfly.rithviknishad.dev/managed=true, before AND after the change (so
+#     it can't adopt an existing namespace by labelling it), and only with a
+#     baseline or restricted Pod Security level.
+#   - Namespaced objects: only inside such managed namespaces, plus Secrets
+#     in the mayfly namespace (personal tokens).
+#   - RoleBindings: only to the mayfly-instance ClusterRole, only for
+#     Mayfly's own ServiceAccount (so an instance can't be handed API access).
+#   - Everything cluster-scoped other than Namespaces is refused.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: mayfly-fence
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["*"]
+        apiVersions: ["*"]
+        operations: [CREATE, UPDATE, DELETE, CONNECT]
+        # All resources and all their subresources.
+        resources: ["*/*"]
+  matchConditions:
+    - name: only-mayfly
+      expression: request.userInfo.username == "system:serviceaccount:mayfly:mayfly"
+  variables:
+    - name: label
+      expression: "'mayfly.rithviknishad.dev/managed'"
+    - name: isNamespace
+      expression: request.resource.group == "" && request.resource.resource == "namespaces"
+    - name: newManaged
+      expression: >-
+        has(object.metadata.labels) && variables.label in object.metadata.labels &&
+        object.metadata.labels[variables.label] == 'true'
+    - name: oldManaged
+      expression: >-
+        has(oldObject.metadata.labels) && variables.label in oldObject.metadata.labels &&
+        oldObject.metadata.labels[variables.label] == 'true'
+    - name: podSecurityOk
+      expression: >-
+        has(object.metadata.labels) &&
+        'pod-security.kubernetes.io/enforce' in object.metadata.labels &&
+        object.metadata.labels['pod-security.kubernetes.io/enforce'] in ['baseline', 'restricted']
+    - name: inManagedNamespace
+      expression: >-
+        request.namespace.startsWith('mf-') && namespaceObject != null &&
+        has(namespaceObject.metadata.labels) && variables.label in namespaceObject.metadata.labels &&
+        namespaceObject.metadata.labels[variables.label] == 'true'
+  validations:
+    - expression: >-
+        !variables.isNamespace || (
+          request.name.startsWith('mf-') &&
+          (request.operation == 'DELETE' || (variables.newManaged && variables.podSecurityOk)) &&
+          (request.operation == 'CREATE' || variables.oldManaged)
+        )
+      messageExpression: >-
+        'mayfly may only create, change or delete managed mf-* namespaces, not ' + request.name
+    - expression: >-
+        variables.isNamespace ||
+        request.resource.group == 'authorization.k8s.io' ||
+        (request.namespace == 'mayfly' && request.resource.resource == 'secrets') ||
+        variables.inManagedNamespace
+      messageExpression: >-
+        'mayfly may only write inside managed mf-* namespaces, not ' + request.resource.resource +
+        ' in ' + (request.namespace == '' ? 'the cluster scope' : request.namespace)
+    - expression: >-
+        request.resource.resource != 'rolebindings' || request.operation == 'DELETE' || (
+          object.roleRef.kind == 'ClusterRole' && object.roleRef.name == 'mayfly-instance' &&
+          object.subjects.all(s, s.kind == 'ServiceAccount' && s.name == 'mayfly' && s.namespace == 'mayfly')
+        )
+      message: mayfly may only bind the mayfly-instance ClusterRole to its own ServiceAccount
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: mayfly-fence
+spec:
+  policyName: mayfly-fence
+  validationActions: [Deny]

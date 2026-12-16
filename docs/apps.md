@@ -44,6 +44,7 @@ flowchart TB
 | Infrastructure | Kite | `kite.rithviknishad.dev` | `k8s/kite/kite.yaml` Ingress |
 | Infrastructure | Grafana | `grafana.rithviknishad.dev` | `k8s/monitoring/grafana-ingress.yaml` |
 | Infrastructure | Status (+ Gatus up/down widget) | `status.rithviknishad.dev` | `k8s/monitoring/gatus.yaml` Ingress |
+| Infrastructure | Mayfly | `mayfly.rithviknishad.dev` | `k8s/mayfly/mayfly.yaml` Ingress |
 | Dev Tools | Mailpit | `mailpit.rithviknishad.dev` | `k8s/mailpit/mailpit.yaml` Ingress |
 | Dev Tools | hello | `hello.rithviknishad.dev` | `k8s/sample.yaml` Ingress |
 | TeleICU | TeleICU Gateway | `care-teleicu-gateway.rithviknishad.dev` | `k8s/care-teleicu/care-teleicu.yaml` Ingress |
@@ -59,6 +60,8 @@ is a full-width row below them.
 [Zerodha Kite MCP](zerodha-kite.md), [Settle Up MCP](settle-up-mcp.md)) are
 deliberately left off, since a public page can't link to them usefully. The
 gallery doesn't list itself either: its own Ingress has no annotations.
+[Mayfly](mayfly.md)'s throwaway `mf-*` instances never get tiles: the engine
+strips `gethomepage.dev/*` annotations from every instance Ingress.
 
 ## Adding or removing a tile
 

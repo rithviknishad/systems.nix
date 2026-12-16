@@ -829,6 +829,116 @@ care-passkey-status:
 care-passkey-destroy:
     KUBECONFIG={{kubeconfig_path}} kubectl delete namespace care-passkey
 
+# --- Mayfly: throwaway CARE instances for agents and people (k8s/mayfly) ------
+# Portal + MCP + REST at https://mayfly.rithviknishad.dev; each instance is an
+# mf-* namespace at mf-<id>.rithviknishad.dev with its own Cloudflare CNAME
+# (made and removed by Mayfly). Engine + templates: github:rithviknishad/mayfly,
+# shipped as ghcr.io/rithviknishad/mayfly:latest. See docs/mayfly.md.
+
+mayfly_url := "https://mayfly.rithviknishad.dev"
+
+# Apply the manifests and the sops secret, then roll the server.
+mayfly-deploy:
+    KUBECONFIG={{kubeconfig_path}} kubectl apply -k k8s/mayfly
+    sops --decrypt secrets/mayfly.enc.yaml \
+        | KUBECONFIG={{kubeconfig_path}} kubectl apply -f -
+    KUBECONFIG={{kubeconfig_path}} kubectl -n mayfly rollout restart deploy/mayfly
+    KUBECONFIG={{kubeconfig_path}} kubectl -n mayfly rollout status deploy/mayfly
+
+# Roll the server onto the newest :latest image (after a push to the mayfly
+# repo: engine, portal or template changes). The reaper pulls on every run.
+mayfly-restart:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n mayfly rollout restart deploy/mayfly
+    KUBECONFIG={{kubeconfig_path}} kubectl -n mayfly rollout status deploy/mayfly
+
+# Edit the sops-encrypted Mayfly secret (see k8s/mayfly/secret.example.yaml).
+# On first use it creates the file from the example with a random bootstrap
+# token and session key; the plaintext only ever passes through a pipe.
+mayfly-secrets:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    f=secrets/mayfly.enc.yaml
+    if [ ! -f "$f" ]; then
+        python3 -c 'import secrets as s, sys; p = "<openssl rand -hex 32>"; sys.stdout.write(sys.stdin.read().replace(p, s.token_hex(32), 1).replace(p, s.token_hex(32), 1))' \
+            < k8s/mayfly/secret.example.yaml \
+            | sops --encrypt --filename-override "$f" --input-type yaml --output-type yaml /dev/stdin > "$f.new"
+        mv "$f.new" "$f"
+        echo "Created $f. Fill in the Cloudflare token + zone ID and the GitHub OAuth app."
+    fi
+    sops "$f"
+
+mayfly-secrets-rekey:
+    sops updatekeys secrets/mayfly.enc.yaml
+
+# One-time: point the portal's own host at the tunnel (instances get their
+# records from Mayfly). Needs the cloudflared login cert on this machine.
+mayfly-dns:
+    cloudflared tunnel route dns avocado mayfly.rithviknishad.dev
+
+# Instances, the server and the reaper's last runs.
+mayfly-status:
+    KUBECONFIG={{kubeconfig_path}} kubectl get namespaces -l mayfly.rithviknishad.dev/managed=true \
+        -L mayfly.rithviknishad.dev/template
+    KUBECONFIG={{kubeconfig_path}} kubectl -n mayfly get pods,cronjob,jobs
+
+mayfly-logs:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n mayfly logs -f deploy/mayfly
+
+# Run the reaper now instead of waiting for the next 5-minute tick.
+mayfly-reap-now:
+    #!/usr/bin/env sh
+    set -eu
+    k() { KUBECONFIG={{kubeconfig_path}} kubectl -n mayfly "$@"; }
+    job=mayfly-reap-$(date +%s)
+    k create job "$job" --from=cronjob/mayfly-reaper
+    k wait --for=condition=complete "job/$job" --timeout=180s
+    k logs "job/$job" | tail -n 1
+
+# Kill switch: delete EVERY Mayfly instance and its DNS record now.
+[confirm("Delete every Mayfly instance (namespaces, databases, DNS records)?")]
+mayfly-reap-all:
+    #!/usr/bin/env sh
+    set -eu
+    k() { KUBECONFIG={{kubeconfig_path}} kubectl -n mayfly "$@"; }
+    job=mayfly-reap-all-$(date +%s)
+    k create job "$job" --from=cronjob/mayfly-reaper --dry-run=client -o json \
+        | python3 -c 'import json, sys; j = json.load(sys.stdin); j["spec"]["template"]["spec"]["containers"][0].setdefault("env", []).append({"name": "MAYFLY_REAP_ALL", "value": "1"}); print(json.dumps(j))' \
+        | k apply -f -
+    k wait --for=condition=complete "job/$job" --timeout=180s
+    k logs "job/$job" | tail -n 1
+
+# End-to-end check through DNS, the tunnel and Traefik: create a `hello`
+# instance (one whoami pod), fetch its public URL, destroy it. Uses the
+# bootstrap token from sops without printing it.
+mayfly-smoke:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tok=$(sops --decrypt --extract '["stringData"]["MAYFLY_BOOTSTRAP_TOKEN"]' secrets/mayfly.enc.yaml)
+    api() { curl -fsS -H "Authorization: Bearer $tok" -H 'Content-Type: application/json' "$@"; }
+    id=$(api -X POST {{mayfly_url}}/v1/instances -d '{"template":"hello","name":"smoke","owner":"just mayfly-smoke","ttl":"15m"}' \
+        | python3 -c 'import json, sys; print(json.load(sys.stdin)["id"])')
+    trap 'api -X DELETE {{mayfly_url}}/v1/instances/'"$id"' >/dev/null || true' EXIT
+    state=$(api -X POST "{{mayfly_url}}/v1/instances/$id/wait?timeout=120" \
+        | python3 -c 'import json, sys; print(json.load(sys.stdin)["instance"]["state"])')
+    echo "$id: $state"
+    [ "$state" = ready ]
+    # A brand-new name can take a few seconds to resolve.
+    for _ in $(seq 1 12); do
+        if curl -fsS "https://$id.rithviknishad.dev/" | grep -q "Name: $id"; then echo "https://$id.rithviknishad.dev answers"; exit 0; fi
+        sleep 5
+    done
+    echo "https://$id.rithviknishad.dev did not answer" >&2
+    exit 1
+
+# Add the Mayfly MCP server to Claude Code on this machine (user scope) with
+# the bootstrap token. Prefer a personal token from the portal's Tokens page
+# once sign-in works; this is for the very first setup.
+mayfly-mcp-add:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tok=$(sops --decrypt --extract '["stringData"]["MAYFLY_BOOTSTRAP_TOKEN"]' secrets/mayfly.enc.yaml)
+    claude mcp add --scope user --transport http mayfly {{mayfly_url}}/mcp --header "Authorization: Bearer $tok"
+
 # --- careapps: public host for frontend-only CARE plugs (k8s/careapps) -------
 # Module-federation remotes served at
 # https://careapps.rithviknishad.dev/plugs/<name>/ for any CARE deployment to

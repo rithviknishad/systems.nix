@@ -1,0 +1,13 @@
+# Every pod Mayfly creates in an instance namespace gets this class (the
+# engine sets priorityClassName on all of them). Below the default 0, so when
+# avocado runs short the scheduler evicts throwaway instances before any real
+# workload. preemptionPolicy Never: an instance never evicts anything else to
+# make room for itself; it waits (and its pipeline step times out) instead.
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: mayfly-low
+value: -10
+preemptionPolicy: Never
+globalDefault: false
+description: Throwaway Mayfly instances; evicted first, never preempts others.

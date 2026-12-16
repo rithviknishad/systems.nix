@@ -1,0 +1,216 @@
+# Mayfly: throwaway app instances (CARE first) for agents and people.
+#   Portal  https://mayfly.rithviknishad.dev          (GitHub sign-in, allowlist)
+#   MCP     https://mayfly.rithviknishad.dev/mcp      (bearer token)
+#   REST    https://mayfly.rithviknishad.dev/v1       (bearer token)
+#   Health  https://mayfly.rithviknishad.dev/health   (unauthenticated, Gatus)
+# Each instance lives in its own mf-* namespace at mf-<id>.rithviknishad.dev
+# and is deleted by the reaper CronJob below when it expires.
+#
+# IMAGE: github:rithviknishad/mayfly publishes ghcr.io/rithviknishad/mayfly on
+# every push to main (same model as settle-up-mcp), so an upgrade is
+# `just mayfly-restart`. The image carries the engine AND the templates.
+#
+# See docs/mayfly.md.
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mayfly-config
+  namespace: mayfly
+data:
+  config.yaml: |
+    public_url: https://mayfly.rithviknishad.dev
+    # Flat names: Cloudflare's free certificate covers *.rithviknishad.dev
+    # only. `nested` (<slug>.care.mf.rithviknishad.dev) needs Advanced
+    # Certificate Manager or a dedicated zone. Existing instances keep their
+    # names when this changes.
+    hosts:
+      strategy: flat
+      zone: rithviknishad.dev
+      prefix: mf-
+    # One proxied CNAME per instance host, created and deleted through the
+    # Cloudflare API (token + zone ID in mayfly-secret). The tunnel's
+    # catch-all rule (modules/cloudflared.nix) forwards every such name to
+    # Traefik, so instances never need a `just deploy`.
+    dns:
+      provider: cloudflare
+      target: 41180798-4793-474b-847e-3ad36a30df2f.cfargotunnel.com
+      proxied: true
+    limits:
+      default_ttl: 2h
+      max_ttl: 24h        # per request and per extension
+      max_lifetime: 72h   # from creation, extensions included
+      max_instances: 3    # avocado's headroom; revisit after measuring
+      max_per_owner: 2
+    auth:
+      # GitHub logins allowed into the portal (not secret). Everyone on the
+      # list shares one Mayfly and sees every instance.
+      github_allowlist:
+        - rithviknishad
+    scheduling:
+      priority_class: mayfly-low
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mayfly
+  namespace: mayfly
+spec:
+  # One replica on purpose: it runs the provisioning loop, and two loops
+  # would race on the same instance.
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: mayfly }
+  template:
+    metadata:
+      labels: { app: mayfly }
+      annotations:
+        # Bump to roll the pod when the ConfigMap changes.
+        checksum/config: config-v1
+    spec:
+      serviceAccountName: mayfly
+      # The `mayfly` Service would otherwise inject MAYFLY_PORT=tcp://...
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: mayfly
+          image: ghcr.io/rithviknishad/mayfly:latest
+          imagePullPolicy: Always
+          args: [mayfly-server]
+          env:
+            - { name: MAYFLY_CONFIG, value: /etc/mayfly/config.yaml }
+          envFrom:
+            - secretRef: { name: mayfly-secret }
+          ports: [{ containerPort: 8000 }]
+          readinessProbe:
+            httpGet: { path: /health, port: 8000 }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health, port: 8000 }
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 50m, memory: 160Mi }
+            limits: { memory: 512Mi }
+          volumeMounts:
+            - { name: config, mountPath: /etc/mayfly, readOnly: true }
+            # kustomize builds overlays in /tmp.
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: config
+          configMap: { name: mayfly-config }
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mayfly
+  namespace: mayfly
+spec:
+  selector: { app: mayfly }
+  ports: [{ port: 8000 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mayfly
+  namespace: mayfly
+  # Tile on https://apps.rithviknishad.dev (k8s/homepage, docs/apps.md).
+  # Instance Ingresses never get these: the engine strips them.
+  annotations:
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/group: Infrastructure
+    gethomepage.dev/weight: "20"
+    gethomepage.dev/name: Mayfly
+    gethomepage.dev/description: Throwaway CARE instances · GitHub login
+    gethomepage.dev/icon: mdi-timer-sand
+    gethomepage.dev/href: https://mayfly.rithviknishad.dev
+    gethomepage.dev/pod-selector: app=mayfly
+spec:
+  rules:
+    - host: mayfly.rithviknishad.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: mayfly, port: { number: 8000 } }
+---
+# The reaper runs apart from the server, so instances still expire when the
+# server is down. Each run deletes expired instances (DNS record, then
+# namespace) and sweeps mayfly: DNS records whose namespace is gone.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: mayfly-reaper
+  namespace: mayfly
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 120
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 240
+      template:
+        metadata:
+          labels: { app: mayfly-reaper }
+        spec:
+          serviceAccountName: mayfly
+          enableServiceLinks: false
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            seccompProfile: { type: RuntimeDefault }
+          containers:
+            - name: reaper
+              image: ghcr.io/rithviknishad/mayfly:latest
+              imagePullPolicy: Always
+              args: [mayfly-reaper]
+              env:
+                - { name: MAYFLY_CONFIG, value: /etc/mayfly/config.yaml }
+              envFrom:
+                - secretRef: { name: mayfly-secret }
+              securityContext:
+                readOnlyRootFilesystem: true
+                allowPrivilegeEscalation: false
+                capabilities: { drop: [ALL] }
+              resources:
+                requests: { cpu: 10m, memory: 96Mi }
+                limits: { memory: 256Mi }
+              volumeMounts:
+                - { name: config, mountPath: /etc/mayfly, readOnly: true }
+          volumes:
+            - name: config
+              configMap: { name: mayfly-config }
+---
+# Ingress only from Traefik (kube-system) and Gatus (monitoring). Egress stays
+# open: Mayfly talks to the API server, Cloudflare, GitHub and registries.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mayfly
+  namespace: mayfly
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: monitoring }

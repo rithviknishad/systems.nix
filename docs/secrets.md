@@ -45,6 +45,7 @@ key instead (see [Per-host recipients and files](#per-host-recipients-and-files)
 | `secrets/kite.enc.yaml` | admin + avocado | Kite k8s Secret: JWT + encrypt keys, GitHub OAuth app id/secret, break-glass password |
 | `settle-up-mcp.enc.yaml` | admin + avocado | Settle Up MCP k8s Secret: account email + password, live Firebase Web API key, MCP bearer token |
 | `secrets/mailpit.enc.yaml` | admin + avocado | Mailpit k8s Secret: SMTP (`smtp-auth`) and web-inbox (`ui-auth`) password files |
+| `secrets/mayfly.enc.yaml` | admin + avocado | [Mayfly](mayfly.md) k8s Secret: bootstrap MCP token, portal session key, Cloudflare DNS token + zone ID, GitHub OAuth app id/secret |
 | `secrets/care-box.enc.env` | admin + avocado | [CARE in a box](care-box.md) on lumine (dotenv): Django key, JWKS, VersityGW root, ABDM client id/secret, Mailpit password, `BOX_ADMIN_PASSWORD` |
 | `secrets/lumine-cloudflared.json` | admin + avocado | lumine's own tunnel credentials (binary) |
 | `secrets/care-box-backup_ed25519` | admin + avocado | SSH key avocado pulls care-box backups with (binary; locked to a forced command on the Pi) |

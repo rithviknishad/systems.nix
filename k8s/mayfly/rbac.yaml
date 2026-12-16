@@ -1,0 +1,103 @@
+# What Mayfly's ServiceAccount may do. Least privilege, in three parts:
+#
+# 1. Cluster-wide (ClusterRole mayfly): manage namespaces and create the one
+#    RoleBinding per instance namespace that grants part 2. The admission
+#    policy in fence-policy.yaml narrows every write to managed mf-*
+#    namespaces, because RBAC can't express "only namespaces named mf-*".
+# 2. Per instance namespace (ClusterRole mayfly-instance, bound by a
+#    RoleBinding Mayfly creates inside each mf-* namespace): the workload
+#    kinds templates use, plus logs and events for diagnosis. It can CREATE
+#    Secrets but never read them.
+# 3. Its own namespace (Role mayfly-self): Secrets, for personal tokens
+#    (stored as SHA-256 hashes, one Secret per token).
+#
+# Nothing here can read a Secret outside the mayfly namespace, so a bug or a
+# leaked bearer token can't reach the rest of the cluster's credentials.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: mayfly
+  namespace: mayfly
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: mayfly
+rules:
+  - apiGroups: [""]
+    resources: [namespaces]
+    verbs: [get, list, watch, create, patch, delete]
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [rolebindings]
+    verbs: [get, create, patch]
+  # Lets Mayfly grant mayfly-instance in a namespace without holding those
+  # permissions cluster-wide (Kubernetes' RBAC escalation check).
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [clusterroles]
+    verbs: [bind]
+    resourceNames: [mayfly-instance]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: mayfly
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: mayfly
+subjects:
+  - kind: ServiceAccount
+    name: mayfly
+    namespace: mayfly
+---
+# Bound per instance namespace only (never cluster-wide).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: mayfly-instance
+rules:
+  - apiGroups: [""]
+    resources: [configmaps, services, persistentvolumeclaims, serviceaccounts, resourcequotas, limitranges]
+    verbs: [get, list, watch, create, patch, update, delete]
+  - apiGroups: [""]
+    resources: [secrets]
+    verbs: [create]
+  - apiGroups: [""]
+    resources: [pods, pods/log, events]
+    verbs: [get, list, watch]
+  - apiGroups: [events.k8s.io]
+    resources: [events]
+    verbs: [get, list, watch]
+  - apiGroups: [apps]
+    resources: [deployments, statefulsets]
+    verbs: [get, list, watch, create, patch, update, delete]
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [get, list, watch, create, patch, update, delete]
+  - apiGroups: [networking.k8s.io]
+    resources: [ingresses, networkpolicies]
+    verbs: [get, list, watch, create, patch, update, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: mayfly-self
+  namespace: mayfly
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    verbs: [get, list, create, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: mayfly-self
+  namespace: mayfly
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: mayfly-self
+subjects:
+  - kind: ServiceAccount
+    name: mayfly
+    namespace: mayfly

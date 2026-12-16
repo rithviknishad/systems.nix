@@ -146,7 +146,31 @@ data:
         alerts:
           - type: ntfy
 
+      # Mayfly (k8s/mayfly) — /health is the only unauthenticated route, so
+      # no token lands in this ConfigMap. Instances themselves are NOT probed:
+      # they're throwaway, and probes would page on every expiry.
+      - name: mayfly
+        group: internal
+        url: "http://mayfly.mayfly.svc:8000/health"
+        interval: 1m
+        conditions:
+          - "[STATUS] == 200"
+          - "[BODY].status == ok"
+        alerts:
+          - type: ntfy
+
       # --- Public endpoints (reachability + TLS expiry) ----------------------
+      - name: mayfly.rithviknishad.dev
+        group: public
+        url: "https://mayfly.rithviknishad.dev/health"
+        interval: 5m
+        conditions:
+          - "[STATUS] == 200"
+          - "[BODY].status == ok"
+          - "[CERTIFICATE_EXPIRATION] > 240h"
+        alerts:
+          - type: ntfy
+
       - name: rithviknishad.dev
         group: public
         url: "https://rithviknishad.dev"
@@ -679,7 +703,7 @@ spec:
         app.kubernetes.io/name: gatus
       annotations:
         # Bump to roll the pod when the config changes.
-        checksum/config: config-v40
+        checksum/config: config-v41
     spec:
       securityContext:
         runAsNonRoot: true

@@ -1,0 +1,10 @@
+# Mayfly's own namespace: the server, the reaper and personal-token Secrets.
+# Instances never live here; each gets its own mf-* namespace.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mayfly
+  labels:
+    # Both Mayfly pods run as non-root with a read-only root filesystem and
+    # no capabilities, so the strictest Pod Security level fits.
+    pod-security.kubernetes.io/enforce: restricted
