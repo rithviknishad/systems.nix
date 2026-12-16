@@ -1005,8 +1005,9 @@ suchi-dns:
 
 # --- Mailpit (Mailtrap-style SMTP sink + web inbox) ---------------------------
 # Catches all mail sent to it; nothing is delivered for real. Dev/staging mail
-# server for the Care SaaS (csaas-*) stack. SMTP needs auth; the inbox has its
-# own separate basic-auth credential. Both live in secrets/mailpit.enc.yaml.
+# sink for CARE stacks (today: the CARE box on lumine). SMTP needs auth; the
+# inbox has its own separate basic-auth credential. Both live in
+# secrets/mailpit.enc.yaml.
 #   mailpit.mailpit.svc.cluster.local:1025   SMTP, in-cluster
 #   avocado:1025                             SMTP, tailnet (+ LAN)
 #   https://mailpit.rithviknishad.dev        web inbox, public
@@ -1037,7 +1038,7 @@ mailpit-ui:
     KUBECONFIG={{kubeconfig_path}} kubectl -n mailpit port-forward svc/mailpit 8025:8025
 
 # Redeploy after, and update any app holding the SMTP password (incl.
-# ~/csaas-bootstrap/mailtrap-smtp.env).
+# EMAIL_PASSWORD via `just box-secrets` + `just box-secrets-render`).
 # Edit the sops-encrypted Mailpit auth secret (SMTP + web UI password files).
 mailpit-secrets:
     sops secrets/mailpit.enc.yaml

@@ -254,7 +254,8 @@ its own [suchi](suchi.md) page.
 
 [Mailpit](https://mailpit.axllent.org), a Mailtrap-style mail catcher: it
 accepts all SMTP and shows it in a web inbox, delivering nothing for real. It is
-the dev/staging mail server for the Care SaaS (`csaas-*`) stack. Upstream image
+the dev/staging mail sink for CARE stacks (today: the
+[CARE box](care-box.md) on lumine). Upstream image
 pinned by digest, single replica on a small disposable `local-path` PVC. SMTP
 (`:1025`, AUTH-required, plaintext) and the inbox (`:8025`) sit on a klipper
 **LoadBalancer**, so they are reachable in-cluster

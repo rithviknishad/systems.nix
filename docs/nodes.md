@@ -285,9 +285,8 @@ flowchart TB
 Now that the agents have joined, the scheduler could place any pod on any node. One rule
 keeps the current setup working unchanged: **the agents are tainted
 `rithviknishad.dev/opt-in=true:NoSchedule`**, so nothing lands on them unless
-it explicitly opts in. Every existing workload, including the `csaas-*`
-stack that isn't managed from this repo, stays on avocado with **no manifest
-changes**. That matters because some of them can't run anywhere else:
+it explicitly opts in. Every existing workload stays on avocado with **no
+manifest changes**. That matters because some of them can't run anywhere else:
 
 - **Images that exist only in avocado's containerd.** `zerodha-kite:latest`
   is Nix-built and preloaded via `services.k3s.images`

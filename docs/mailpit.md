@@ -9,13 +9,13 @@ nav_order: 24
 [Mailpit](https://mailpit.axllent.org) (open source, sponsored by Mailtrap) is a
 self-hosted mail **catcher**: it accepts every message sent to it over SMTP and
 shows it in a web inbox. **Nothing is ever delivered to a real mailbox.** It is
-the dev/staging mail server for the Care SaaS (`csaas-*`) stack, the
-self-hosted stand-in for a Mailtrap sandbox inbox. It runs on the k3s cluster
-under `k8s/mailpit/`.
+the dev/staging mail sink for CARE stacks (today: the [CARE box](care-box.md)
+on lumine), the self-hosted stand-in for a Mailtrap sandbox inbox. It runs on
+the k3s cluster under `k8s/mailpit/`.
 
 ```mermaid
 flowchart TB
-    apps[csaas workloads / other pods] -->|SMTP AUTH :1025| svc[Service mailpit - LoadBalancer]
+    apps[in-cluster pods] -->|SMTP AUTH :1025| svc[Service mailpit - LoadBalancer]
     dev[Laptop on tailnet / LAN] -->|avocado:1025 SMTP, avocado:8025 UI| svclb[klipper svclb - host ports]
     svclb --> svc
     user[Browser anywhere] -->|https mailpit.rithviknishad.dev| cf[Cloudflare edge + tunnel]
@@ -42,12 +42,14 @@ The `mailpit-auth` Secret holds two Mailpit
 
 | Key | User | Used by |
 |---|---|---|
-| `smtp-auth` | `csaas` | apps sending mail (SMTP `AUTH PLAIN`/`LOGIN`) |
+| `smtp-auth` | `csaas` | apps sending mail (SMTP `AUTH PLAIN`/`LOGIN`) — the CARE box on lumine today |
 | `ui-auth` | `admin` | you, logging into the web inbox / API |
 
 They are separate on purpose. Captured mail routinely contains live
 password-reset and verification links, so an app's SMTP credential must not
-also be able to read the inbox.
+also be able to read the inbox. The SMTP user is still called `csaas` after
+the retired Care SaaS stack it was first made for; renaming it means changing
+both `secrets/mailpit.enc.yaml` and every sender, so it was left alone.
 
 ```sh
 just mailpit-secrets           # edit (sops); then:
@@ -55,29 +57,28 @@ just mailpit-deploy            # re-applies + restarts (passwords are read at st
 sops -d secrets/mailpit.enc.yaml   # read the current values
 ```
 
-After rotating `smtp-auth`, update every app that holds the old password,
-including `~/csaas-bootstrap/mailtrap-smtp.env` on avocado.
+After rotating `smtp-auth`, update every app that holds the old password:
+today that is `EMAIL_PASSWORD` in `secrets/care-box.enc.env` (then
+`just box-secrets-render`).
 
 ## Pointing an app at it
 
-The Care SaaS bootstrap reads `~/csaas-bootstrap/mailtrap-smtp.env` on avocado.
-It is outside this repo, mode `0600`, and filled from the sops secret:
+In-cluster apps use these settings, with the password taken from the sops
+secret:
 
 ```sh
 SMTP_HOST=mailpit.mailpit.svc.cluster.local
 SMTP_PORT=1025
 SMTP_USERNAME=csaas
 SMTP_PASSWORD=<smtp-auth password>
-SMTP_FROM_ADDRESS=no-reply@192.168.165.202.nip.io
-SMTP_FROM_NAME=Care SaaS
 ```
 
-Off-cluster senders (an app on your laptop, a script) use `SMTP_HOST=avocado`
-(tailnet) or `192.168.165.202` (LAN) with the same port and credentials.
+Off-cluster senders (the CARE box on lumine, an app on your laptop, a script)
+use `SMTP_HOST=avocado` (tailnet) or `192.168.165.202` (LAN) with the same port
+and credentials.
 
-Any other in-cluster app works the same way. For Django (CARE),
-`EMAIL_HOST`/`EMAIL_PORT`/`EMAIL_HOST_USER`/`EMAIL_HOST_PASSWORD` take the same
-values, with `EMAIL_USE_TLS`/`EMAIL_USE_SSL` off.
+For Django (CARE), `EMAIL_HOST`/`EMAIL_PORT`/`EMAIL_HOST_USER`/`EMAIL_HOST_PASSWORD`
+take the same values, with `EMAIL_USE_TLS`/`EMAIL_USE_SSL` off.
 
 {: .warning }
 > **No TLS, by design.** Mailpit runs with `MP_SMTP_AUTH_ALLOW_INSECURE=true`.
