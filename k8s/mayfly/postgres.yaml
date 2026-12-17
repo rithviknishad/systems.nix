@@ -1,0 +1,123 @@
+# The shared Postgres for Mayfly instances: one database + login role per
+# instance, plus "golden" template databases (migrated + seeded) that new
+# instances are cloned from in seconds instead of migrating and seeding for
+# minutes. Mayfly manages databases and roles over SQL; nothing here knows
+# about individual instances. See docs/mayfly.md.
+#
+# Everything in it is disposable: instance databases die with their instance
+# and goldens are rebuilt on demand (the next instance for a key pays one cold
+# build). So `local-path` (Delete) is fine, and losing the volume only costs
+# time. Durability settings still keep a crash from corrupting the cluster:
+# fsync stays on, only synchronous_commit is off.
+#
+# The superuser password is generated in-cluster by `just mayfly-deploy`
+# (Secret mayfly-postgres), like the other disposable stacks: nothing to keep.
+apiVersion: v1
+kind: Service
+metadata:
+  name: mayfly-postgres
+  namespace: mayfly
+spec:
+  selector: { app: mayfly-postgres }
+  ports: [{ port: 5432 }]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mayfly-postgres
+  namespace: mayfly
+spec:
+  serviceName: mayfly-postgres
+  replicas: 1
+  selector:
+    matchLabels: { app: mayfly-postgres }
+  template:
+    metadata:
+      labels: { app: mayfly-postgres }
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      # The alpine image's postgres user, so the namespace's Pod Security
+      # level (restricted) holds.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70
+        runAsGroup: 70
+        fsGroup: 70
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: postgres
+          image: postgres:17-alpine
+          args:
+            - -c
+            - max_connections=300
+            - -c
+            - shared_buffers=256MB
+            - -c
+            - synchronous_commit=off
+            - -c
+            - wal_level=minimal
+            - -c
+            - max_wal_senders=0
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: mayfly-postgres, key: MAYFLY_PG_PASSWORD }
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          ports: [{ containerPort: 5432 }]
+          readinessProbe:
+            exec:
+              command: [pg_isready, -h, 127.0.0.1, -U, postgres]
+            periodSeconds: 5
+            timeoutSeconds: 5
+          livenessProbe:
+            exec:
+              command: [pg_isready, -h, 127.0.0.1, -U, postgres]
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 100m, memory: 512Mi }
+            limits: { memory: 2Gi }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+            - { name: run, mountPath: /var/run/postgresql }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: run
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 20Gi
+---
+# Instance namespaces (and Mayfly itself, in this namespace) reach Postgres;
+# nothing else does. The instances' own NetworkPolicy allows this one egress.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mayfly-postgres
+  namespace: mayfly
+spec:
+  podSelector:
+    matchLabels: { app: mayfly-postgres }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {}
+        - namespaceSelector:
+            matchLabels: { mayfly.rithviknishad.dev/managed: "true" }
+      ports:
+        - { protocol: TCP, port: 5432 }

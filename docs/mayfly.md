@@ -39,16 +39,22 @@ flowchart LR
         srv[mayfly server<br/>/mcp /v1 / /health]
         reaper[mayfly-reaper CronJob<br/>every 5 min]
     end
+    subgraph mayfly
+        pg[(mayfly-postgres<br/>goldens + one DB per instance)]
+        warm[mayfly-warm CronJob<br/>every 6 h]
+    end
     srv -->|create ns + RoleBinding| inst
     srv -->|CNAME mf-*| cf[Cloudflare DNS API]
-    reaper -->|delete record, then ns| inst
+    srv -->|CREATE DATABASE … TEMPLATE golden| pg
+    reaper -->|delete record, DB, then ns| inst
     reaper --> cf
     subgraph inst[ns mf-care-login-flow-k3x9]
-        pg[(postgres emptyDir)]
         api[care-backend]
         cel[care-celery]
         fe[care-fe]
+        rds[redis]
     end
+    api & cel --> pg
     browser[Browser / Playwright] -->|https| edge[Cloudflare edge] --> tunnel[cloudflared catch-all] --> traefik[Traefik] --> inst
 ```
 
@@ -56,14 +62,36 @@ flowchart LR
   `mayfly-spec` ConfigMap). The server keeps no database and can restart at
   any time. `kubectl get ns -l mayfly.rithviknishad.dev/managed=true` is the
   inventory.
-- **Provisioning** is a pipeline the template declares. CARE's: `migrate`
-  Job, `seed` Job (`load_fixtures`), `snapshot` Job (copies the DB to a
-  template database `care_seed`), then wait for the Deployments.
-- **Fresh databases**: Postgres runs on `emptyDir`, so every instance starts
-  empty and nothing outlives the namespace. `reset_database` recreates the DB
-  from `care_seed` in about 10 seconds.
+- **One shared Postgres** (`mayfly-postgres`, `k8s/mayfly/postgres.yaml`)
+  holds a database and a login role per instance, plus **golden** template
+  databases: migrated and seeded, keyed by everything that decides their
+  contents (backend image digest, components, the build Jobs' images and
+  commands, fixture-time env). An instance whose key has a golden gets
+  `CREATE DATABASE … TEMPLATE <golden>` (about a second) and skips
+  migrations and fixtures. Otherwise its `migrate` and `seed` Jobs fill a
+  build database, which Mayfly publishes as the golden, then clones.
+- **Provisioning** is a pipeline the template declares. CARE's: `migrate`,
+  `seed` (both golden steps, skipped on a warm start), then wait for the
+  Deployments.
+- **Measured in kind (2026-12-17)**: cold, building the golden, 476 s
+  including the first pull of the CARE image (migrations ~5 min, fixtures
+  ~3 min, publish + clone 2 s); **warm, 16 s** from create to ready;
+  `reset_database` 14 s (7.9 s in Postgres, the rest restarting Redis and
+  Celery).
+- **`mayfly-warm`** (CronJob, every 6 h) creates and destroys an instance
+  for each `warm` target in the config, so a new `care:latest` gets its
+  golden (and its image pulled onto the node) before an agent asks.
+- **Isolation on the shared server**: instance roles aren't superusers,
+  `CONNECT` is revoked from `PUBLIC` on every database, so an instance
+  can't reach another instance's database or a golden. Golden steps run as
+  a separate throwaway build role that never owns a database, because
+  `REASSIGN OWNED` (used to hand table ownership over) also moves databases
+  the role owns. Mayfly refuses to reassign from any role that does, and
+  only ever drops `mf_*` / `golden_*` names.
 - **The reaper is a separate CronJob**, so instances expire even if the
-  server is down.
+  server is down. It also drops databases and roles whose namespace is
+  gone, and goldens beyond the newest 3 per template once unused for a
+  week (never one a live instance resets to).
 
 ## Hosts and DNS
 
@@ -107,11 +135,23 @@ writing into `kube-system` and reading any Secret were all refused.
 `mayfly-low` has value `-10` and `preemptionPolicy: Never`: when avocado runs
 short, instances are evicted first, and they never evict anything else.
 
+{: .warning }
+> **New pods can't talk for their first second.** k3s's network-policy
+> controller (kube-router) adds a new pod's IP to the policy allow-lists a
+> moment after the pod starts; until then its traffic is rejected, which
+> looks like "connection refused" even though the target is up. Anything an
+> instance runs must retry its first connection. The first CARE template's
+> snapshot Job didn't (it ran `psql` immediately), so every attempt failed
+> and the instance was marked failed (2026-12-17). Every Job now waits for
+> its database first. kind's network-policy engine doesn't have this delay,
+> so it only shows up on the real cluster.
+
 ## Limits
 
 From the `mayfly-config` ConfigMap: TTL 2h by default, at most 24h per
 request or extension, 72h in total; 3 live instances, 2 per owner; reaper
-every 5 minutes. A cold CARE instance needs about 2 GiB. The cap is set by
+every 5 minutes. A CARE instance needs about 1.5 GiB now that Postgres is
+shared (the shared server asks for 512 MiB, up to 2 GiB). The cap is set by
 avocado's headroom and should rise once instances can run on the agent nodes
 (they need registry-pulled images, which the CARE template already uses).
 
@@ -172,7 +212,14 @@ just mayfly-status     # instances, server pod, reaper runs
 just mayfly-logs       # server logs
 just mayfly-reap-now   # run the reaper now
 just mayfly-reap-all   # [confirm] kill switch: every instance + record
+just mayfly-warm-now   # build/refresh the golden for today's images now
+just mayfly-goldens    # golden databases: key data, created, last used, clones
 ```
+
+The shared Postgres is disposable: if its volume is lost, `just
+mayfly-deploy` brings up an empty one and the next instance (or
+`mayfly-warm-now`) rebuilds the golden. Its superuser password lives only
+in the in-cluster Secret `mayfly-postgres`.
 
 Monitoring: Gatus probes `mayfly.mayfly.svc:8000/health` (internal) and
 `https://mayfly.rithviknishad.dev/health` with a TLS check (public).
@@ -186,6 +233,7 @@ Instances aren't probed: they come and go by design.
 | `k8s/mayfly/priorityclass.yaml` | `mayfly-low` |
 | `k8s/mayfly/rbac.yaml` | ServiceAccount, `mayfly` + `mayfly-instance` ClusterRoles, `mayfly-self` Role |
 | `k8s/mayfly/fence-policy.yaml` | the ValidatingAdmissionPolicy + binding |
-| `k8s/mayfly/mayfly.yaml` | config, Deployment, Service, Ingress (gallery tile), reaper CronJob, NetworkPolicy |
+| `k8s/mayfly/mayfly.yaml` | config, Deployment, Service, Ingress (gallery tile), reaper + warm CronJobs, NetworkPolicy |
+| `k8s/mayfly/postgres.yaml` | the shared Postgres StatefulSet, Service and its NetworkPolicy (Mayfly + `mf-*` namespaces only) |
 | `k8s/mayfly/secret.example.yaml` | shape of `secrets/mayfly.enc.yaml` |
 | `modules/cloudflared.nix` | `mayfly.rithviknishad.dev` + the `*.rithviknishad.dev` catch-all |

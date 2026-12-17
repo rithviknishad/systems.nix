@@ -271,8 +271,10 @@ basic-auth credential. SMTP is never public. Both password files come from
 [Mayfly](https://github.com/rithviknishad/mayfly) creates short-lived app
 instances (CARE first) for agents over MCP and people through a portal at
 `https://mayfly.rithviknishad.dev`. Each instance is its own `mf-*`
-namespace with a fresh database, a public `mf-*.rithviknishad.dev` name (a
-Cloudflare CNAME Mayfly creates) and an expiry; a reaper CronJob deletes it.
+namespace with its own database on a shared Postgres (`mayfly-postgres`,
+cloned in seconds from a migrated + seeded "golden" template), a public
+`mf-*.rithviknishad.dev` name (a Cloudflare CNAME Mayfly creates) and an
+expiry; a reaper CronJob deletes it.
 Its ServiceAccount is fenced by a **ValidatingAdmissionPolicy** to managed
 `mf-*` namespaces, and instance pods run under the `mayfly-low`
 PriorityClass, so they're evicted before any real workload. Image

@@ -151,11 +151,15 @@ data:
       # they're throwaway, and probes would page on every expiry.
       - name: mayfly
         group: internal
-        url: "http://mayfly.mayfly.svc:8000/health"
+        # deep=1 also checks the shared Postgres (k8s/mayfly/postgres.yaml),
+        # which Gatus can't reach itself (its NetworkPolicy admits only
+        # Mayfly and instance namespaces).
+        url: "http://mayfly.mayfly.svc:8000/health?deep=1"
         interval: 1m
         conditions:
           - "[STATUS] == 200"
           - "[BODY].status == ok"
+          - "[BODY].database == ok"
         alerts:
           - type: ntfy
 
@@ -703,7 +707,7 @@ spec:
         app.kubernetes.io/name: gatus
       annotations:
         # Bump to roll the pod when the config changes.
-        checksum/config: config-v41
+        checksum/config: config-v42
     spec:
       securityContext:
         runAsNonRoot: true

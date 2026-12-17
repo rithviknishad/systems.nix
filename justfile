@@ -837,13 +837,23 @@ care-passkey-destroy:
 
 mayfly_url := "https://mayfly.rithviknishad.dev"
 
-# Apply the manifests and the sops secret, then roll the server.
+# Apply the manifests and the sops secret, then roll the server. The shared
+# Postgres's superuser password (Secret mayfly-postgres) is generated
+# in-cluster on the first run and never printed; it's kept on later runs, or
+# Postgres would lose its password. Everything in that Postgres is disposable.
 mayfly-deploy:
+    #!/usr/bin/env sh
+    set -eu
+    k() { KUBECONFIG={{kubeconfig_path}} kubectl -n mayfly "$@"; }
     KUBECONFIG={{kubeconfig_path}} kubectl apply -k k8s/mayfly
-    sops --decrypt secrets/mayfly.enc.yaml \
-        | KUBECONFIG={{kubeconfig_path}} kubectl apply -f -
-    KUBECONFIG={{kubeconfig_path}} kubectl -n mayfly rollout restart deploy/mayfly
-    KUBECONFIG={{kubeconfig_path}} kubectl -n mayfly rollout status deploy/mayfly
+    sops --decrypt secrets/mayfly.enc.yaml | KUBECONFIG={{kubeconfig_path}} kubectl apply -f -
+    if ! k get secret mayfly-postgres >/dev/null 2>&1; then
+        k create secret generic mayfly-postgres \
+            --from-literal=MAYFLY_PG_PASSWORD="$(python3 -c 'import secrets; print(secrets.token_hex(24))')"
+    fi
+    k rollout status statefulset/mayfly-postgres --timeout=180s
+    k rollout restart deploy/mayfly
+    k rollout status deploy/mayfly
 
 # Roll the server onto the newest :latest image (after a push to the mayfly
 # repo: engine, portal or template changes). The reaper pulls on every run.
@@ -883,6 +893,24 @@ mayfly-status:
 
 mayfly-logs:
     KUBECONFIG={{kubeconfig_path}} kubectl -n mayfly logs -f deploy/mayfly
+
+# Make sure a golden database exists for today's images now, instead of
+# waiting for the next 6-hourly mayfly-warm run (e.g. right after care
+# publishes a new :latest).
+mayfly-warm-now:
+    #!/usr/bin/env sh
+    set -eu
+    k() { KUBECONFIG={{kubeconfig_path}} kubectl -n mayfly "$@"; }
+    job=mayfly-warm-$(date +%s)
+    k create job "$job" --from=cronjob/mayfly-warm
+    k wait --for=condition=complete "job/$job" --timeout=2700s
+    k logs "job/$job" | tail -n 1
+
+# List the golden databases on the shared Postgres: name, template, created,
+# last used, clone count.
+mayfly-goldens:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n mayfly exec statefulset/mayfly-postgres -- \
+        psql -U postgres -tAc "SELECT datname, shobj_description(oid, 'pg_database') FROM pg_database WHERE datname LIKE 'golden\_%' ORDER BY 1"
 
 # Run the reaper now instead of waiting for the next 5-minute tick.
 mayfly-reap-now:

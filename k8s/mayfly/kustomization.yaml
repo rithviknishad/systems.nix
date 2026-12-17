@@ -6,7 +6,11 @@ resources:
   - rbac.yaml
   - fence-policy.yaml
   - mayfly.yaml
-# The mayfly-secret (bootstrap MCP token, portal session key, Cloudflare DNS
-# token + zone ID, GitHub OAuth app) is NOT part of this build. It is stored
-# sops-encrypted at secrets/mayfly.enc.yaml and applied at deploy time by
-# `just mayfly-deploy`. See secret.example.yaml.
+  - postgres.yaml
+# Not part of this build, both applied by `just mayfly-deploy`:
+# - mayfly-secret (bootstrap MCP token, portal session key, Cloudflare DNS
+#   token + zone ID, GitHub OAuth app): sops-encrypted at
+#   secrets/mayfly.enc.yaml. See secret.example.yaml.
+# - mayfly-postgres (the shared Postgres superuser password): generated
+#   in-cluster on first deploy, since everything in that Postgres is
+#   disposable.
