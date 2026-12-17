@@ -78,6 +78,12 @@ flowchart LR
   ~3 min, publish + clone 2 s); **warm, 16 s** from create to ready;
   `reset_database` 14 s (7.9 s in Postgres, the rest restarting Redis and
   Celery).
+- **Ready means reachable**: an instance is reported ready only once its
+  public name is served by Cloudflare's own nameservers (queried directly).
+  Looking a brand-new name up a moment too early gets NXDOMAIN cached by
+  avocado's resolver (MagicDNS's upstream), which then can't reach the
+  instance for a while. Live on 2026-12-17: warm create to ready, name
+  resolvable, 17 s.
 - **`mayfly-warm`** (CronJob, every 6 h) creates and destroys an instance
   for each `warm` target in the config, so a new `care:latest` gets its
   golden (and its image pulled onto the node) before an agent asks.
