@@ -875,7 +875,7 @@ mayfly-secrets:
             < k8s/mayfly/secret.example.yaml \
             | sops --encrypt --filename-override "$f" --input-type yaml --output-type yaml /dev/stdin > "$f.new"
         mv "$f.new" "$f"
-        echo "Created $f. Fill in the Cloudflare token + zone ID and the GitHub OAuth app."
+        echo "Created $f. Fill in the Cloudflare token + zone ID and the GitHub App's client ID + secret (the app must be public)."
     fi
     sops "$f"
 

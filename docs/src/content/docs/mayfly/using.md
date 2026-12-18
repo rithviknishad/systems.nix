@@ -29,14 +29,17 @@ agents that can fetch a URL, and behind the **Copy prompt** button on
 
 ## People: the portal
 
-Sign-in is GitHub OAuth; only logins in `auth.github_allowlist` (ConfigMap)
-get in, re-checked on every request. Everyone on the list shares this one
+Sign-in is with GitHub, through the public `mayfly.rithviknishad.dev`
+GitHub App, which asks for no permissions. Only logins in
+`auth.github_allowlist` (ConfigMap) get in, re-checked on every request. Everyone on the list shares this one
 Mayfly and sees every instance. The **Tokens** page mints personal bearer
 tokens for agents (stored as SHA-256 hashes, one Secret each in the `mayfly`
 namespace; revoke = delete).
 
 To allow someone: add their GitHub login to the ConfigMap, bump
-`checksum/config` on the Deployment, `just mayfly-deploy`.
+`checksum/config` on the Deployment, `just mayfly-deploy`. Nothing changes
+on GitHub's side. If they get GitHub's 404 instead of Mayfly's portal, see
+[troubleshooting](/mayfly/operating/#troubleshooting).
 
 ## Agents: MCP + skill, by hand
 

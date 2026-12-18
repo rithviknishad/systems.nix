@@ -24,6 +24,7 @@ the story is told in one place. Add new entries at the top of their table.
 
 | Area | Gotcha | Where |
 |---|---|---|
+| GitHub | A private GitHub App lets only its owner sign in. Everyone else gets GitHub's 404, even when Mayfly's allowlist includes them. | [Operating Mayfly](/mayfly/operating/#setup-and-deploy) |
 | k3s | A new pod's traffic is rejected for about a second, until kube-router adds it to the policy allow-lists. It looks like "connection refused". | [The fence](/mayfly/fence/) |
 | k3s | A tailscaled restart used to break cross-node pod traffic silently; k3s now restarts with it. | [The fleet](/platform/fleet/#phase-3-join-k3s-over-the-tailnet) |
 | Cloudflare | `Error 1033` on every public host means `cloudflared` isn't running on avocado. | [Networking](/platform/networking/#troubleshooting-cloudflare-error-1033) |

@@ -9,7 +9,7 @@ resources:
   - postgres.yaml
 # Not part of this build, both applied by `just mayfly-deploy`:
 # - mayfly-secret (bootstrap MCP token, portal session key, Cloudflare DNS
-#   token + zone ID, GitHub OAuth app): sops-encrypted at
+#   token + zone ID, GitHub App client ID + secret): sops-encrypted at
 #   secrets/mayfly.enc.yaml. See secret.example.yaml.
 # - mayfly-postgres (the shared Postgres superuser password): generated
 #   in-cluster on first deploy, since everything in that Postgres is

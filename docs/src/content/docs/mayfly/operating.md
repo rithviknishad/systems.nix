@@ -20,9 +20,15 @@ just mayfly-smoke     # hello instance end to end through DNS, tunnel and Traefi
 - **Cloudflare token:** dashboard → My Profile → API Tokens → Create →
   *Edit zone DNS* template, zone `rithviknishad.dev` only. The zone ID is on
   the zone's Overview page (not secret).
-- **GitHub OAuth app:** Settings → Developer settings → OAuth Apps; homepage
+- **GitHub sign-in:** a GitHub App (Settings → Developer settings → GitHub
+  Apps; the live one is `mayfly.rithviknishad.dev`), homepage
   `https://mayfly.rithviknishad.dev`, callback
-  `https://mayfly.rithviknishad.dev/auth/github/callback`.
+  `https://mayfly.rithviknishad.dev/auth/github/callback`, no permissions
+  and no webhook. It must be **public** (the app's Advanced tab → Make
+  public): a private app lets only its owner sign in, and everyone else gets
+  GitHub's 404. Public only means anyone *can* authorize it; the allowlist
+  still decides who gets in. A classic OAuth App with the same homepage and
+  callback works too.
 - **Postgres password:** `just mayfly-deploy` generates it in-cluster
   (Secret `mayfly-postgres`) on the first run and keeps it after that.
   Everything in that Postgres is disposable, so it isn't in sops.
@@ -59,6 +65,7 @@ every expiry. A server restart shows as one failed check (the Deployment uses
 | An instance is `failed` | `get_instance` / `wait_until_ready` list the problems, warning events and log tails; `get_logs <id> <component>` shows every container. A failed instance still holds a slot: destroy it once read. |
 | A golden step (`migrate`, `seed`) fails | Its Job's logs. A failed build leaves no golden, so the next instance with that key builds again. |
 | `reset_database` refuses | The instance has no golden yet (still building, or the build failed). Destroy and recreate it. |
+| Someone on the allowlist gets GitHub's 404 at sign-in | The GitHub App is private, so only its owner can authorize it. [Make it public](#setup-and-deploy); `curl -s -o /dev/null -w '%{http_code}' https://api.github.com/apps/mayfly-rithviknishad-dev` answers 200 once it is (404 while private). Mayfly's own "not on the allowlist" page is a different problem: [add the login](/mayfly/using/#people-the-portal). |
 | An instance URL doesn't resolve on avocado | Something looked the name up before it existed and avocado's resolver cached NXDOMAIN. Wait for the instance to be ready before using its URL; to check it anyway, `dig @1.1.1.1 <host>` and `curl --resolve`. |
 | Creates say the shared Postgres isn't configured | `database.host` in the ConfigMap or the `mayfly-postgres` Secret is missing; `just mayfly-deploy`. |
 | `/health?deep=1` is 503 | `kubectl -n mayfly get pods` and the `mayfly-postgres-0` logs. |
@@ -83,6 +90,6 @@ CNAME, the Gatus probes, the recipes, `secrets/mayfly.enc.yaml` and its
 | `k8s/mayfly/mayfly.yaml` | config, Deployment, Service, Ingress (gallery tile), reaper + warm CronJobs, NetworkPolicy |
 | `k8s/mayfly/postgres.yaml` | the shared Postgres StatefulSet, Service and its NetworkPolicy (Mayfly + `mf-*` namespaces only) |
 | `k8s/mayfly/secret.example.yaml` | shape of `secrets/mayfly.enc.yaml` |
-| `secrets/mayfly.enc.yaml` | bootstrap MCP token, session key, Cloudflare token + zone ID, GitHub OAuth app |
+| `secrets/mayfly.enc.yaml` | bootstrap MCP token, session key, Cloudflare token + zone ID, GitHub App client ID + secret |
 | `modules/cloudflared.nix` | `mayfly.rithviknishad.dev` + the `*.rithviknishad.dev` catch-all |
 | `k8s/monitoring/gatus.yaml` | the two Mayfly probes |
