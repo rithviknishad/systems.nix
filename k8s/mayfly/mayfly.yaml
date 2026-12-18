@@ -49,6 +49,7 @@ data:
         - rithviknishad
         - abhimanyurajeesh
         - jesbinjoseph
+        - NikhilA8606
     scheduling:
       priority_class: mayfly-low
     # The shared Postgres (postgres.yaml): a database + role per instance,
