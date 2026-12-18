@@ -281,6 +281,16 @@ PriorityClass, so they're evicted before any real workload. Image
 `ghcr.io/rithviknishad/mayfly:latest` (`imagePullPolicy: Always`);
 `just mayfly-deploy`. Documented on its own [Mayfly](mayfly.md) page.
 
+### Pulse (live summary for the landing page) — `k8s/pulse/`
+
+One pod in namespace `pulse`: a writer that reads VMSingle, Gatus and the
+namespace list every 15 s and atomically rewrites one JSON file, and nginx
+serving only that file at `https://pulse.rithviknishad.dev/v1/pulse.json`,
+rate-limited per client. Readers never trigger a query. Its ServiceAccount
+can only list namespaces, and only the writer gets the token. Stock images
+(`python:3.13-alpine`, `nginx-unprivileged`), no build; `just pulse-deploy`.
+Documented on its own [Pulse](pulse.md) page.
+
 ### App gallery (Homepage) — `k8s/homepage/`
 
 [Homepage](https://gethomepage.dev) at `https://apps.rithviknishad.dev`: a

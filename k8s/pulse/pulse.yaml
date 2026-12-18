@@ -1,0 +1,188 @@
+# pulse: the live summary behind the landing page's hero
+# (https://systems.rithviknishad.dev), served at
+# https://pulse.rithviknishad.dev/v1/pulse.json. See docs: platform/pulse.
+#
+# One pod, two containers sharing an in-memory volume:
+#   writer  every 15 s reads VictoriaMetrics, Gatus and the namespace list,
+#           then atomically replaces /data/v1/pulse.json (writer.py)
+#   nginx   serves that one file, rate-limited per client (nginx.conf)
+# Requests never reach the writer, so the endpoint can't be used to make the
+# cluster compute anything.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: pulse
+  labels:
+    # Both containers run as non-root, read-only, no capabilities.
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: pulse
+  namespace: pulse
+# The token is mounted into the writer only (projected volume below), never
+# into the internet-facing nginx container.
+automountServiceAccountToken: false
+---
+# Read-only: list namespaces, to count Mayfly instances and read their
+# template, state and expiry annotations. Nothing else in the cluster.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: pulse-read-namespaces
+rules:
+  - apiGroups: [""]
+    resources: [namespaces]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: pulse-read-namespaces
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: pulse-read-namespaces
+subjects:
+  - kind: ServiceAccount
+    name: pulse
+    namespace: pulse
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pulse
+  namespace: pulse
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: pulse }
+  template:
+    metadata:
+      labels: { app: pulse }
+    spec:
+      serviceAccountName: pulse
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        fsGroup: 101
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: writer
+          image: python:3.13-alpine
+          command: [python3, -u, /app/writer.py]
+          env:
+            - { name: PYTHONDONTWRITEBYTECODE, value: "1" }
+            - { name: PULSE_INTERVAL, value: "15" }
+            # Namespaces published by name: the k8s/ directories plus k3s's
+            # own. Pods anywhere else are counted as "other". Add a new
+            # workload's namespace here when adding it to k8s/.
+            - name: PULSE_PUBLIC_NAMESPACES
+              value: "default,kube-system,monitoring,pulse,mayfly,attic,care,careapps,care-passkey,care-plugs-test,care-teleicu,homepage,immich,kite,mailpit,onvif-console,settle-up-mcp,storage,suchi,zerodha-kite"
+          securityContext:
+            runAsUser: 65534
+            runAsGroup: 65534
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          # Restart the writer if it stops refreshing the file (a stuck query,
+          # a wedged loop): older than 2 minutes counts as stuck.
+          livenessProbe:
+            exec:
+              command: [python3, -c, "import os,sys,time; sys.exit(time.time() - os.path.getmtime('/data/v1/pulse.json') > 120)"]
+            initialDelaySeconds: 90
+            periodSeconds: 30
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { cpu: 200m, memory: 96Mi }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: app, mountPath: /app, readOnly: true }
+            - { name: sa, mountPath: /var/run/secrets/kubernetes.io/serviceaccount, readOnly: true }
+        - name: nginx
+          image: nginxinc/nginx-unprivileged:1.27-alpine
+          ports:
+            - { name: http, containerPort: 8080 }
+          securityContext:
+            runAsUser: 101
+            runAsGroup: 101
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          readinessProbe:
+            httpGet: { path: /v1/pulse.json, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 30
+          # The ceiling on what a flood can cost: one small core slice.
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { cpu: 100m, memory: 48Mi }
+          volumeMounts:
+            - { name: data, mountPath: /data, readOnly: true }
+            - { name: nginx-tmp, mountPath: /tmp }
+            - { name: app, mountPath: /etc/nginx/nginx.conf, subPath: nginx.conf, readOnly: true }
+      volumes:
+        - name: data
+          emptyDir: { medium: Memory, sizeLimit: 4Mi }
+        - name: nginx-tmp
+          emptyDir: { sizeLimit: 8Mi }
+        - name: app
+          configMap: { name: pulse }
+        - name: sa
+          projected:
+            sources:
+              - serviceAccountToken: { path: token, expirationSeconds: 3600 }
+              - configMap:
+                  name: kube-root-ca.crt
+                  items: [{ key: ca.crt, path: ca.crt }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pulse
+  namespace: pulse
+spec:
+  selector: { app: pulse }
+  ports: [{ name: http, port: 8080, targetPort: http }]
+---
+# No gethomepage.dev tile: this is an API for the landing page, not an app.
+# The host rides the tunnel's *.rithviknishad.dev catch-all
+# (modules/cloudflared.nix); its DNS record comes from `just pulse-dns`.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: pulse
+  namespace: pulse
+spec:
+  rules:
+    - host: pulse.rithviknishad.dev
+      http:
+        paths:
+          - path: /v1/
+            pathType: Prefix
+            backend:
+              service: { name: pulse, port: { number: 8080 } }
+---
+# Ingress only from Traefik (kube-system) and Gatus (monitoring), only to
+# nginx. Egress stays open: the writer talks to the API server, which is
+# host-network and can't be matched by a selector. The monitoring side lets
+# this namespace reach VMSingle and Gatus only (monitoring/networkpolicies.yaml).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: pulse
+  namespace: pulse
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: monitoring }
+      ports:
+        - { protocol: TCP, port: 8080 }

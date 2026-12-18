@@ -217,6 +217,7 @@ claims. Anything outside the zone returns `http_status:404`.
 | `mailpit.rithviknishad.dev` | Mailpit `mailpit` web inbox (own basic auth; SMTP not routed) | [Mailpit](mailpit.md) |
 | `apps.rithviknishad.dev` | Homepage `homepage` app gallery (no auth by design) | [App gallery](apps.md) |
 | `mayfly.rithviknishad.dev` | [Mayfly](mayfly.md) `mayfly`: portal (GitHub allowlist), `/mcp` + `/v1` (bearer token), `/health` | [Mayfly](mayfly.md) |
+| `pulse.rithviknishad.dev` | [pulse](pulse.md) `pulse`: one read-only JSON file (`/v1/pulse.json`) behind the landing page, rate-limited per client. Reached through the **catch-all** rule; CNAME from `just pulse-dns` | [Pulse](pulse.md) |
 | `mf-*.rithviknishad.dev` | Throwaway Mayfly instances, one namespace each. Reached through the **catch-all** rule; each name has its own CNAME that Mayfly creates and deletes through the Cloudflare API | [Mayfly](mayfly.md#hosts-and-dns) |
 
 Notes:

@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - pulse.yaml
+# The writer script and the nginx config ship as one ConfigMap. Its name gets
+# a content hash, so editing either file rolls the pod on the next
+# `just pulse-deploy` with no checksum annotation to bump.
+configMapGenerator:
+  - name: pulse
+    namespace: pulse
+    files:
+      - writer.py
+      - nginx.conf
+# No Secret: the writer reads only in-cluster, unauthenticated APIs plus the
+# namespace list through its own ServiceAccount token.

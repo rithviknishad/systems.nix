@@ -163,7 +163,31 @@ data:
         alerts:
           - type: ntfy
 
+      # pulse (k8s/pulse): the live summary the landing page polls. A 503
+      # means the writer hasn't produced a file yet; the writer's own
+      # liveness probe restarts it if the file stops being refreshed.
+      - name: pulse
+        group: internal
+        url: "http://pulse.pulse.svc:8080/v1/pulse.json"
+        interval: 1m
+        conditions:
+          - "[STATUS] == 200"
+          - "[BODY].version == 1"
+        alerts:
+          - type: ntfy
+
       # --- Public endpoints (reachability + TLS expiry) ----------------------
+      - name: pulse.rithviknishad.dev
+        group: public
+        url: "https://pulse.rithviknishad.dev/v1/pulse.json"
+        interval: 5m
+        conditions:
+          - "[STATUS] == 200"
+          - "[BODY].version == 1"
+          - "[CERTIFICATE_EXPIRATION] > 240h"
+        alerts:
+          - type: ntfy
+
       - name: mayfly.rithviknishad.dev
         group: public
         url: "https://mayfly.rithviknishad.dev/health"
@@ -707,7 +731,7 @@ spec:
         app.kubernetes.io/name: gatus
       annotations:
         # Bump to roll the pod when the config changes.
-        checksum/config: config-v42
+        checksum/config: config-v43
     spec:
       securityContext:
         runAsNonRoot: true

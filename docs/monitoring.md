@@ -330,8 +330,8 @@ group (`ui.default-sort-by: group`):
 
 | Group | Endpoints | "Up" means | ntfy topic |
 |---|---|---|---|
-| `internal` | Grafana / VMSingle / VictoriaLogs `/health`, blackbox-exporter `/-/healthy`, [suchi](suchi.md) `/readyz`, [Mailpit](mailpit.md) `/readyz` + SMTP TCP `:1025`, the MCP servers (Kite `/`, Settle Up `/health`), [Mayfly](mayfly.md) `/health?deep=1` (includes its shared Postgres) | `[STATUS] == 200` | `avocado-alerts` |
-| `public` | `rithviknishad.dev`, `photos.rithviknishad.dev` (Immich `/api/server/ping`), `kite.rithviknishad.dev` (`/healthz`), `suchi.rithviknishad.dev` (`/readyz`), `mailpit.rithviknishad.dev` (`/readyz`), `apps.rithviknishad.dev` ([app gallery](apps.md) `/api/healthcheck`), `mayfly.rithviknishad.dev` ([Mayfly](mayfly.md) `/health`) | 200 + body + TLS-expiry | `avocado-alerts` |
+| `internal` | Grafana / VMSingle / VictoriaLogs `/health`, blackbox-exporter `/-/healthy`, [suchi](suchi.md) `/readyz`, [Mailpit](mailpit.md) `/readyz` + SMTP TCP `:1025`, the MCP servers (Kite `/`, Settle Up `/health`), [Mayfly](mayfly.md) `/health?deep=1` (includes its shared Postgres), [pulse](pulse.md) `/v1/pulse.json` | `[STATUS] == 200` | `avocado-alerts` |
+| `public` | `rithviknishad.dev`, `photos.rithviknishad.dev` (Immich `/api/server/ping`), `kite.rithviknishad.dev` (`/healthz`), `suchi.rithviknishad.dev` (`/readyz`), `mailpit.rithviknishad.dev` (`/readyz`), `apps.rithviknishad.dev` ([app gallery](apps.md) `/api/healthcheck`), `mayfly.rithviknishad.dev` ([Mayfly](mayfly.md) `/health`), `pulse.rithviknishad.dev` ([pulse](pulse.md) `/v1/pulse.json`) | 200 + body + TLS-expiry | `avocado-alerts` |
 | `ohcnetwork/care` | CARE public edges (`care-api /ping/`, SPA, `/api/abdm/health`, ABDM MFE `remoteEntry.js`, gateway `/`, devices MFE `/health`) + in-cluster (VersityGW, middleware, RTSPtoWeb) | 200 (+ TLS-expiry on public) | `avocado-alerts` |
 | `ohcnetwork/careapps` | [careapps](careapps.md) plug hosts: each plug's public `remoteEntry.js` (`care_dental_fe`, `care_io_balance_fe`, `care_pressure_sore_fe`) | 200 + TLS-expiry | `avocado-alerts` |
 | `ohcnetwork/teleicu/cameras` | Mock PTZ camera (in-cluster + public edge) and the physical ONVIF cameras (`matrix-cctv`, `prama-cctv`, `cpplus-cctv`) as raw TCP connects to RTSP `:554` | mock: reachable + non-5xx; physical: `[CONNECTED] == true` | `avocado-alerts` |
@@ -384,7 +384,10 @@ minimal allow-list: all intra-namespace traffic, the ingress controller
 operator's validating webhook on `:9443`, and the [app gallery](apps.md)
 (`homepage` namespace) → Gatus `:8080` for the Status tile's up/down widget.
 That Gatus API is already public on `status.rithviknishad.dev`; nothing else in
-the namespace is opened to the gallery. Egress is left open so scraping and
+the namespace is opened to the gallery. The [pulse](pulse.md) writer (`pulse`
+namespace) may reach VMSingle `:8428` and Gatus `:8080` only
+(`allow-pulse-to-vmsingle`, `allow-pulse-to-gatus`); it publishes aggregates
+and can't be driven from outside. Egress is left open so scraping and
 ntfy/Gatus outbound calls keep working. (k3s enforces NetworkPolicy via
 kube-router, so these take effect.)
 

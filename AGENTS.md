@@ -73,9 +73,11 @@ about any item you skip:
    at `apps.rithviknishad.dev` — see `docs/apps.md`.
 4. **Secrets** via sops (see below), never inline.
 5. **Docs** — golden rule #1; usually `docs/kubernetes.md` or a new page.
-6. Removing a service? Remove its Gatus endpoint, alerts, ingress, secrets,
+6. **Pulse.** A new k8s namespace goes into `PULSE_PUBLIC_NAMESPACES` in
+   `k8s/pulse/pulse.yaml`, or the landing page counts its pods as "other".
+7. Removing a service? Remove its Gatus endpoint, alerts, ingress, secrets,
    gallery tile (static `services.yaml` entries in `k8s/homepage` don't go
-   away with the Ingress), and docs too — dead probes cause alert noise,
+   away with the Ingress), its `PULSE_PUBLIC_NAMESPACES` entry, and docs too — dead probes cause alert noise,
    which erodes trust in the ntfy topic.
 
 ## Validation (before finishing a change)

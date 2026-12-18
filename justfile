@@ -970,6 +970,44 @@ mayfly-mcp-add:
     tok=$(sops --decrypt --extract '["stringData"]["MAYFLY_BOOTSTRAP_TOKEN"]' secrets/mayfly.enc.yaml)
     claude mcp add --scope user --transport http mayfly {{mayfly_url}}/mcp --header "Authorization: Bearer $tok"
 
+# --- pulse: the live summary behind the landing page (k8s/pulse) -------------
+# A writer rewrites one JSON file every 15 s; nginx serves only that file at
+# https://pulse.rithviknishad.dev/v1/pulse.json. See the "Pulse" docs page.
+
+pulse_url := "https://pulse.rithviknishad.dev/v1/pulse.json"
+
+# Apply the manifests (namespace, RBAC, Deployment, Ingress, NetworkPolicy).
+# Editing writer.py or nginx.conf changes the ConfigMap's hash, so this alone
+# rolls the pod.
+pulse-deploy:
+    KUBECONFIG={{kubeconfig_path}} kubectl apply -k k8s/pulse
+    KUBECONFIG={{kubeconfig_path}} kubectl -n pulse rollout status deploy/pulse --timeout=180s
+
+# One-time: point pulse.rithviknishad.dev at the tunnel (the catch-all rule
+# forwards it to Traefik). Needs the cloudflared login cert on this machine.
+pulse-dns:
+    cloudflared tunnel route dns avocado pulse.rithviknishad.dev
+
+# Pod state and the writer's recent errors (it logs only failures).
+pulse-status:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n pulse get pods,svc,ingress
+    KUBECONFIG={{kubeconfig_path}} kubectl -n pulse logs deploy/pulse -c writer --tail=20
+
+# Fetch the public file and print its age and headline numbers.
+pulse-get:
+    #!/usr/bin/env python3
+    import datetime as d, json, urllib.request
+    # Cloudflare refuses Python's default user agent with a 403.
+    req = urllib.request.Request("{{pulse_url}}", headers={"User-Agent": "systems-pulse-check/1"})
+    p = json.load(urllib.request.urlopen(req, timeout=10))
+    at = d.datetime.fromisoformat(p["at"].replace("Z", "+00:00"))
+    age = (d.datetime.now(d.timezone.utc) - at).total_seconds()
+    up = sorted(n for n, v in p["nodes"].items() if v.get("up"))
+    probes, mayfly = p.get("probes") or {}, p.get("mayfly") or {}
+    print("at", p["at"], "(%ds old)" % age, "· up:", ", ".join(up),
+          "· pods", p["cluster"]["pods"], "· probes %s/%s" % (probes.get("up"), probes.get("total")),
+          "· mayfly", mayfly.get("live"))
+
 # --- careapps: public host for frontend-only CARE plugs (k8s/careapps) -------
 # Module-federation remotes served at
 # https://careapps.rithviknishad.dev/plugs/<name>/ for any CARE deployment to

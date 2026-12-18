@@ -121,3 +121,47 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
+---
+# 6) Allow the pulse writer (k8s/pulse, the live summary behind
+#    systems.rithviknishad.dev) to query VMSingle and read Gatus's status
+#    API. Only from the pulse namespace, only those two ports. The writer
+#    publishes aggregates; nothing in it can be driven from outside.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-pulse-to-vmsingle
+  namespace: monitoring
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: vmsingle
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: pulse
+      ports:
+        - protocol: TCP
+          port: 8428
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-pulse-to-gatus
+  namespace: monitoring
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: gatus
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: pulse
+      ports:
+        - protocol: TCP
+          port: 8080
