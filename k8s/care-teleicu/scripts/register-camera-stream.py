@@ -9,7 +9,7 @@
 # them) — so we ask the camera via ONVIF GetStreamUri, then hand RTSPtoWeb the
 # concrete URL with credentials baked in.
 #
-# Caveat (see docs/care.md): the stream is written to RTSPtoWeb's in-memory /
+# Caveat (see docs/src/content/docs/services/care.md): the stream is written to RTSPtoWeb's in-memory /
 # emptyDir config via its API, so a stream-server pod restart drops it. For a
 # camera that must survive restarts, persist it declaratively instead — use
 # resolve-camera-stream.py (`just care-resolve-camera`) and merge the fragment

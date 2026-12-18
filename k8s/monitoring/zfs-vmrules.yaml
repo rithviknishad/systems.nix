@@ -9,7 +9,7 @@
 # avocado's rpool is a NO-REDUNDANCY stripe across two disks — losing either
 # disk destroys the pool — so ZFSPoolNotOnline/Faulted are the highest-value
 # alerts here. ZFSSnapshotsMissing is a close second: it is the guard against
-# rolling snapshots silently not happening (see docs/storage.md).
+# rolling snapshots silently not happening (see docs/src/content/docs/platform/storage.md).
 apiVersion: operator.victoriametrics.com/v1beta1
 kind: VMRule
 metadata:

@@ -1,6 +1,6 @@
 ---
 # care-box-grafana-dashboard.yaml — Grafana dashboard for CARE in a box on
-# the Raspberry Pi lumine (docs/care-box.md "Metrics").
+# the Raspberry Pi lumine (docs/src/content/docs/services/care-box.md "Metrics").
 #
 # Imported by Grafana's sidecar like zfs-grafana-dashboard.yaml. Panels:
 # Raspberry Pi hardware (vcgencmd temps/throttling/clocks/PMIC power, fan),
@@ -29,7 +29,7 @@ data:
       "annotations": {
         "list": []
       },
-      "description": "CARE in a box on the Raspberry Pi 5 lumine (docs/care-box.md). Scraped over the tailnet by k8s/monitoring/care-box-scrape.yaml.",
+      "description": "CARE in a box on the Raspberry Pi 5 lumine (docs/src/content/docs/services/care-box.md). Scraped over the tailnet by k8s/monitoring/care-box-scrape.yaml.",
       "editable": true,
       "fiscalYearStartMonth": 0,
       "graphTooltip": 1,

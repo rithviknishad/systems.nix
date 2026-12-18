@@ -33,7 +33,7 @@ let
   # runs on a fresh `just install`. A pool created before this intent was
   # declared keeps whatever it was born with, which is exactly how avocado ran
   # for 73 days with the snapshot timers firing every 15 minutes and
-  # snapshotting nothing (see docs/storage.md).
+  # snapshotting nothing (see docs/src/content/docs/platform/storage.md).
   #
   # This oneshot reconciles the live pool with the list above on every boot and
   # every `just deploy`, so "which datasets are snapshotted" stays declarative

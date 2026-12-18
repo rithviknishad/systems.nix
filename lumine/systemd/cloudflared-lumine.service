@@ -1,7 +1,7 @@
 # Cloudflare Tunnel `lumine`: the only public way in. It dials out to
 # Cloudflare, so nothing listens publicly on the box. Ingress rules live in
 # /etc/cloudflared/config.yml (lumine/cloudflared/config.yml). Installed and
-# enabled by lumine/provision.sh; see docs/care-box.md.
+# enabled by lumine/provision.sh; see docs/src/content/docs/services/care-box.md.
 [Unit]
 Description=Cloudflare Tunnel lumine (care-box.rithviknishad.dev)
 After=network-online.target nginx.service
@@ -24,7 +24,7 @@ ExecStart=/usr/bin/cloudflared --no-autoupdate --config /etc/cloudflared/config.
 Restart=always
 RestartSec=10
 # Measured 2026-10-07: ~37 MB PSS idle with 4 QUIC connections. Enforced once
-# the memory cgroup is on (docs/care-box.md).
+# the memory cgroup is on (docs/src/content/docs/services/care-box.md).
 MemoryHigh=128M
 MemoryMax=256M
 

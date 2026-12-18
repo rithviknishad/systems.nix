@@ -1,0 +1,78 @@
+---
+// The site kit, rendered (as ohc.network's /design). Not linked from the
+// nav and not indexed: it's for whoever changes the look.
+import FeatureCard from "../components/site/FeatureCard.astro";
+import Icon from "../components/site/Icon.astro";
+import Section from "../components/site/Section.astro";
+import SectionHeader from "../components/site/SectionHeader.astro";
+import StatBand from "../components/site/StatBand.astro";
+import Site from "../layouts/Site.astro";
+
+const ramp = ["50", "100", "200", "300", "400", "500", "600", "700", "800", "900", "950"];
+const tokens = ["background", "soft-background", "muted", "card", "border", "strong-border", "foreground", "muted-foreground", "soft-foreground", "primary", "link", "tile", "ok", "warn", "down"];
+const tones = ["default", "muted", "primary-dark", "ink"] as const;
+---
+
+<Site title="Design" noindex>
+  <Section tone="ink" glow="top">
+    <SectionHeader size="display" eyebrow="Site kit" title="Design" gradient lead="Every token, tone and primitive the site is built from. Source: docs/src/styles/tokens.css and docs/src/components/site/." />
+  </Section>
+
+  <Section>
+    <SectionHeader eyebrow="Colour" title="Ramp and tokens" lead="The emerald ramp is the only scale used directly; everything else goes through semantic tokens, which each tone re-points." />
+    <div class="ramp">{ramp.map((r) => <div style={`background:var(--e${r})`}><span>{r}</span></div>)}</div>
+    <div class="tokens">{tokens.map((t) => <div><i style={`background:var(--${t})`}></i><code>--{t}</code></div>)}</div>
+  </Section>
+
+  {
+    tones.map((tone) => (
+      <Section tone={tone} spacing="compact">
+        <SectionHeader eyebrow={`tone="${tone}"`} title="Section title" lead="Lead text sits under the title in the muted foreground." />
+        <div class="row">
+          <a class="btn" href="#">Primary</a>
+          <a class="btn outline" href="#">Outline</a>
+          <span class="chip"><b>Chip</b><span>with a badge</span></span>
+          <span class="tag ok">ok</span>
+          <span class="tag warn">warn</span>
+          <span class="tag down">down</span>
+        </div>
+        <div class="cards">
+          <FeatureCard title="Feature card" icon="server" href="#" external="#">An icon tile, a title, a line of text, and links.</FeatureCard>
+          <FeatureCard title="Another one" icon="shield" href="#">Cards use the card token, so they turn to glass on ink.</FeatureCard>
+        </div>
+      </Section>
+    ))
+  }
+
+  <Section>
+    <SectionHeader eyebrow="Type" title="Space Grotesk, IBM Plex Sans, JetBrains Mono" />
+    <div class="type">
+      <div><span class="label">Display</span><span class="display grad">One repo.</span></div>
+      <div><span class="label">Section</span><span class="section-title">No open inbound ports</span></div>
+      <div><span class="label">Subsection</span><span class="sub-title">headless, the disposable agent</span></div>
+      <div><span class="label">Lead</span><span class="lead">Every disk, secret and service is declared in the flake.</span></div>
+      <div><span class="label">Body</span><span>cloudflared dials out to Cloudflare, so the tunnel carries public traffic in and nothing listens on the internet.</span></div>
+      <div><span class="label">Label</span><span class="label">k3s agent · tainted · opt-in only</span></div>
+    </div>
+    <StatBand class="space" stats={[{ value: "17 s", label: "Stat band", detail: "with a detail line" }, { value: "431 s", label: "Second stat" }, { value: "7 s", label: "Third" }, { value: "49", label: "Fourth" }]} />
+    <p class="icons">{["server", "shield", "globe", "lock", "timer", "camera", "database", "terminal", "bot", "activity", "layers", "box"].map((n) => <Icon name={n} />)}</p>
+  </Section>
+</Site>
+
+<style>
+  .ramp { margin-top: 32px; display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); border-radius: 14px; overflow: hidden; border: 1px solid var(--border); }
+  .ramp div { aspect-ratio: 1 / 1.2; display: flex; align-items: flex-end; padding: 6px; }
+  .ramp span { font: 500 10px var(--font-mono); background: rgba(255,255,255,.8); color: #0a0a0a; border-radius: 4px; padding: 0 4px; }
+  .tokens { margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+  .tokens div { border: 1px solid var(--border); border-radius: 10px; padding: 10px; display: grid; gap: 8px; background: var(--card); }
+  .tokens i { display: block; height: 30px; border-radius: 6px; border: 1px solid var(--border); }
+  .tokens code { background: none; font-size: 12px; color: var(--muted-foreground); }
+  .row { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .cards { margin-top: 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .type { margin-top: 32px; border-top: 1px solid var(--border); }
+  .type div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px 24px; padding: 16px 0; border-bottom: 1px solid var(--border); align-items: baseline; }
+  @media (min-width: 760px) { .type div { grid-template-columns: 160px minmax(0, 1fr); } }
+  :global(.space) { margin-top: 40px; }
+  .icons { margin-top: 32px; display: flex; flex-wrap: wrap; gap: 18px; color: var(--primary); }
+  .icons :global(svg) { width: 24px; height: 24px; }
+</style>

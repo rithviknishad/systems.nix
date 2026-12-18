@@ -1,0 +1,76 @@
+---
+// Every public `just` recipe, grouped by the justfile's own section headers.
+// Generated from the justfile at build (scripts/gen.mjs); edit the comments
+// above a recipe to change its description here.
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import recipes from "../../data/generated/recipes.json";
+
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const groups = new Map<string, { note: string | null; items: typeof recipes }>();
+for (const r of recipes) {
+  const title = r.section ?? "System and access";
+  if (!groups.has(title)) groups.set(title, { note: r.sectionNote, items: [] });
+  groups.get(title)!.items.push(r);
+}
+const sig = (r: (typeof recipes)[number]) =>
+  [r.name, ...r.params.map((p) => (p.variadic ? `*${p.name}` : p.default != null ? `${p.name}="${p.default}"` : p.name))].join(" ");
+---
+
+<StarlightPage
+  frontmatter={{
+    title: "just recipes",
+    description: `All ${recipes.length} recipes in the justfile, grouped by section, with the comment above each one.`,
+  }}
+  headings={[...groups.keys()].map((t) => ({ depth: 2, slug: slug(t), text: t }))}
+>
+  <p>
+    Every routine operation is a <code>just</code> recipe; run <code>just</code> in the repo for the same list. This page is generated from the
+    <code>justfile</code> on every build: {recipes.length} recipes, grouped by its section headers, each described by the comment above it.
+    Recipes marked <span class="confirm">confirm</span> ask before they run.
+  </p>
+  {
+    [...groups.entries()].map(([title, g]) => (
+      <>
+        <h2 id={slug(title)}>{title}</h2>
+        {g.note && <p>{g.note}</p>}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Recipe</th>
+                <th>What it does</th>
+              </tr>
+            </thead>
+            <tbody>
+              {g.items.map((r) => (
+                <tr>
+                  <td class="nowrap">
+                    <code>just {sig(r)}</code>
+                    {r.confirm && <span class="confirm">confirm</span>}
+                  </td>
+                  <td>{r.doc ? r.doc.split("`").map((part, i) => (i % 2 ? <code>{part}</code> : part)) : "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </>
+    ))
+  }
+</StarlightPage>
+
+<style>
+  .nowrap code {
+    white-space: nowrap;
+  }
+  .confirm {
+    font: 500 10.5px var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--warn);
+    border: 1px solid color-mix(in oklab, var(--warn) 50%, transparent);
+    border-radius: 4px;
+    padding: 0 5px;
+    margin-left: 6px;
+  }
+</style>

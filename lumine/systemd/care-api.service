@@ -1,7 +1,7 @@
 # CARE API: gunicorn as in upstream's scripts/start.sh, minus its per-start
 # collectstatic/compilemessages (deploy-backend.sh does those once per
 # build). Loopback only: nginx is the sole client. Installed by
-# lumine/provision.sh; see docs/care-box.md.
+# lumine/provision.sh; see docs/src/content/docs/services/care-box.md.
 [Unit]
 Description=CARE API (gunicorn)
 PartOf=care.target
@@ -33,7 +33,7 @@ Restart=always
 RestartSec=5
 # Measured 2026-10-07: ~210 MB PSS (~370 MB RSS) idle. High = reclaim
 # pressure, Max = OOM kill; headroom is for weasyprint PDF renders. Only
-# enforced once the memory cgroup is on (docs/care-box.md, Gotchas).
+# enforced once the memory cgroup is on (docs/src/content/docs/services/care-box.md, Gotchas).
 MemoryHigh=450M
 MemoryMax=650M
 

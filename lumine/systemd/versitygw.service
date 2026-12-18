@@ -3,7 +3,7 @@
 # ordinary file, with S3 metadata in user.* xattrs (ext4 has them). Loopback
 # only: CARE talks to it directly, browsers through nginx's /care-uploads and
 # /care-facility paths. Buckets + policies: `just box-buckets`. Installed and
-# enabled by lumine/provision.sh; see docs/care-box.md.
+# enabled by lumine/provision.sh; see docs/src/content/docs/services/care-box.md.
 [Unit]
 Description=VersityGW S3 gateway (CARE uploads + facility files)
 After=network.target
@@ -18,7 +18,7 @@ Group=versitygw
 EnvironmentFile=/etc/care/versitygw.env
 # Must equal BUCKET_REGION: the gateway checks the SigV4 credential scope,
 # and a SigV2-capable region like us-east-1 breaks presigned URLs
-# (docs/care.md, "Object storage").
+# (docs/src/content/docs/services/care.md, "Object storage").
 Environment=VGW_REGION=ap-south-1
 StateDirectory=care/s3
 StateDirectoryMode=0750
@@ -26,7 +26,7 @@ ExecStart=/usr/local/bin/versitygw --port 127.0.0.1:7070 --health /health posix 
 Restart=always
 RestartSec=5
 # Measured 2026-10-07: ~23 MB PSS idle; uploads stream through 1 MiB
-# buffers. Enforced once the memory cgroup is on (docs/care-box.md).
+# buffers. Enforced once the memory cgroup is on (docs/src/content/docs/services/care-box.md).
 MemoryHigh=128M
 MemoryMax=256M
 

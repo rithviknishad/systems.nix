@@ -1,0 +1,192 @@
+/*
+ * Design tokens for the whole site: the landing page, the Mayfly page and the
+ * docs. They mirror ohc.network's site kit (ohcnetwork/landing,
+ * src/styles/tailwind.css): the same semantic names, the emerald ramp, a 10px
+ * radius and four tones (default, muted, primary-dark, ink). The typefaces
+ * come from the Mayfly plan: Space Grotesk, IBM Plex Sans, JetBrains Mono.
+ *
+ * Rules (as in ohc's kit): use the semantic tokens, never raw hex in
+ * components; the ramp (--e50 … --e950) is the only scale used directly.
+ *
+ * Theme: light by default. Starlight's inline theme script sets
+ * data-theme="light|dark" on <html> from localStorage["starlight-theme"] or
+ * the OS; the landing layout runs the same script, so one choice follows the
+ * reader everywhere. Without JS, prefers-color-scheme decides.
+ */
+
+:root {
+  /* Emerald ramp (Tailwind's), the brand ramp in brand.mjs. */
+  --e50: #ecfdf5; --e100: #d1fae5; --e200: #a7f3d0; --e300: #6ee7b7; --e400: #34d399; --e500: #10b981;
+  --e600: #059669; --e700: #047857; --e800: #065f46; --e900: #064e3b; --e950: #022c22;
+  /* Neutral ramp. */
+  --n50: #fafafa; --n100: #f5f5f5; --n200: #e5e5e5; --n300: #d4d4d4; --n400: #a3a3a3; --n500: #737373;
+  --n600: #525252; --n700: #404040; --n800: #262626; --n900: #171717; --n950: #0a0a0a;
+
+  /* Semantic tokens, light. */
+  --background: #ffffff;
+  --soft-background: var(--n50);
+  --muted: var(--n100);
+  --card: #ffffff;
+  --foreground: var(--n950);
+  --muted-foreground: var(--n700);
+  --soft-foreground: #5c5c5c;
+  --border: var(--n200);
+  --strong-border: var(--n300);
+  --primary: var(--e800);
+  --primary-foreground: var(--e50);
+  --link: var(--e700);
+  --tile: var(--e50);
+  --tile-fg: var(--e700);
+  --ok: var(--e600);
+  --ok-soft: var(--e100);
+  --warn: #b45309;
+  --warn-soft: #fef3c7;
+  --down: #dc2626;
+  --down-soft: #fee2e2;
+  --ring: rgba(99, 102, 241, 0.75);
+  --shadow: 0 1px 2px rgba(10, 10, 10, 0.05);
+  --shadow-lg: 0 12px 40px rgba(10, 10, 10, 0.08);
+  /* Greys Starlight's palette maps onto (src/styles/starlight.css). */
+  --g1: var(--n800); --g2: var(--n700); --g3: #5c5c5c; --g4: var(--n400); --g5: var(--n300); --g6: var(--n200); --g7: var(--n50);
+
+  /* The ink surface (hero, fleet, header) is the same in both themes. */
+  --ink-bg: var(--n950);
+  --ink-scene: #050807;
+  --ink-panel: #0c100f;
+  --ink-fg: var(--n50);
+  --ink-muted: var(--n300);
+  --ink-soft: var(--n400);
+  --ink-line: rgba(255, 255, 255, 0.10);
+  --ink-line-strong: rgba(255, 255, 255, 0.20);
+  --ink-card: rgba(255, 255, 255, 0.04);
+  --ink-primary: var(--e400);
+  --ink-warn: #f5a453;
+  --ink-down: #f87171;
+
+  --font-display: "Space Grotesk Variable", "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --radius: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
+  --wrap: 1200px;
+  --header-h: 64px;
+}
+
+:root[data-theme="dark"] {
+  --background: var(--n950);
+  --soft-background: #121212;
+  --muted: var(--n800);
+  --card: var(--n900);
+  --foreground: var(--n50);
+  --muted-foreground: var(--n300);
+  --soft-foreground: var(--n400);
+  --border: rgba(255, 255, 255, 0.09);
+  --strong-border: rgba(255, 255, 255, 0.16);
+  --primary: var(--e400);
+  --primary-foreground: var(--e950);
+  --link: var(--e300);
+  --tile: rgba(52, 211, 153, 0.10);
+  --tile-fg: var(--e300);
+  --ok: var(--e400);
+  --ok-soft: rgba(52, 211, 153, 0.14);
+  --warn: #f5a453;
+  --warn-soft: rgba(245, 164, 83, 0.14);
+  --down: #f87171;
+  --down-soft: rgba(248, 113, 113, 0.14);
+  --shadow: none;
+  --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.4);
+  --g1: var(--n200); --g2: var(--n300); --g3: var(--n400); --g4: var(--n500); --g5: var(--n700); --g6: var(--n800); --g7: var(--n900);
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --background: var(--n950);
+    --soft-background: #121212;
+    --muted: var(--n800);
+    --card: var(--n900);
+    --foreground: var(--n50);
+    --muted-foreground: var(--n300);
+    --soft-foreground: var(--n400);
+    --border: rgba(255, 255, 255, 0.09);
+    --strong-border: rgba(255, 255, 255, 0.16);
+    --primary: var(--e400);
+    --primary-foreground: var(--e950);
+    --link: var(--e300);
+    --tile: rgba(52, 211, 153, 0.10);
+    --tile-fg: var(--e300);
+    --ok: var(--e400);
+    --ok-soft: rgba(52, 211, 153, 0.14);
+    --warn: #f5a453;
+    --warn-soft: rgba(245, 164, 83, 0.14);
+    --down: #f87171;
+    --down-soft: rgba(248, 113, 113, 0.14);
+    --shadow: none;
+    --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.4);
+    --g1: var(--n200); --g2: var(--n300); --g3: var(--n400); --g4: var(--n500); --g5: var(--n700); --g6: var(--n800); --g7: var(--n900);
+    color-scheme: dark;
+  }
+}
+
+/* Tones re-point the same tokens, so anything inside adapts without its own
+   dark variant. ink: near-black to emerald, glows, grid, glass cards. */
+.tone-ink {
+  --background: var(--ink-bg);
+  --soft-background: var(--ink-panel);
+  --muted: rgba(255, 255, 255, 0.06);
+  --card: var(--ink-card);
+  --foreground: var(--ink-fg);
+  --muted-foreground: var(--ink-muted);
+  --soft-foreground: var(--ink-soft);
+  --border: var(--ink-line);
+  --strong-border: var(--ink-line-strong);
+  --primary: var(--ink-primary);
+  --primary-foreground: var(--e950);
+  --link: var(--e300);
+  --tile: rgba(52, 211, 153, 0.10);
+  --tile-fg: var(--e300);
+  --ok: var(--ink-primary);
+  --ok-soft: rgba(52, 211, 153, 0.14);
+  --warn: var(--ink-warn);
+  --warn-soft: rgba(245, 164, 83, 0.14);
+  --down: var(--ink-down);
+  --down-soft: rgba(248, 113, 113, 0.14);
+  --shadow: none;
+  color-scheme: dark;
+  background: var(--background);
+  color: var(--foreground);
+}
+.tone-primary-dark {
+  --background: var(--e950);
+  --soft-background: var(--e900);
+  --muted: var(--e900);
+  --card: var(--e900);
+  --foreground: var(--e50);
+  --muted-foreground: var(--e200);
+  --soft-foreground: var(--e200);
+  --border: var(--e800);
+  --strong-border: var(--e700);
+  --primary: var(--e300);
+  --primary-foreground: var(--e950);
+  --link: var(--e200);
+  --tile: rgba(110, 231, 183, 0.12);
+  --tile-fg: var(--e200);
+  --ok: var(--e300);
+  --ok-soft: rgba(110, 231, 183, 0.14);
+  --warn: var(--ink-warn);
+  --warn-soft: rgba(245, 164, 83, 0.14);
+  --shadow: none;
+  color-scheme: dark;
+  background: var(--background);
+  color: var(--foreground);
+}
+.tone-muted {
+  background: var(--soft-background);
+  color: var(--foreground);
+}
+.tone-default {
+  background: var(--background);
+  color: var(--foreground);
+}

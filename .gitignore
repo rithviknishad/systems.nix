@@ -20,11 +20,12 @@ k8s/immich/secret.yaml
 k8s/monitoring/values-secret.yaml
 
 
-# Jekyll build artifacts for the docs site (docs/).
-docs/_site/
-docs/.jekyll-cache/
-docs/.jekyll-metadata
-docs/vendor/
+# The site in docs/ (Astro): dependencies, build output, Astro's cache, and
+# the data scripts/gen.mjs regenerates from the repo on every build.
+docs/node_modules/
+docs/dist/
+docs/.astro/
+docs/src/data/generated/
 
 # Scratch dir for the image-build recipes (`just care-images`, ...) —
 # shallow clones of upstream repos used

@@ -4,4 +4,4 @@ resources:
   - homepage.yaml
 # No Secret: the gallery is public and needs no credentials. Tiles come from
 # `gethomepage.dev/*` annotations on each app's own Ingress (applied by that
-# app's deploy), not from this build. See docs/apps.md.
+# app's deploy), not from this build. See docs/src/content/docs/services/apps.md.

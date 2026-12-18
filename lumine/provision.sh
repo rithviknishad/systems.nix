@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Base system for CARE in a box on lumine (lumine/PLAN.md, docs/care-box.md):
+# Base system for CARE in a box on lumine (lumine/PLAN.md, docs/src/content/docs/services/care-box.md):
 # packages, the cloudflared apt repo, the pinned VersityGW binary, the
 # `care` and `versitygw` users and their directories, Postgres tuning and the
 # `care` role/db, the systemd units in lumine/systemd/, the nginx sites, the
@@ -45,7 +45,7 @@ PACKAGES=(
   # PDF rendering (pango/harfbuzz).
   gettext libmagic1t64 libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz0b
   libharfbuzz-subset0
-  # Metrics for avocado's VictoriaMetrics (lumine/metrics/, docs/care-box.md
+  # Metrics for avocado's VictoriaMetrics (lumine/metrics/, docs/src/content/docs/services/care-box.md
   # "Metrics"). Debian's packages: each runs as `prometheus`, configured
   # through /etc/default/<name>.
   nftables prometheus-node-exporter prometheus-node-exporter-collectors
@@ -268,7 +268,7 @@ fi
 # in the admin console, so until then this is skipped rather than failed.
 # The CLI, not `tailscale serve set-config`: a config file can't say "HTTPS
 # on 443 to a plain-HTTP backend". tailscaled persists it across restarts.
-# See docs/care-box.md ("Tailnet: svc:care-box").
+# See docs/src/content/docs/services/care-box.md ("Tailnet: svc:care-box").
 ts_svc=svc:care-box
 ts_backend=http://127.0.0.1:8080
 if ! tailscale status --self --json |

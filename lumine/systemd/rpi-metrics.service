@@ -1,6 +1,6 @@
 # Raspberry Pi firmware metrics (vcgencmd) for node_exporter's textfile
 # collector: lumine/metrics/rpi-metrics.sh. Root, because vcgencmd needs
-# /dev/vcio. Installed by lumine/provision.sh; see docs/care-box.md.
+# /dev/vcio. Installed by lumine/provision.sh; see docs/src/content/docs/services/care-box.md.
 [Unit]
 Description=Write Raspberry Pi firmware metrics for node_exporter
 

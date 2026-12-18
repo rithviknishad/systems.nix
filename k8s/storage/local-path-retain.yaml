@@ -24,7 +24,7 @@
 #
 # Note: `storageClassName` is IMMUTABLE on an existing PVC. Moving a volume
 # that already exists onto this class means migrating it (copy out, recreate
-# the PVC, copy back) — see docs/storage.md. For an existing PV you can get
+# the PVC, copy back) — see docs/src/content/docs/platform/storage.md. For an existing PV you can get
 # the same protection in place with `just backups-protect`, which patches the
 # live PV's reclaim policy without touching the data.
 ---

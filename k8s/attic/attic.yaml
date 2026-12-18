@@ -18,7 +18,7 @@
 #
 # Auth: every cache operation is gated by a JWT signed with the HS256 secret in
 # the sops Secret (atticd-secret). Tokens are minted with `atticadm make-token`
-# (see docs/attic.md).
+# (see docs/src/content/docs/services/attic.md).
 ---
 apiVersion: v1
 kind: Namespace
@@ -75,7 +75,7 @@ data:
 ---
 # --- Data (SQLite DB + local NAR/chunk store) --------------------------------
 # Lands on the k3s local-path storageClass under /var on the rpool STRIPE —
-# no redundancy (see docs/storage.md). A binary cache is reproducible (re-push
+# no redundancy (see docs/src/content/docs/platform/storage.md). A binary cache is reproducible (re-push
 # from source), so this is acceptable; back up if the cache becomes precious.
 apiVersion: v1
 kind: PersistentVolumeClaim

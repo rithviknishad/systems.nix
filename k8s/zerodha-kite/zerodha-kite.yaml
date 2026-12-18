@@ -6,7 +6,7 @@
 # Reach:    https://avocado.orthrus-bass.ts.net:8443/mcp  (MCP, streamable HTTP) — TAILNET ONLY
 #           https://avocado.orthrus-bass.ts.net:8443/sse  (MCP, SSE transport)
 #           https://avocado.orthrus-bass.ts.net:8443/     (status page)
-# See docs/zerodha-kite.md for the client setup and the Kite Connect app steps.
+# See docs/src/content/docs/services/zerodha-kite.md for the client setup and the Kite Connect app steps.
 #
 # EXPOSURE — the pod speaks plain HTTP on the NodePort below (30080); Tailscale
 # `serve` (modules/zerodha-kite.nix) terminates TLS with the box's Let's

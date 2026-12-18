@@ -1,7 +1,7 @@
 # Common commands for the NixOS hosts in this flake (avocado by default).
 # Target another host by overriding `host`/`addr`, e.g.
 #   just host=g8way addr=g8way.local deploy
-# (see docs/deployment.md "Targeting another host").
+# (see docs/src/content/docs/platform/deployment.md "Targeting another host").
 # Run inside the dev shell (`nix develop` / direnv), where all tools live.
 # List recipes with `just` or `just --list`.
 
@@ -51,7 +51,7 @@ update *input:
 # Pin Claude Code to an upstream release (default: the `latest` channel; also
 # `stable` or an exact version like 2.1.331) by vendoring its manifest into
 # pkgs/claude-code. Doesn't touch flake.lock. Then `just eval`, build and deploy
-# (docs/claude-code.md).
+# (docs/src/content/docs/platform/claude-code.md).
 claude-code-update version="latest":
     #!/usr/bin/env bash
     set -euo pipefail
@@ -169,7 +169,7 @@ mon-secrets-rekey:
 # k3s's default `local-path` StorageClass uses reclaimPolicy: Delete, so
 # deleting a namespace permanently destroys every volume in it. That is how
 # the CARE database AND its 14 days of pg_dumps were lost on 2026-08-31.
-# See k8s/storage/local-path-retain.yaml and docs/storage.md.
+# See k8s/storage/local-path-retain.yaml and docs/src/content/docs/platform/storage.md.
 
 # Install the `local-path-retain` StorageClass (Retain reclaim policy) so that
 # backup PVCs survive their namespace being deleted. Idempotent.
@@ -229,7 +229,7 @@ backups-status:
 # (only the mapped GitHub user gets in), so no Cloudflare Access in front.
 #   https://kite.rithviknishad.dev  (Cloudflare Tunnel + GitHub OAuth)
 #   http://avocado (Host: kite.avocado.local) over Tailscale.
-# See docs/kite.md.
+# See docs/src/content/docs/services/kite.md.
 
 # Deploy/upgrade Kite: kustomize manifests, then the sops-encrypted k8s Secret
 # piped straight into kubectl (plaintext never touches disk). Ends with a
@@ -262,7 +262,7 @@ kite-secrets-rekey:
 # trading API. The image is built by Nix (pkgs/zerodha-kite, from the pinned
 # `kite-mcp-server` flake input) and preloaded into k3s via services.k3s.images
 # (modules/zerodha-kite.nix) during `just deploy` — no registry. Reached at
-# http://avocado:30080 over the tailnet only (NodePort; see docs/zerodha-kite.md).
+# http://avocado:30080 over the tailnet only (NodePort; see docs/src/content/docs/services/zerodha-kite.md).
 # Named "zerodha-kite" to avoid clashing with the Kite k8s dashboard above.
 
 # Deploy/upgrade the Kite MCP server: kustomize manifests, then the
@@ -301,7 +301,7 @@ zerodha-kite-secrets-rekey:
 # multi-arch image to GHCR on every push to main, and the pod tracks `:latest`
 # with imagePullPolicy: Always — so `settle-up-mcp-deploy` alone is the whole
 # upgrade path (no `just deploy`, no flake input). Reached over the tailnet only
-# at https://avocado.orthrus-bass.ts.net:10000/mcp (see docs/settle-up-mcp.md).
+# at https://avocado.orthrus-bass.ts.net:10000/mcp (see docs/src/content/docs/services/settle-up-mcp.md).
 
 # Deploy/upgrade the Settle Up MCP server: kustomize manifests, then the
 # sops-encrypted k8s Secret (Settle Up credentials + Firebase key + MCP bearer
@@ -344,7 +344,7 @@ settle-up-mcp-secrets-rekey:
 #   https://care-teleicu-devices.rithviknishad.dev   devices micro-frontend
 #   https://mock-ptz-camera.rithviknishad.dev        mock camera web UI (admin/admin)
 # Custom images are built ON the box with docker (modules/docker.nix) and
-# imported straight into k3s's containerd — no registry. See docs/care.md.
+# imported straight into k3s's containerd — no registry. See docs/src/content/docs/services/care.md.
 
 care_build := ".build"
 care_origin := "https://care.rithviknishad.dev"
@@ -606,7 +606,7 @@ care-db-restore file: (care-db-pin ("pre-restore-" + datetime("%Y%m%d-%H%M%S")))
 
 # Register an ONVIF camera's RTSP feed with the in-cluster RTSPtoWeb and print
 # its stream_id — the value to put in the CARE camera device's `stream_id`
-# (the device itself is a separate POST /device/ call, see docs/care.md).
+# (the device itself is a separate POST /device/ call, see docs/src/content/docs/services/care.md).
 # Runs scripts/register-camera-stream.py inside the middleware pod (has
 # onvif-zeep). onvif_port is 80 for real cameras, 8080 for the mock. Pass a
 # stream_id as the last arg to re-register the SAME id.
@@ -625,7 +625,7 @@ care-register-camera ip user pass profile="0" onvif_port="80" stream_id="":
 # then `just care-teleicu-deploy` + `kubectl -n care-teleicu rollout restart
 # deploy/stream-server`. The stream_id MUST match the CARE device's stream_id
 # (read it from the device detail API). onvif_port is 80 for real cameras, 8080
-# for the mock. See docs/care.md "Declarative camera streams":
+# for the mock. See docs/src/content/docs/services/care.md "Declarative camera streams":
 #   just care-resolve-camera 192.168.1.50 admin 's3cr3t' <stream-id>
 care-resolve-camera ip user pass stream_id profile="0" onvif_port="80":
     KUBECONFIG={{kubeconfig_path}} kubectl -n care-teleicu exec -i deploy/teleicu-middleware -- \
@@ -668,7 +668,7 @@ care-dns:
 # Minimal single-origin CARE for testing care_fe relative plug URLs (PR
 # ohcnetwork/care_fe#17184) with the care_flappy_filly MFE, at
 # https://care-plugs-relative-remote-entry.rithviknishad.dev. See
-# docs/care.md "Throwaway: care-plugs-test". Remove with
+# docs/src/content/docs/services/care.md "Throwaway: care-plugs-test". Remove with
 # `just care-plugs-test-destroy` (+ the cloudflared host).
 
 care_plugs_test_origin := "https://care-plugs-relative-remote-entry.rithviknishad.dev"
@@ -727,7 +727,7 @@ care-plugs-test-destroy:
 # Single-origin CARE 3.1 for testing passkey sign-in: care develop + the
 # care_passkeys backend plug, stock care_fe develop (Login made
 # overridable), and the care_passkeys_fe MFE at /plugs/care_passkeys_fe, at
-# https://care-passkey.rithviknishad.dev. See docs/care.md "Throwaway:
+# https://care-passkey.rithviknishad.dev. See docs/src/content/docs/services/care.md "Throwaway:
 # care-passkey". Remove with `just care-passkey-destroy` (+ the cloudflared host).
 
 care_passkey_origin := "https://care-passkey.rithviknishad.dev"
@@ -835,7 +835,7 @@ care-passkey-destroy:
 # (made and removed by Mayfly) and its own database on the shared Postgres
 # (mayfly-postgres), cloned from a golden template. Engine + templates:
 # github:rithviknishad/mayfly, shipped as ghcr.io/rithviknishad/mayfly:latest.
-# See docs/mayfly.md.
+# See docs/src/content/docs/mayfly/overview.md.
 
 mayfly_url := "https://mayfly.rithviknishad.dev"
 
@@ -1008,10 +1008,49 @@ pulse-get:
           "· pods", p["cluster"]["pods"], "· probes %s/%s" % (probes.get("up"), probes.get("total")),
           "· mayfly", mayfly.get("live"))
 
+# --- site: systems.rithviknishad.dev (docs/) ----------------------------------
+# The landing page, the Mayfly page and the docs: Astro + Starlight in docs/.
+# CI (.github/workflows/site.yml) builds and deploys it to Cloudflare Pages on
+# every push to main. See the "This site" docs page.
+
+# Install the site's dependencies (pnpm, from the dev shell).
+site-install:
+    cd docs && pnpm install --frozen-lockfile
+
+# Serve the site on http://localhost:4321 with live reload.
+site-dev: site-install
+    cd docs && pnpm dev
+
+# Build into docs/dist: generated reference pages, brand check, link check.
+site-build: site-install
+    cd docs && pnpm build
+
+# What CI runs before deploying; fails on a broken link or a hard-coded name.
+site-check: site-build
+    @echo "site OK: docs/dist"
+
+# Refresh the committed pulse snapshot the site falls back to when the live
+# endpoint can't be reached at build time.
+site-snapshot:
+    curl -fsS -A "site-snapshot/1" {{pulse_url}} | python3 -c 'import json, sys; d = json.load(sys.stdin); assert d["version"] == 1; json.dump(d, open("docs/src/data/pulse-fallback.json", "w"), indent=1); print("snapshot at", d["at"])'
+
+# Re-render the social card (docs/public/og.png) from the /og/ page after a
+# brand or design change. Needs a local build (site-build) and Chromium.
+site-og: site-build
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd docs
+    pnpm preview --port 4329 >/dev/null 2>&1 & pid=$!
+    trap 'kill $pid' EXIT
+    sleep 4
+    nix shell nixpkgs#chromium -c chromium --headless=new --no-sandbox --hide-scrollbars \
+        --window-size=1200,630 --virtual-time-budget=3000 --screenshot="$PWD/public/og.png" http://localhost:4329/og/
+    echo "wrote docs/public/og.png"
+
 # --- careapps: public host for frontend-only CARE plugs (k8s/careapps) -------
 # Module-federation remotes served at
 # https://careapps.rithviknishad.dev/plugs/<name>/ for any CARE deployment to
-# load cross-origin. See docs/careapps.md.
+# load cross-origin. See docs/src/content/docs/services/careapps.md.
 
 careapps_origin := "https://careapps.rithviknishad.dev"
 
@@ -1060,7 +1099,7 @@ careapps-register plug origin=care_origin user="admin" pass="admin":
 # --- ONVIF Camera Testing Console (10bedicu/onvif-console) --------------------
 # Vendor-neutral ONVIF PTZ testing console (k8s/onvif-console). Public host is
 # Access-gated (no auth of its own; relays camera credentials). See
-# docs/onvif-console.md.
+# docs/src/content/docs/services/onvif-console.md.
 
 # Build + import the console image (Next UI + FastAPI sidecar, one image).
 # Same no-registry pattern as care-images: docker build on the box, then pipe
@@ -1097,7 +1136,7 @@ onvif-console-logs:
 # A single `atticd` (API + GC) backed by SQLite + a local NAR/chunk store on one
 # PVC. Public image (ghcr.io/zhaofengli/attic), so no build-on-box step. Gated
 # by JWT tokens minted with atticadm. NOT exposed publicly — reach it only over
-# Tailscale/LAN at http://avocado (Host: attic.avocado.local). See docs/attic.md.
+# Tailscale/LAN at http://avocado (Host: attic.avocado.local). See docs/src/content/docs/services/attic.md.
 
 # Deploy/upgrade Attic: kustomize manifests, then the sops-encrypted Secret
 # piped straight into kubectl (plaintext never touches disk). A secret change
@@ -1141,10 +1180,10 @@ attic-secrets-rekey:
 # Companion mobile app and API-token clients must reach it directly.
 #   https://suchi.rithviknishad.dev   web app + API, public
 #   http://suchi.suchi.svc:8000       in-cluster
-# See docs/suchi.md.
+# See docs/src/content/docs/services/suchi.md.
 
 # Deploy/upgrade suchi (kustomize). Upgrades = bump the digest in
-# k8s/suchi/suchi.yaml after the backup checklist in docs/suchi.md.
+# k8s/suchi/suchi.yaml after the backup checklist in docs/src/content/docs/services/suchi.md.
 suchi-deploy:
     KUBECONFIG={{kubeconfig_path}} kubectl apply -k k8s/suchi
 
@@ -1191,7 +1230,7 @@ suchi-dns:
 #   avocado:1025                             SMTP, tailnet (+ LAN)
 #   https://mailpit.rithviknishad.dev        web inbox, public
 #   http://avocado:8025                      web inbox, tailnet (+ LAN)
-# See docs/mailpit.md.
+# See docs/src/content/docs/services/mailpit.md.
 
 # Applies the kustomize manifests, then pipes the sops-encrypted auth Secret
 # straight into kubectl (plaintext never touches disk), then restarts the pod
@@ -1237,7 +1276,7 @@ mailpit-dns:
 #   http://apps.avocado.local        LAN/tailnet via Traefik
 # Tiles come from `gethomepage.dev/*` annotations on each app's own Ingress, so
 # they go live with that app's deploy (e.g. `just mailpit-deploy`), not this one.
-# See docs/apps.md.
+# See docs/src/content/docs/services/apps.md.
 
 # Homepage reads its config at startup: bump `checksum/config` in
 # k8s/homepage/homepage.yaml after editing the ConfigMap, or the pod won't roll.
@@ -1264,12 +1303,12 @@ apps-dns:
 # control plane: the recipes run HERE and drive lumine over SSH + sudo. The
 # box has no repo checkout and no sops: `box-sync` ships lumine/ to a
 # root-owned copy on the box, and secrets are decrypted here and streamed in
-# over SSH. See docs/care-box.md.
+# over SSH. See docs/src/content/docs/services/care-box.md.
 
 box_ssh    := "rithviknishad@lumine"
 box_ops    := "/usr/local/lib/care-box"
 box_origin := "https://care-box.rithviknishad.dev"
-# The Tailscale Service svc:care-box (tailnet only; see docs/care-box.md).
+# The Tailscale Service svc:care-box (tailnet only; see docs/src/content/docs/services/care-box.md).
 box_ts_origin := "https://care-box.orthrus-bass.ts.net"
 
 # Root-owned and read-only to everyone else: root runs these, so the care

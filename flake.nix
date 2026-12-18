@@ -10,7 +10,7 @@
     # override can't work). Pinned to an exact master rev whose tailscale is
     # already on cache.nixos.org. modules/tailscale.nix picks whichever of the
     # two is newer, so once `just update nixpkgs` catches up this is dead
-    # weight: delete it then (and its docs in docs/networking.md).
+    # weight: delete it then (and its docs in docs/src/content/docs/platform/networking.md).
     nixpkgs-tailscale.url = "github:nixos/nixpkgs/009ded828c9c04e0b999850022ef8a2f9dff4ba1";
 
     disko = {
@@ -151,6 +151,11 @@
               pkgs.kubectl
               pkgs.kubernetes-helm
               pkgs.helmfile
+              # The site in docs/ (Astro + Starlight): `just site-dev`,
+              # `just site-check`. Same versions CI uses (package.json's
+              # packageManager pins pnpm).
+              pkgs.nodejs_22
+              pkgs.pnpm
               inputs.nixos-anywhere.packages.${system}.default
             ];
 
@@ -158,7 +163,7 @@
             # (Respects an already-set SOPS_AGE_KEY_FILE if you have one.)
             shellHook = ''
               export SOPS_AGE_KEY_FILE="''${SOPS_AGE_KEY_FILE:-$HOME/.config/sops/age/keys.txt}"
-              echo "avocado devshell ready — tools: sops age ssh-to-age mkpasswd nixos-anywhere nixfmt cloudflared kubectl helm helmfile rsync"
+              echo "avocado devshell ready — tools: sops age ssh-to-age mkpasswd nixos-anywhere nixfmt cloudflared kubectl helm helmfile rsync node pnpm"
               echo "SOPS_AGE_KEY_FILE=$SOPS_AGE_KEY_FILE"
             '';
           };

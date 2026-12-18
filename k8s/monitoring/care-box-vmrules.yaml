@@ -1,6 +1,6 @@
 ---
 # care-box-vmrules.yaml — alerts for CARE in a box on the Raspberry Pi
-# lumine (docs/care-box.md "Metrics"), from the exporters scraped by
+# lumine (docs/src/content/docs/services/care-box.md "Metrics"), from the exporters scraped by
 # care-box-scrape.yaml. Generic host alerts (filesystem filling, memory,
 # clock, failed systemd units, ...) already come from the stack's stock
 # node-exporter rules, because lumine's node target is job="node-exporter";

@@ -72,7 +72,7 @@ Deployment), VMRules, ingress, gallery tile, secrets, and docs — dead probes
 create alert noise, dead tiles make the gallery lie.
 
 **App gallery tile (every public service).** `https://apps.rithviknishad.dev`
-(Homepage, `k8s/homepage/`, deep dive in `docs/apps.md`) lists every public
+(Homepage, `k8s/homepage/`, deep dive in `docs/src/content/docs/services/apps.md`) lists every public
 service — including Access-gated ones. It auto-discovers tiles from
 `gethomepage.dev/*` annotations on Ingresses, so a new public Ingress gets:
 - `enabled: "true"`, `name`, `description`, `icon` (`mdi-*` or a

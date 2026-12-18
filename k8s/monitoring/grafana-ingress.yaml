@@ -14,7 +14,7 @@ kind: Ingress
 metadata:
   name: grafana
   namespace: monitoring
-  # Tile on https://apps.rithviknishad.dev (k8s/homepage, docs/apps.md).
+  # Tile on https://apps.rithviknishad.dev (k8s/homepage, docs/src/content/docs/services/apps.md).
   # href is set explicitly: Homepage would derive http://<first host>, which
   # here is the LAN name.
   annotations:

@@ -9,13 +9,13 @@ you go.
 > Repo rules still apply (`AGENTS.md`): atomic changes, never print secrets,
 > ask before destructive / live-impacting actions (flashing disks, EEPROM,
 > reboots). When functionality lands, it also needs a real docs page
-> (`docs/care-box.md`), `justfile` recipes and Gatus/Homepage entries; this
+> (`docs/src/content/docs/services/care-box.md`), `justfile` recipes and Gatus/Homepage entries; this
 > file is the plan, not the docs.
 
 ## Goal
 
 - CARE backend + care_fe, **same branches and configuration as avocado**
-  (`k8s/care/care.yaml`, `docs/care.md`) **minus everything TeleICU**
+  (`k8s/care/care.yaml`, `docs/src/content/docs/services/care.md`) **minus everything TeleICU**
   (no gateway, devices plugs, devices MFE, mock devices).
 - Public at `https://care-box.rithviknishad.dev` through a Cloudflare tunnel,
   **one origin, path-routed** like avocado's `care` Ingress:
@@ -56,12 +56,12 @@ you go.
    sha as avocado's `k8s/care/additional-plugs.json`).
    **Do NOT run `abdm_register_bridge_url` on care-box** without asking the
    user first: ABDM has one bridge URL per client id, and registering
-   care-box takes callbacks away from avocado (`docs/care.md` → ABDM).
+   care-box takes callbacks away from avocado (`docs/src/content/docs/services/care.md` → ABDM).
    Set `ABDM_CALLBACK_BASE_URL=https://care-box.rithviknishad.dev` anyway.
 4. **Refs**: **track the branches** (follow their heads on each deploy, no
    sha pin): backend `rithviknishad/care@rithviknishad/bodhi/ENG-737-test-fixtures`,
    SPA `ohcnetwork/care_fe@bodhi/questionnaire-actions` (= avocado's, see
-   `docs/care.md` → "Currently deployed"). Record the deployed sha somewhere
+   `docs/src/content/docs/services/care.md` → "Currently deployed"). Record the deployed sha somewhere
    inspectable (e.g. `/opt/care/backend/REVISION`) so "what's running" is
    answerable. The care-abdm plug stays sha-pinned (both halves in lockstep).
 5. **Data**: **demo fixtures** (`load_fixtures`), then change the weak
@@ -79,7 +79,7 @@ you go.
    (`EMAIL_HOST_PASSWORD` etc., `config/settings/base.py`) and map
    accordingly. Verified reachable from lumine: TCP `avocado:1025` OK.
 9. **Repo layout**: `lumine/` (nginx site, systemd units, provisioning
-   script, env template, this plan) + `docs/care-box.md` + `box-*` recipes
+   script, env template, this plan) + `docs/src/content/docs/services/care-box.md` + `box-*` recipes
    in the `justfile`.
 
 ## Working ON lumine (agent running on the Pi)
@@ -87,7 +87,7 @@ you go.
 > **Superseded 2026-10-07 (after Phase 5):** avocado is now the control
 > plane. The repo clone, sops and agent tooling are gone from the Pi, the
 > `box-*` recipes run on avocado/the Mac over SSH, and lumine is no longer a
-> sops recipient (`docs/care-box.md` → Control plane). Kept for the record of
+> sops recipient (`docs/src/content/docs/services/care-box.md` → Control plane). Kept for the record of
 > how Phases 1-5 were done.
 
 The implementing agent runs on lumine itself, in the repo clone at
@@ -230,7 +230,7 @@ until Phase 1 is done).
   `BUCKET_EXTERNAL_ENDPOINT`, CORS/CSRF origins;
   `DJANGO_SETTINGS_MODULE=config.settings.deployment`,
   `DJANGO_SECURE_SSL_REDIRECT=false`, `BUCKET_PROVIDER=MINIO`,
-  `BUCKET_REGION=ap-south-1` (**SigV4-only region**, see docs/care.md),
+  `BUCKET_REGION=ap-south-1` (**SigV4-only region**, see docs/src/content/docs/services/care.md),
   `BUCKET_ENDPOINT=http://127.0.0.1:7070`, buckets `care-uploads` /
   `care-facility`, local postgres/redis URLs.
 - `collectstatic` + `compilemessages` **once per deploy** (not every start;
@@ -296,7 +296,7 @@ until Phase 1 is done).
 - Homepage tile: a static entry in `services.yaml` in
   `k8s/homepage/homepage.yaml` (no Ingress here); bump its `checksum/config`.
 - `just box-*` recipes (deploy, logs, manage, status, secrets) and
-  `docs/care-box.md`; link it from `docs/care.md`.
+  `docs/src/content/docs/services/care-box.md`; link it from `docs/src/content/docs/services/care.md`.
 
 ## Memory budget (2 GB)
 | | approx. |
@@ -450,7 +450,7 @@ zram swap (2 GB) is the safety net; consider folding beat into the worker
     over `/var/lib/care/s3` 0750, `VGW_REGION=ap-south-1`) + `just
     box-buckets` (= avocado's Job minus `teleicu-gateway`; idempotent).
   - nginx `lumine/nginx/care-box.conf` on 127.0.0.1:80 (provision runs
-    `nginx -t`, restores the old site on failure): routes as in docs/care-box.md;
+    `nginx -t`, restores the old site on failure): routes as in docs/src/content/docs/services/care-box.md;
     care_fe's headers/caching for `/`, abdm-fe's rules for the MFE, `Host`
     kept + streaming for the buckets, `(/|$)` so bucket-level paths hit the
     gateway.
@@ -567,7 +567,7 @@ zram swap (2 GB) is the safety net; consider folding beat into the worker
   reseat + reboot still `link down` on `pcie@1000110000`, no HAT EEPROM;
   advised cleaning the pogo pins/pads + tightening the standoffs. Workaround:
   the 128 GB NVMe in a JMicron USB enclosure (`sda`, USB 2 port). Cloned
-  with the new `just box-clone-ssd /dev/sda` (docs/care-box.md "Moving to
+  with the new `just box-clone-ssd /dev/sda` (docs/src/content/docs/services/care-box.md "Moving to
   an SSD"): disk id `1cb25ccf`, 4.5 GB in 3m44s, services down 36 s,
   fsck clean, xattrs identical, box-health 18/18. Then pulled the SD and
   booted from the SSD: `/` on `sda2`, no failed units, zram up,

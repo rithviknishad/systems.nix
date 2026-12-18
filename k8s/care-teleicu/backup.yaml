@@ -1,7 +1,7 @@
 # Nightly logical backups of the TeleICU gateway Postgres DB — same pattern
 # and caveats as k8s/care/backup.yaml (app-level safety net, NOT disaster
 # recovery: the PVC sits on the same non-redundant striped pool; offsite copy
-# planned separately — see docs/care.md "Backups").
+# planned separately — see docs/src/content/docs/services/care.md "Backups").
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim

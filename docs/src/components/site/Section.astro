@@ -1,0 +1,52 @@
+---
+// A full-width band with the page column inside (ohc's <Section>). Tones
+// re-point the tokens, so everything inside adapts. Alternate default and
+// muted; use primary-dark at most once per page plus the closing CTA.
+import Backdrop from "./Backdrop.astro";
+
+interface Props {
+  tone?: "default" | "muted" | "primary-dark" | "ink";
+  spacing?: "default" | "compact" | "none";
+  id?: string;
+  labelledby?: string;
+  class?: string;
+  glow?: "top" | "center";
+}
+const { tone = "default", spacing = "default", id, labelledby, class: className, glow = "center" } = Astro.props;
+---
+
+<section id={id} aria-labelledby={labelledby} class:list={["band", `tone-${tone}`, `sp-${spacing}`, className]}>
+  {tone === "ink" && <Backdrop variant="ink" glow={glow} />}
+  {tone === "primary-dark" && <Backdrop variant="primary-dark" grid={false} />}
+  <div class="gutter"><slot /></div>
+</section>
+
+<style>
+  .band {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+  .tone-muted {
+    border-block: 1px solid var(--border);
+  }
+  .sp-default {
+    padding-block: 64px;
+  }
+  .sp-compact {
+    padding-block: 48px;
+  }
+  @media (min-width: 640px) {
+    .sp-default {
+      padding-block: 96px;
+    }
+    .sp-compact {
+      padding-block: 64px;
+    }
+  }
+  @media (min-width: 1024px) {
+    .sp-default {
+      padding-block: 112px;
+    }
+  }
+</style>

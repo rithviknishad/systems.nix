@@ -136,7 +136,7 @@ creation_rules:
           - *avocado
 
   # lumine (Raspberry Pi, CARE in a box at care-box.rithviknishad.dev; see
-  # docs/care-box.md). Its env file and its own cloudflared tunnel credentials.
+  # docs/src/content/docs/services/care-box.md). Its env file and its own cloudflared tunnel credentials.
   # Deliberately NOT encrypted to lumine: avocado/the Mac are its control
   # plane and stream the decrypted values over SSH (`just
   # box-secrets-render`), so the box holds only the rendered files it runs

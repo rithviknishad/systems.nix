@@ -59,7 +59,7 @@ def call(method, path, body=None, token=None):
 
 
 def vendor(u):
-    # RTSP paths are vendor-specific (see docs/care.md); good enough to label.
+    # RTSP paths are vendor-specific (see docs/src/content/docs/services/care.md); good enough to label.
     p = u.path + ("?" + u.query if u.query else "")
     if u.hostname.startswith("mock-ptz-camera"):
         return "Mock PTZ"

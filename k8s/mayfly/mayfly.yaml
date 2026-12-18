@@ -10,7 +10,7 @@
 # every push to main (same model as settle-up-mcp), so an upgrade is
 # `just mayfly-restart`. The image carries the engine AND the templates.
 #
-# See docs/mayfly.md.
+# See docs/src/content/docs/mayfly/overview.md.
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -142,7 +142,7 @@ kind: Ingress
 metadata:
   name: mayfly
   namespace: mayfly
-  # Tile on https://apps.rithviknishad.dev (k8s/homepage, docs/apps.md).
+  # Tile on https://apps.rithviknishad.dev (k8s/homepage, docs/src/content/docs/services/apps.md).
   # Instance Ingresses never get these: the engine strips them.
   annotations:
     gethomepage.dev/enabled: "true"

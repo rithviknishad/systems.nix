@@ -15,15 +15,15 @@ almost entirely through AI agents — follow these rules strictly.
 | `users/` | user accounts + SSH keys |
 | `secrets/` | sops-encrypted secrets (age); recipients in `.sops.yaml` |
 | `k8s/` | Kubernetes workloads on k3s (kustomize + helmfile) |
-| `lumine/` | Raspberry Pi **lumine** (Raspberry Pi OS, not NixOS): CARE in a box at `care-box.rithviknishad.dev`. Operated **from avocado/the Mac** with `just box-*` over SSH (never work on the Pi itself). Docs: `docs/care-box.md`; history: `lumine/PLAN.md` |
-| `docs/` | Jekyll site (just-the-docs), published to GitHub Pages |
+| `lumine/` | Raspberry Pi **lumine** (Raspberry Pi OS, not NixOS): CARE in a box at `care-box.rithviknishad.dev`. Operated **from avocado/the Mac** with `just box-*` over SSH (never work on the Pi itself). Docs: `docs/src/content/docs/services/care-box.md`; history: `lumine/PLAN.md` |
+| `docs/` | The site at `systems.rithviknishad.dev` (Astro + Starlight): landing page, Mayfly page, and the docs in `docs/src/content/docs/<group>/<page>.md`. Deployed to Cloudflare Pages by `.github/workflows/site.yml`. See "docs/ specifics" |
 | `justfile` | ALL common operations — check here before inventing commands |
 
 ## Golden rules
 
 1. **Docs stay in sync — always.** Any change to config, workflows, disk
    layout, secrets wiring, or k8s must update the relevant page(s) in
-   `docs/`, and `README.md` / `justfile` comments if affected. New
+   `docs/src/content/docs/`, and `README.md` / `justfile` comments if affected. New
    functionality → add docs; removed functionality → remove docs. A change
    without its doc update is an incomplete change.
 2. **Keep changes atomic and self-contained.** One logical change at a time;
@@ -70,9 +70,11 @@ about any item you skip:
    cloudflared — be deliberate; public exposure needs user confirmation.
    Public services also get `gethomepage.dev/*` annotations on their Ingress
    (always with an explicit https `href`) so they show up on the app gallery
-   at `apps.rithviknishad.dev` — see `docs/apps.md`.
+   at `apps.rithviknishad.dev` — see `docs/src/content/docs/services/apps.md`.
 4. **Secrets** via sops (see below), never inline.
-5. **Docs** — golden rule #1; usually `docs/kubernetes.md` or a new page.
+5. **Docs** — golden rule #1; usually `platform/kubernetes.md` or a new
+   page under `services/`, plus the landing page's services list
+   (`docs/src/data/landing.mjs`) if it's something people use.
 6. **Pulse.** A new k8s namespace goes into `PULSE_PUBLIC_NAMESPACES` in
    `k8s/pulse/pulse.yaml`, or the landing page counts its pods as "other".
 7. Removing a service? Remove its Gatus endpoint, alerts, ingress, secrets,
@@ -89,7 +91,10 @@ about any item you skip:
    `.#homeConfigurations."rithviknishad@avocado"` also works.
 4. For k8s changes: `kubectl kustomize k8s/<dir>` (or
    `helmfile -f ... diff` for helm changes) to check they render.
-5. Only claim something works if the check actually passed.
+5. For docs or site changes: `just site-check` — builds the site, regenerates
+   the reference pages, and fails on a broken link or heading anchor, or on a
+   hard-coded project name. CI runs the same build on every push.
+6. Only claim something works if the check actually passed.
 
 ## Nix conventions
 
@@ -120,13 +125,37 @@ about any item you skip:
 
 ## docs/ specifics
 
-- Pages: apps (the public app gallery), architecture, deployment,
-  home-manager, kubernetes, monitoring, networking, nix-modules, secrets,
-  storage, plus one page per bigger service (care, kite, mailpit, mayfly,
-  suchi, ...).
-  Add new pages with the
-  just-the-docs front matter used by existing ones (`nav_order` etc.).
-- `README.md` is the quick-start; `docs/` is the deep dive. Big-picture
+The site is an Astro + Starlight project in `docs/`; content is Markdown in
+`docs/src/content/docs/`, grouped by folder, and the URL is the path:
+`platform/networking.md` → `/platform/networking/`.
+
+- **Groups:** `start/` (overview, quick start, repo map, AGENTS.md, this
+  site), `platform/` (one page per layer: architecture, fleet, nix-modules,
+  home-manager, storage, secrets, networking, kubernetes, monitoring, pulse,
+  deployment, claude-code), `mayfly/` (six pages), `services/` (one page per
+  bigger workload), `field-notes.md` (incidents and gotchas, linking to the
+  page that tells each story). Reference pages (`/reference/…`: recipes,
+  probes, alert rules, modules) are generated from the repo; don't write them.
+- **Front matter:** `title`, a one-sentence `description`, and
+  `sidebar.order` (and `sidebar.label` if the title is long). Platform and
+  Services pages join the sidebar on their own; Start and Mayfly pages are
+  listed in `docs/astro.config.mjs`.
+- **Links** go by URL with anchors: `[Networking](/platform/networking/#cloudflare-tunnel-public-access)`.
+  The build fails on a broken link or a missing heading anchor.
+- **Callouts** are `:::note[Title]` / `:::caution[Title]` asides; diagrams are
+  ```` ```mermaid ```` fences.
+- **Never hard-code the project's name.** It lives in `docs/brand.mjs` (with
+  the site URL, repo URL and checkout path); in Markdown write
+  `{{brand.name}}`, `{{brand.repo}}`, `{{brand.repoDir}}`. The build fails
+  otherwise, which keeps a rename to a one-file edit.
+- **Facts on the landing page** (`docs/src/data/landing.mjs`: the fleet,
+  stack layers, services, timeline) must stay true; update them with the
+  change that makes them wrong. Live numbers come from the pulse
+  (`k8s/pulse`), never typed in.
+- **Design:** ohc.network's semantic tokens and tones in
+  `docs/src/styles/tokens.css`; primitives in `docs/src/components/site/`,
+  all rendered at `/design/`. Use the tokens, not raw colours.
+- `README.md` is the quick-start; the site is the deep dive. Big-picture
   changes usually touch both.
 
 ## Things agents must NOT do

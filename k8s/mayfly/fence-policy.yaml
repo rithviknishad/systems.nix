@@ -2,7 +2,7 @@
 # ServiceAccount makes, whatever its RBAC says.
 #
 # Why this exists: on 2026-08-31 deleting the `care` namespace took its
-# database and 14 days of backups with it (docs/care.md). Mayfly's reaper
+# database and 14 days of backups with it (docs/src/content/docs/services/care.md). Mayfly's reaper
 # deletes namespaces for a living, so a bug in it must not be able to touch
 # anything but its own throwaway instances. RBAC can't scope by name pattern
 # or label; a ValidatingAdmissionPolicy (GA since 1.30, in-process, no

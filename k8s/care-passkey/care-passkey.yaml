@@ -3,7 +3,7 @@
 #   FE plug (MFE) https://github.com/jesbinjoseph/care_passkeys_fe
 #   care_fe       stock develop, built with REACT_MFE_REGISTERED_COMPONENTS=
 #                 Login (the FE plug overrides it to add the button)
-# Delete when done: just care-passkey-destroy (see docs/care.md
+# Delete when done: just care-passkey-destroy (see docs/src/content/docs/services/care.md
 # "Throwaway: care-passkey" for the rest of the teardown).
 #
 # Visit: https://care-passkey.rithviknishad.dev

@@ -9,7 +9,7 @@
 #           https://care-teleicu-devices.rithviknishad.dev  (MFE remote)
 #           https://mock-ptz-camera.rithviknishad.dev        (mock camera web UI)
 #
-# Wiring (see docs/care.md for the post-deploy manual steps):
+# Wiring (see docs/src/content/docs/services/care.md for the post-deploy manual steps):
 #   mock devices --> gateway (daphne :8090) --> CARE API (JWT signed with the
 #   gateway's JWKS; CARE verifies against the gateway's public JWKS endpoint).
 #   Browsers reach streams through the upstream nginx (:8001), which fronts
@@ -223,7 +223,7 @@ spec:
 # cameras automatically — the old empty-ConfigMap seed lost them on restart.
 # To add/remove a camera: `just care-resolve-camera ...` prints its streams
 # fragment, merge it into RTSPTOWEB_CONFIG_JSON via `just care-teleicu-secrets`,
-# then `just care-teleicu-deploy` + restart the pod. See docs/care.md.
+# then `just care-teleicu-deploy` + restart the pod. See docs/src/content/docs/services/care.md.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -353,7 +353,7 @@ spec:
 # --- Mock devices (testing fixtures) --------------------------------------------
 # ONVIF PTZ camera simulator: ONVIF+web UI on :8080, RTSP on :8554. The
 # gateway is configured against it manually in the CARE UI using the
-# in-cluster address (see docs/care.md). WS-Discovery multicast doesn't cross
+# in-cluster address (see docs/src/content/docs/services/care.md). WS-Discovery multicast doesn't cross
 # the pod network, but device onboarding in CARE is by explicit address
 # anyway. The web UI is also exposed publicly (Ingress below) at
 # mock-ptz-camera.rithviknishad.dev — admin/admin, no Access gate, since it's
@@ -481,7 +481,7 @@ kind: Ingress
 metadata:
   name: care-teleicu
   namespace: care-teleicu
-  # Tile on https://apps.rithviknishad.dev (k8s/homepage, docs/apps.md) for
+  # Tile on https://apps.rithviknishad.dev (k8s/homepage, docs/src/content/docs/services/apps.md) for
   # the gateway host. The devices + mock-camera hosts below are static tiles
   # in the homepage ConfigMap (discovery makes one tile per Ingress), so the
   # selector lists only the gateway's own components.

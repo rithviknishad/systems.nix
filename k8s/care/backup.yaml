@@ -9,7 +9,7 @@
 #      pool, covers "I deleted it 20 minutes ago".
 #   2. These pg_dumps — portable, verifiable, restorable into another
 #      Postgres; on local-path-retain so they OUTLIVE the namespace.
-#   3. An offsite copy — still to be wired (docs/care.md "Backups").
+#   3. An offsite copy — still to be wired (docs/src/content/docs/services/care.md "Backups").
 #
 # >>> The PVC lives on the SAME striped, non-redundant rpool as the database
 #     itself, so this is still NOT disaster recovery: it survives an operator

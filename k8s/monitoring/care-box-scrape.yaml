@@ -1,6 +1,6 @@
 ---
 # care-box-scrape.yaml — scrape the Raspberry Pi lumine (CARE in a box,
-# docs/care-box.md) over the tailnet.
+# docs/src/content/docs/services/care-box.md) over the tailnet.
 #
 # lumine isn't a k8s node, so its exporters are static targets. Pods reach
 # the tailnet through avocado's own tailscale0 (flannel masquerades them),

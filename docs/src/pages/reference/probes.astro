@@ -1,0 +1,73 @@
+---
+// Every Gatus endpoint, generated from k8s/monitoring/gatus.yaml at build.
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { brand } from "../../../brand.mjs";
+import probes from "../../data/generated/probes.json";
+
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const groups = new Map<string, typeof probes>();
+for (const p of probes) {
+  if (!groups.has(p.group)) groups.set(p.group, []);
+  groups.get(p.group)!.push(p);
+}
+---
+
+<StarlightPage
+  frontmatter={{
+    title: "Uptime probes",
+    description: `All ${probes.length} Gatus endpoints, by group: what each one checks, how often, and what counts as up.`,
+  }}
+  headings={[...groups.keys()].map((t) => ({ depth: 2, slug: slug(t), text: t }))}
+>
+  <p>
+    Gatus checks {probes.length} endpoints and sends failures to ntfy. This list is generated from <code>k8s/monitoring/gatus.yaml</code> on every
+    build; for live results see <a href={brand.status}>the status page</a> or the dots on <a href="/#watched">the front page</a>. How the groups and
+    topics work is on <a href="/platform/monitoring/">Monitoring</a>.
+  </p>
+  {
+    [...groups.entries()].map(([group, items]) => (
+      <>
+        <h2 id={slug(group)}>{group}</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Endpoint</th>
+                <th>Checks</th>
+                <th>Every</th>
+                <th>Up when</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((p) => (
+                <tr>
+                  <td>{p.name}</td>
+                  <td>
+                    <code>{p.url}</code>
+                  </td>
+                  <td>{p.interval}</td>
+                  <td>
+                    {p.conditions.map((c) => (
+                      <code class="cond">{c}</code>
+                    ))}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </>
+    ))
+  }
+</StarlightPage>
+
+<style>
+  td code {
+    overflow-wrap: anywhere;
+  }
+  .cond {
+    display: block;
+    width: fit-content;
+    margin-bottom: 4px;
+  }
+</style>

@@ -19,7 +19,7 @@ Two layers appear throughout:
 
 > **Reference implementation.** If this repo ships a worked CARE deployment,
 > read it as one concrete example before adapting — e.g. `k8s/care/`,
-> `k8s/care-teleicu/`, `docs/care.md`, and any `care-*` automation. Treat its
+> `k8s/care-teleicu/`, `docs/src/content/docs/services/care.md`, and any `care-*` automation. Treat its
 > specific tooling (kustomize, sops, k3s image import, Gatus, cloudflared,
 > Homepage, `just` recipes) as *that* environment's choices, not requirements. Any repo
 > `AGENTS.md` / maintenance skill still governs there (docs in sync, atomic
@@ -226,7 +226,7 @@ completed Job reads as "down"). Ask before listing anything that is
 deliberately unlisted or VPN-only.
 
 > On avocado this is Homepage at `apps.rithviknishad.dev` (see
-> `docs/apps.md`). Tiles come from `gethomepage.dev/*` annotations on the
+> `docs/src/content/docs/services/apps.md`). Tiles come from `gethomepage.dev/*` annotations on the
 > `care` and `care-teleicu` Ingresses; their second hosts (`care-api`,
 > `care-teleicu-devices`) are static entries in `services.yaml` in
 > `k8s/homepage/homepage.yaml` (bump its `checksum/config`). The

@@ -2,7 +2,7 @@
 # instance, plus "golden" template databases (migrated + seeded) that new
 # instances are cloned from in seconds instead of migrating and seeding for
 # minutes. Mayfly manages databases and roles over SQL; nothing here knows
-# about individual instances. See docs/mayfly.md.
+# about individual instances. See docs/src/content/docs/mayfly/overview.md.
 #
 # Everything in it is disposable: instance databases die with their instance
 # and goldens are rebuilt on demand (the next instance for a key pays one cold

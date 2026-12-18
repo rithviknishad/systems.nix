@@ -3,7 +3,7 @@
 #
 # Role: k3s *agent* (worker) + jumpbox — a Cinnamon desktop with the tooling to
 # watch and poke the cluster whose control plane stays on avocado. Built up in
-# layers so a broken one never costs a reinstall (see docs/nodes.md).
+# layers so a broken one never costs a reinstall (see docs/src/content/docs/platform/fleet.md).
 # Layers so far: minimal base (SSH, ZFS, user, mDNS) + sops (secrets/g8way.yaml,
 # decrypted via the SSH host key) + tailscale + the desktop/jumpbox layer:
 # Cinnamon on LightDM, Intel VA-API (./hardware.nix), cluster tools and the
@@ -32,12 +32,12 @@
     ../../modules/jumpbox.nix
     ../../modules/home-manager.nix
     # nh expects the repo cloned at ~/systems.nix (one-time manual clone, done
-    # 2026-11-04; see docs/nodes.md). `git pull` there before `nh os switch`.
+    # 2026-11-04; see docs/src/content/docs/platform/fleet.md). `git pull` there before `nh os switch`.
     ../../modules/nh.nix
     ../../modules/k3s-agent.nix
-    # Host ZFS + SMART textfile metrics for node-exporter (docs/monitoring.md).
+    # Host ZFS + SMART textfile metrics for node-exporter (docs/src/content/docs/platform/monitoring.md).
     ../../modules/monitoring.nix
-    # Claude Code + its managed settings/memory (docs/claude-code.md).
+    # Claude Code + its managed settings/memory (docs/src/content/docs/platform/claude-code.md).
     ../../modules/claude-code.nix
     ../../users/rithviknishad.nix
   ];

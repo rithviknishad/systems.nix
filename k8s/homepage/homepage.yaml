@@ -11,7 +11,7 @@
 # Deploy:   just apps-deploy        (kubectl apply -k k8s/homepage)
 # Public:   https://apps.rithviknishad.dev   Cloudflare tunnel, NO Access gate
 # LAN:      http://apps.avocado.local        Traefik by Host header
-# See docs/apps.md.
+# See docs/src/content/docs/services/apps.md.
 #
 # NO AUTH, BY DESIGN (user's call, 2026-10): it lists hosts that are already
 # public, and the stats are homelab numbers the user is happy to show. What it

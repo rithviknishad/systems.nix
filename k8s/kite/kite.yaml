@@ -194,7 +194,7 @@ kind: Ingress
 metadata:
   name: kite
   namespace: kite
-  # Tile on https://apps.rithviknishad.dev (k8s/homepage, docs/apps.md).
+  # Tile on https://apps.rithviknishad.dev (k8s/homepage, docs/src/content/docs/services/apps.md).
   annotations:
     gethomepage.dev/enabled: "true"
     gethomepage.dev/group: Infrastructure

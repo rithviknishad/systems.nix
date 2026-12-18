@@ -1,0 +1,26 @@
+---
+import Backdrop from "../components/site/Backdrop.astro";
+import Site from "../layouts/Site.astro";
+---
+
+<Site title="Not found" noindex>
+  <section class="nf tone-ink">
+    <Backdrop variant="ink" glow="center" />
+    <div class="gutter">
+      <p class="eyebrow">404</p>
+      <h1 class="display grad">Nothing orbits here</h1>
+      <p class="lead">That page doesn't exist, or it moved when the docs were rebuilt. Old <code>.html</code> links redirect; search the docs or start from the overview.</p>
+      <div class="actions">
+        <a class="btn lg" href="/start/overview/">Docs overview</a>
+        <a class="btn lg outline" href="/">Home</a>
+      </div>
+    </div>
+  </section>
+</Site>
+
+<style>
+  .nf { position: relative; isolation: isolate; overflow: hidden; padding-block: 120px 140px; text-align: center; }
+  .nf .gutter { display: grid; gap: 20px; justify-items: center; }
+  .lead { max-width: 36rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+</style>

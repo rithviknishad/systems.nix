@@ -38,7 +38,7 @@ metadata:
 # gets rolling ZFS snapshots. A ZFS snapshot captures suchi.db, its WAL, blobs
 # and .decrypt-key atomically — the consistent "filesystem snapshot" method
 # upstream recommends (docs.suchi.page/backup-restore). Same-pool only, so it
-# protects against mistakes, not disk loss; see docs/suchi.md.
+# protects against mistakes, not disk loss; see docs/src/content/docs/services/suchi.md.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -88,7 +88,7 @@ spec:
           # (OCR_ENGINE=ocrmypdf is the image default) — the copy you download
           # stays searchable outside suchi. Pinned by the multi-arch index
           # digest as upstream requires for production; the tag is for humans.
-          # Upgrade procedure (migrations are one-way): docs/suchi.md.
+          # Upgrade procedure (migrations are one-way): docs/src/content/docs/services/suchi.md.
           image: ghcr.io/johnnybravo-xyz/suchi:v0.1.0-full@sha256:a54f812648391511584d9a8ad2366bbfcd9477239fc4afacc793ca276feb19b2
           # ENTRYPOINT is `suchi`, CMD is `serve` — no args needed.
           env:
@@ -109,7 +109,7 @@ spec:
             # X-Forwarded-For for the login/share-link rate limiters. Same CIDRs
             # as ntfy. Caveat: Traefik itself isn't configured to trust
             # cloudflared's XFF yet, so clients may still collapse onto one IP —
-            # see docs/suchi.md.
+            # see docs/src/content/docs/services/suchi.md.
             - name: TRUSTED_PROXY_CIDRS
               value: "10.42.0.0/16,10.43.0.0/16"
             # OCR_LANGUAGES is deliberately NOT set: the default is `eng`, and
@@ -186,7 +186,7 @@ kind: Ingress
 metadata:
   name: suchi
   namespace: suchi
-  # Tile on https://apps.rithviknishad.dev (k8s/homepage, docs/apps.md).
+  # Tile on https://apps.rithviknishad.dev (k8s/homepage, docs/src/content/docs/services/apps.md).
   annotations:
     gethomepage.dev/enabled: "true"
     gethomepage.dev/group: Personal

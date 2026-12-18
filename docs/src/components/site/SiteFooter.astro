@@ -1,0 +1,125 @@
+---
+import { brand } from "../../../brand.mjs";
+import { footerNav } from "../../data/nav.mjs";
+import stats from "../../data/generated/stats.json";
+import Mark from "./Mark.astro";
+---
+
+<footer class="site-footer tone-muted">
+  <div class="gutter">
+    <div class="top">
+      <div class="about">
+        <a class="brand" href="/">
+          <Mark class="mark" />
+          <span>{brand.name}</span>
+        </a>
+        <p>{brand.tagline}</p>
+        <p class="small">
+          Declared in one repo, changed mostly by AI agents, and documented as it goes. Built from
+          <a href={`${brand.repo}/commit/${stats.head}`} target="_blank" rel="noopener"><code>{stats.head}</code></a>
+          ({stats.headDate}).
+        </p>
+      </div>
+      {
+        footerNav.map((col) => (
+          <div class="col">
+            <p class="label">{col.title}</p>
+            <ul>
+              {col.links.map((l) => (
+                <li>
+                  <a href={l.href} target={l.external ? "_blank" : undefined} rel={l.external ? "noopener" : undefined}>
+                    {l.label}
+                    {l.external && <span aria-hidden="true"> ↗</span>}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+    </div>
+    <div class="bottom">
+      <span>{stats.commits} commits since {stats.firstCommit}</span>
+      <span>Design after <a href="https://ohc.network" target="_blank" rel="noopener">ohc.network</a>'s site kit</span>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    border-top: 1px solid var(--border);
+    padding-block: 56px 40px;
+  }
+  .top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  @media (min-width: 640px) {
+    .top {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1024px) {
+    .top {
+      grid-template-columns: minmax(0, 1.6fr) repeat(4, minmax(0, 1fr));
+    }
+  }
+  .about {
+    display: grid;
+    gap: 10px;
+    align-content: start;
+    max-width: 26rem;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--foreground);
+    text-decoration: none;
+    font: 600 17px var(--font-display);
+  }
+  .brand :global(.mark) {
+    width: 24px;
+    height: 24px;
+    color: var(--primary);
+  }
+  .about p {
+    color: var(--muted-foreground);
+  }
+  .small {
+    font-size: 14px;
+  }
+  .small a {
+    color: var(--muted-foreground);
+  }
+  .col ul {
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+  }
+  .col a {
+    color: var(--muted-foreground);
+    text-decoration: none;
+    font-size: 15px;
+  }
+  .col a:hover {
+    color: var(--foreground);
+  }
+  .bottom {
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 24px;
+    font-size: 13.5px;
+    color: var(--soft-foreground);
+  }
+  .bottom a {
+    color: var(--soft-foreground);
+  }
+</style>

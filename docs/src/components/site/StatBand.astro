@@ -1,0 +1,88 @@
+---
+// A row of big numbers split by hairlines (ohc's <StatBand>). A stat with a
+// `live` key is refreshed in the browser from the pulse (src/scripts/landing.ts).
+export interface Stat {
+  value: string;
+  label: string;
+  detail?: string;
+  live?: string;
+}
+interface Props {
+  stats: Stat[];
+  class?: string;
+}
+const { stats, class: className } = Astro.props;
+---
+
+<dl class:list={["band", `n${Math.min(stats.length, 4)}`, className]}>
+  {
+    stats.map((s) => (
+      <div data-reveal>
+        <dt>
+          {s.label}
+          {s.detail && <span>{s.detail}</span>}
+        </dt>
+        <dd data-live={s.live}>{s.value}</dd>
+      </div>
+    ))
+  }
+</dl>
+
+<style>
+  .band {
+    margin: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1px;
+    overflow: hidden;
+    border-radius: var(--radius-2xl);
+    background: var(--border);
+    box-shadow: 0 0 0 1px var(--border);
+  }
+  @media (min-width: 420px) {
+    .band {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1024px) {
+    .n3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .n4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .band > div {
+    background: var(--background);
+    padding: 24px;
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    gap: 8px;
+    min-width: 0;
+  }
+  @media (min-width: 640px) {
+    .band > div {
+      padding: 32px;
+    }
+  }
+  dd {
+    margin: 0;
+    font: 600 clamp(36px, 4.4vw, 52px) / 1 var(--font-display);
+    letter-spacing: -0.035em;
+    color: var(--foreground);
+    font-variant-numeric: tabular-nums;
+  }
+  dt {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--muted-foreground);
+  }
+  dt span {
+    display: block;
+    margin-top: 4px;
+    font-size: 13.5px;
+    font-weight: 400;
+    color: var(--soft-foreground);
+  }
+</style>

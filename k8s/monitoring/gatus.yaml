@@ -383,7 +383,7 @@ data:
         alerts:
           - type: ntfy
 
-      # --- care-box: CARE on the Raspberry Pi lumine (docs/care-box.md) ------
+      # --- care-box: CARE on the Raspberry Pi lumine (docs/src/content/docs/services/care-box.md) ------
       # One origin through lumine's own tunnel, path-routed by nginx on the
       # Pi (plus a tailnet origin, probed last). Only /api/ reaches the
       # backend there: /ping/ would be answered by the SPA's index.html
@@ -611,7 +611,7 @@ data:
         alerts:
           - type: ntfy
 
-      # --- k3s agent nodes (docs/nodes.md) -----------------------------------
+      # --- k3s agent nodes (docs/src/content/docs/platform/fleet.md) -----------------------------------
       # "Is the box up and reachable over the tailnet?" for the agents (avocado
       # runs Gatus, so it can't usefully probe itself). Faster and independent
       # of the in-cluster alert path, vs KubeNodeNotReady's 15m `for`.
@@ -804,7 +804,7 @@ kind: Ingress
 metadata:
   name: gatus
   namespace: monitoring
-  # Tile on https://apps.rithviknishad.dev (k8s/homepage, docs/apps.md). The
+  # Tile on https://apps.rithviknishad.dev (k8s/homepage, docs/src/content/docs/services/apps.md). The
   # gatus widget shows up/down counts on the tile; Homepage fetches them
   # server-side from the in-cluster Service, which networkpolicies.yaml (5)
   # allows for the homepage namespace.

@@ -10,7 +10,7 @@ and g8way also has its desktop/jumpbox layer (Cinnamon, Home Manager, cluster
 tools + kubeconfig). Since 2026-11-04 both are **joined to k3s** over the
 tailnet, tainted so that nothing schedules there unless it opts in.
 avocado stays the only k3s server and keeps every workload.
-See [`docs/nodes.md`](docs/nodes.md).
+See [The fleet](https://systems.rithviknishad.dev/platform/fleet/).
 
 ## Layout
 
@@ -33,12 +33,12 @@ modules/
   desktop-cinnamon.nix        Cinnamon + LightDM, PipeWire, Bluetooth (g8way)
   jumpbox.nix                 cluster tools + sops-delivered admin kubeconfig (g8way)
   care-box.nix                control plane for the Pi lumine: host key + nightly backup pull
-  claude-code.nix             Claude Code + managed settings/memory, all hosts (docs/claude-code.md)
+  claude-code.nix             Claude Code + managed settings/memory, all hosts (docs: platform/claude-code)
 pkgs/claude-code/             Claude Code pinned to an upstream release (`just claude-code-update`)
 users/rithviknishad.nix       user + authorized SSH key
 lumine/                       Raspberry Pi lumine (Raspberry Pi OS): CARE in a box at
                               care-box.rithviknishad.dev, driven from here by `just box-*`
-                              (docs/care-box.md)
+                              (docs: services/care-box)
 ```
 
 ## Disk layout
@@ -98,7 +98,7 @@ them:
 
 Recipes default to avocado. Target another host with overrides, e.g.
 `just host=g8way addr=g8way.local deploy` (see
-[`docs/deployment.md`](docs/deployment.md#targeting-another-host)).
+[Deployment](https://systems.rithviknishad.dev/platform/deployment/#targeting-another-host)).
 
 Secrets are stored encrypted per host in `secrets/<hostname>.yaml`
 (`secrets/avocado.yaml`, `secrets/headless.yaml`, `secrets/g8way.yaml`), keyed by age recipients
@@ -108,7 +108,7 @@ in `.sops.yaml`:
 - **avocado** key: `avocado:/var/lib/sops-nix/key.txt` — decrypts at boot
 - **other hosts**: an age recipient derived from the SSH host key
   (`ssh-keyscan -t ed25519 <ip> | ssh-to-age`); a reinstall changes it, so
-  update `.sops.yaml` and rekey. See [`docs/secrets.md`](docs/secrets.md).
+  update `.sops.yaml` and rekey. See [Secrets](https://systems.rithviknishad.dev/platform/secrets/).
 
 Edit secrets (inside `nix develop`, so `SOPS_AGE_KEY_FILE` is already set):
 
@@ -139,21 +139,26 @@ nixos-rebuild switch \
 
 ## Docs
 
-In-depth documentation lives in [`docs/`](docs/) and is published to GitHub
-Pages (built with the just-the-docs Jekyll theme via
-`.github/workflows/pages.yml`). Enable it once under **Settings -> Pages ->
-Build and deployment -> Source: GitHub Actions**; every push that touches
-`docs/` then rebuilds the site.
+The documentation is a site: **<https://systems.rithviknishad.dev>**. It opens with a live map of the
+machines and has a page for every layer and service, the Mayfly docs, and
+reference pages generated from this repo (every `just` recipe, uptime probe,
+alert rule and NixOS module).
+
+It's built from [`docs/`](docs/) (Astro + Starlight; Markdown in
+`docs/src/content/docs/`) and deployed to Cloudflare Pages by
+`.github/workflows/site.yml` on every push to `main`. Preview it with
+`just site-dev`; check it with `just site-check`. The live numbers come from
+the read-only pulse endpoint in `k8s/pulse/`.
 
 Every publicly exposed app is listed, with live cluster stats, at
 <https://apps.rithviknishad.dev> (Homepage, `k8s/homepage/`; see
-[`docs/apps.md`](docs/apps.md)).
+[App gallery](https://systems.rithviknishad.dev/services/apps/)).
 
 Throwaway CARE instances (fresh database, public URL, expiry) for agents over
 MCP and for people through a portal: **Mayfly** at
 <https://mayfly.rithviknishad.dev> (`k8s/mayfly/`, engine in
 [rithviknishad/mayfly](https://github.com/rithviknishad/mayfly); see
-[`docs/mayfly.md`](docs/mayfly.md)).
+[Mayfly](https://systems.rithviknishad.dev/mayfly/)).
 
 ## Post-install checklist
 

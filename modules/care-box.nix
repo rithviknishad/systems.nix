@@ -1,6 +1,6 @@
 #
 # avocado as the control plane of care-box (CARE on the Raspberry Pi lumine,
-# docs/care-box.md). lumine itself is Raspberry Pi OS, configured from
+# docs/src/content/docs/services/care-box.md). lumine itself is Raspberry Pi OS, configured from
 # lumine/ by the `box-*` recipes; this module is avocado's side of that:
 # trusting lumine's host key, and pulling nightly backups of it.
 #
@@ -56,7 +56,7 @@ let
 
       # Unchanged objects become hardlinks into the previous snapshot, so
       # each extra day only costs what changed. Ownership isn't kept (this
-      # runs unprivileged); restores chown to versitygw (docs/care-box.md).
+      # runs unprivileged); restores chown to versitygw (docs/src/content/docs/services/care-box.md).
       link=()
       if [ -n "$prev" ] && [ -d "$prev/s3" ]; then link=(--link-dest="${backupDir}/$prev/s3"); fi
       echo "rsync s3/ (''${link[*]:-full copy})"

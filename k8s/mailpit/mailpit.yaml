@@ -13,7 +13,7 @@
 #           http://avocado:8025                  tailnet (also LAN)
 #           http://mail.avocado.local            LAN/tailnet via Traefik
 #           all behind the ui-auth basic auth; or `just mailpit-ui`
-# See docs/mailpit.md.
+# See docs/src/content/docs/services/mailpit.md.
 #
 # EXPOSURE is deliberately wide: this only ever holds TEST mail, and the user
 # chose public + tailnet reach over isolation (2026-10). Both auth layers below
@@ -36,7 +36,7 @@
 # opportunistically AND verify the cert (e.g. Go's net/smtp SendMail) would
 # then fail outright. Caveat: Go's smtp.PlainAuth
 # refuses to send credentials over plaintext to a non-localhost host, so a Go
-# client that insists on auth needs TLS added here first — see docs/mailpit.md.
+# client that insists on auth needs TLS added here first — see docs/src/content/docs/services/mailpit.md.
 ---
 apiVersion: v1
 kind: Namespace
@@ -165,7 +165,7 @@ spec:
 # tailnet) and the LAN NIC alike (hostPort DNAT happens before the NixOS
 # firewall's INPUT chain, same as Traefik's :80/:443). Chosen over NodePort +
 # `tailscale serve` because serve's HTTPS ports are all used up (see
-# docs/networking.md) and this needs no host deploy. The ClusterIP still
+# docs/src/content/docs/platform/networking.md) and this needs no host deploy. The ClusterIP still
 # serves in-cluster clients as before.
 apiVersion: v1
 kind: Service
@@ -194,7 +194,7 @@ kind: Ingress
 metadata:
   name: mailpit
   namespace: mailpit
-  # Tile on https://apps.rithviknishad.dev (k8s/homepage, docs/apps.md).
+  # Tile on https://apps.rithviknishad.dev (k8s/homepage, docs/src/content/docs/services/apps.md).
   annotations:
     gethomepage.dev/enabled: "true"
     gethomepage.dev/group: Dev Tools

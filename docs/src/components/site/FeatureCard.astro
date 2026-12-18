@@ -1,0 +1,106 @@
+---
+// ohc's <FeatureCard>: an icon tile, a title, a line of text, and links.
+import Icon from "./Icon.astro";
+
+interface Props {
+  title: string;
+  icon?: string;
+  href?: string;
+  linkLabel?: string;
+  external?: string;
+  externalLabel?: string;
+}
+const { title, icon, href, linkLabel = "Read more", external, externalLabel = "Open" } = Astro.props;
+---
+
+<article class="fc" data-reveal>
+  {
+    icon && (
+      <span class="tile">
+        <Icon name={icon} />
+      </span>
+    )
+  }
+  <h3>{title}</h3>
+  <p><slot /></p>
+  {
+    (href || external) && (
+      <div class="links">
+        {href && (
+          <a href={href}>
+            {linkLabel} <Icon name="arrow-right" />
+          </a>
+        )}
+        {external && (
+          <a href={external} target="_blank" rel="noopener">
+            {externalLabel} <Icon name="external" />
+          </a>
+        )}
+      </div>
+    )
+  }
+</article>
+
+<style>
+  .fc {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow);
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    transition: border-color 0.15s ease;
+  }
+  .fc:hover {
+    border-color: var(--strong-border);
+  }
+  .tile {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    background: var(--tile);
+    color: var(--tile-fg);
+    margin-bottom: 6px;
+  }
+  .tile :global(svg) {
+    width: 18px;
+    height: 18px;
+  }
+  h3 {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  p {
+    font-size: 15px;
+    color: var(--muted-foreground);
+    flex: 1;
+  }
+  .links {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+  .links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--primary);
+    text-decoration: none;
+  }
+  .links a:hover {
+    text-decoration: underline;
+  }
+  .links :global(svg) {
+    width: 14px;
+    height: 14px;
+  }
+</style>

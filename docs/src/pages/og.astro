@@ -1,0 +1,128 @@
+---
+// The 1200×630 social card, screenshotted into public/og.png by
+// `just site-og`. Everything on it comes from brand.mjs and the repo stats,
+// so a rename only needs the recipe re-run.
+import "@fontsource-variable/space-grotesk";
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource-variable/jetbrains-mono";
+import "../styles/tokens.css";
+
+import { brand } from "../../brand.mjs";
+import Mark from "../components/site/Mark.astro";
+import stats from "../data/generated/stats.json";
+const host = new URL(brand.site).host;
+---
+
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>{brand.name}</title>
+  </head>
+  <body>
+    <div class="card">
+      <div class="grid"></div>
+      <div class="glow"></div>
+      <Mark class="wm" />
+      <div class="top">
+        <Mark class="mark" />
+        <span>{brand.name}</span>
+      </div>
+      <h1>{brand.tagline}</h1>
+      <p>NixOS, ZFS and k3s across three machines and a Raspberry Pi, with a live view of all of it.</p>
+      <div class="foot">
+        <span>{host}</span>
+        <span>{stats.workloads} workloads · {stats.probes} probes · {stats.recipes} recipes</span>
+      </div>
+    </div>
+  </body>
+</html>
+
+<style>
+  body {
+    margin: 0;
+    background: var(--ink-bg);
+  }
+  .card {
+    position: relative;
+    overflow: hidden;
+    width: 1200px;
+    height: 630px;
+    box-sizing: border-box;
+    padding: 64px 72px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    color: var(--ink-fg);
+    font-family: var(--font-body);
+    background: linear-gradient(155deg, var(--ink-bg) 0%, var(--ink-bg) 38%, var(--e950) 100%);
+  }
+  .grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 80% 70% at 30% 0%, #000, transparent);
+  }
+  .glow {
+    position: absolute;
+    left: -10%;
+    top: -60%;
+    width: 120%;
+    height: 120%;
+    background: radial-gradient(closest-side, rgba(16, 185, 129, 0.28), transparent);
+  }
+  .card :global(.wm) {
+    position: absolute;
+    right: -90px;
+    bottom: -110px;
+    width: 460px;
+    height: 460px;
+    color: var(--e400);
+    opacity: 0.12;
+  }
+  .top {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font: 600 30px var(--font-display);
+  }
+  .top :global(.mark) {
+    width: 46px;
+    height: 46px;
+    color: var(--e400);
+  }
+  h1 {
+    position: relative;
+    margin: 0;
+    font: 700 76px/1.02 var(--font-display);
+    letter-spacing: -0.035em;
+    max-width: 15ch;
+    background-image: linear-gradient(180deg, var(--n50) 30%, var(--e300));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  p {
+    position: relative;
+    margin: 0;
+    font-size: 26px;
+    color: var(--n300);
+    max-width: 40ch;
+  }
+  .foot {
+    position: relative;
+    margin-top: auto;
+    display: flex;
+    justify-content: space-between;
+    font: 500 20px var(--font-mono);
+    color: var(--n400);
+  }
+  .foot span:first-child {
+    color: var(--e300);
+  }
+</style>

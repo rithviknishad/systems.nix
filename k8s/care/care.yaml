@@ -3,7 +3,7 @@
 # Deploy:   just care-deploy        (manifests + sops secret)
 # Images:   just care-backend-image / care-fe-image / care-abdm-fe-image
 #           (built on the box with docker and imported into k3s; see
-#           docs/care.md)
+#           docs/src/content/docs/services/care.md)
 # Visit:    https://care.rithviknishad.dev (single origin, see the Ingress)
 #           https://care-api.rithviknishad.dev (Django API, kept for TeleICU)
 #
@@ -523,7 +523,7 @@ kind: Ingress
 metadata:
   name: care
   namespace: care
-  # Tile on https://apps.rithviknishad.dev (k8s/homepage, docs/apps.md). This
+  # Tile on https://apps.rithviknishad.dev (k8s/homepage, docs/src/content/docs/services/apps.md). This
   # Ingress also serves care-api.*; that tile is a static entry in the
   # homepage ConfigMap (discovery makes one tile per Ingress). Selector `app`
   # (label exists) = every CARE workload but not the backup/bucket Job pods,

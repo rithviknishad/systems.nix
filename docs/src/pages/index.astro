@@ -1,0 +1,1107 @@
+---
+// The landing page, in ohc.network's rhythm: an ink hero with the live map,
+// then alternating default and muted bands, ink once more for the fleet,
+// primary-dark once for Mayfly, and the closing CTA.
+import { brand } from "../../brand.mjs";
+import Backdrop from "../components/site/Backdrop.astro";
+import FeatureCard from "../components/site/FeatureCard.astro";
+import Icon from "../components/site/Icon.astro";
+import MissionControl from "../components/site/MissionControl.astro";
+import Section from "../components/site/Section.astro";
+import SectionHeader from "../components/site/SectionHeader.astro";
+import StatBand from "../components/site/StatBand.astro";
+import agents from "../data/generated/agents.json";
+import pulse from "../data/generated/pulse.json";
+import stats from "../data/generated/stats.json";
+import { fleet, layers, services, timeline } from "../data/landing.mjs";
+import Site from "../layouts/Site.astro";
+
+const machines = ["avocado", "g8way", "headless", "lumine"];
+const nodes = pulse.nodes as Record<string, { up?: boolean; cpu?: number; mem?: number; uptime_s?: number; pods?: number }>;
+const up = machines.filter((m) => nodes[m]?.up).length;
+const pct = (v?: number) => (v == null ? "–" : `${Math.round(v * 100)}%`);
+const days = (s?: number) => (s == null ? "–" : `${Math.floor(s / 86400)}d ${Math.floor((s % 86400) / 3600)}h`);
+const probes = pulse.probes as { up: number; total: number } | null;
+const mayflyLive = (pulse.mayfly as { live: number } | null)?.live ?? 0;
+const snapshotJson = JSON.stringify(pulse).replace(/</g, "\\u003c");
+const fleetJson = JSON.stringify(fleet.map(({ name, role, specs }) => ({ name, role, specs }))).replace(/</g, "\\u003c");
+const pulseHost = new URL(brand.pulse).host;
+const fmtDate = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+---
+
+<Site>
+  <script is:inline type="application/json" id="pulse-snapshot" data-endpoint={brand.pulse} set:html={snapshotJson} />
+  <script is:inline type="application/json" id="fleet-data" set:html={fleetJson} />
+
+  <!-- 1. Hero -->
+  <section class="hero tone-ink">
+    <Backdrop variant="ink" glow="top" />
+    <div class="gutter">
+      <div class="hero-head">
+        <a class="chip live-chip" href="#now" data-live-mode="snapshot">
+          <b><span class="dot"></span>Pulse</b>
+          <span data-live="chip">{up} of 4 machines up · {pulse.cluster.pods} pods</span>
+        </a>
+        <h1 class="display grad">{brand.tagline}</h1>
+        <p class="lead">
+          Three repurposed x86 machines and a Raspberry Pi, declared as code: the disks, the secrets, the network, a Kubernetes cluster, everything
+          running on it, and the monitoring that watches it all. Any NixOS node reinstalls from bare metal with one command.
+        </p>
+        <div class="actions">
+          <a class="btn lg" href="#fleet">Explore the fleet</a>
+          <a class="btn lg outline" href="/start/overview/">Read the docs</a>
+        </div>
+        <ul class="trust">
+          {
+            ["Declarative NixOS", "ZFS root on every node", "No ports open to the internet", "Secrets encrypted in git"].map((t) => (
+              <li>
+                <Icon name="check" />
+                {t}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <div class="hero-media">
+        <MissionControl />
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Right now -->
+  <Section tone="muted" id="now" labelledby="now-title">
+    <SectionHeader
+      eyebrow="Right now"
+      titleId="now-title"
+      title="A running cluster, not a diagram"
+      lead="These numbers update while you read, from the same endpoint as the map above. If it can't be reached you see the snapshot taken when the site was built, labelled with its time."
+    />
+    <StatBand
+      class="mt-12"
+      stats={[
+        { value: `${up}/4`, label: "Machines up", detail: "avocado, g8way, headless, lumine", live: "machines" },
+        { value: String(pulse.cluster.pods), label: "Pods running", detail: "across the cluster", live: "pods" },
+        { value: probes ? `${probes.up}/${probes.total}` : "–", label: "Probes green", detail: "Gatus, every minute", live: "probes" },
+        { value: String(mayflyLive), label: "Mayfly instances", detail: "live right now", live: "mayfly" },
+      ]}
+    />
+    <p class="source">
+      Source: <a href={brand.pulse} target="_blank" rel="noopener">{pulseHost}</a>, <span data-live="age">the snapshot from {pulse.at}</span>.
+      <a href="/platform/pulse/">How the pulse works</a>
+    </p>
+    <ul class="repo-facts" aria-label="From the repo">
+      <li><b>{stats.recipes}</b> <a href="/reference/recipes/">just recipes</a></li>
+      <li><b>{stats.probes}</b> <a href="/reference/probes/">uptime probes</a></li>
+      <li><b>{stats.alerts}</b> <a href="/reference/alerts/">alert rules</a></li>
+      <li><b>{stats.modules}</b> <a href="/reference/modules/">NixOS modules</a></li>
+      <li><b>{stats.workloads}</b> <a href="/platform/kubernetes/">workload directories</a></li>
+      <li><b>{stats.commits}</b> commits since {fmtDate(stats.firstCommit ?? "2026-06-20")}</li>
+    </ul>
+  </Section>
+
+  <!-- 3. The stack -->
+  <Section id="stack" labelledby="stack-title">
+    <div class="split">
+      <SectionHeader
+        eyebrow="The stack"
+        titleId="stack-title"
+        title="Seven layers, one repo"
+        lead="Each layer is a small, single-purpose piece of the flake, and each has its own page. Change the repo, run one command, and the machines follow."
+      >
+        <Fragment slot="actions">
+          <a class="btn outline" href="/platform/architecture/">Architecture</a>
+        </Fragment>
+      </SectionHeader>
+      <ol class="layers">
+        {
+          layers.map((l, i) => (
+            <li data-reveal>
+              <h3>
+                <span>{String(i + 1).padStart(2, "0")}</span>
+                <a href={l.href}>{l.title}</a>
+              </h3>
+              <p>{l.text}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </Section>
+
+  <!-- 4. The fleet -->
+  <Section tone="ink" id="fleet" labelledby="fleet-title">
+    <SectionHeader
+      align="center"
+      eyebrow="The fleet"
+      titleId="fleet-title"
+      title="Four machines, each with a job"
+      lead="One server that holds everything, two agents that join over the tailnet, and a Pi that runs a whole hospital system on its own. Live figures from the pulse."
+    />
+    <div class="fleet">
+      {
+        fleet.map((m) => {
+          const n = nodes[m.name] ?? {};
+          const isUp = Boolean(n.up);
+          return (
+            <article class="node" data-node={m.name} data-up={String(isUp)} data-reveal>
+              <header>
+                <div>
+                  <h3>{m.name}</h3>
+                  <p class="label">{m.orbit}</p>
+                </div>
+                <span class="state">
+                  <span class="sdot" />
+                  <span data-f="state">{isUp ? "up" : "down"}</span>
+                </span>
+              </header>
+              <p class="role">{m.role}</p>
+              <dl class="specs">
+                {m.specs.map(([k, v]) => (
+                  <div>
+                    <dt>{k}</dt>
+                    <dd>{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div class="meters">
+                <div>
+                  <span>cpu</span>
+                  <span class="meter">
+                    <i data-bar="cpu" style={`width:${isUp ? pct(n.cpu) : "0%"}`} />
+                  </span>
+                  <span data-f="cpu">{isUp ? pct(n.cpu) : "–"}</span>
+                </div>
+                <div>
+                  <span>mem</span>
+                  <span class="meter">
+                    <i data-bar="mem" style={`width:${isUp ? pct(n.mem) : "0%"}`} />
+                  </span>
+                  <span data-f="mem">{isUp ? pct(n.mem) : "–"}</span>
+                </div>
+              </div>
+              <p class="facts">
+                <span>
+                  uptime <b data-f="uptime">{isUp ? days(n.uptime_s) : "–"}</b>
+                </span>
+                <span>
+                  pods <b data-f="pods">{isUp && n.pods != null ? n.pods : "–"}</b>
+                </span>
+              </p>
+              <p class="line">{m.line}</p>
+              <a class="more" href={m.doc}>
+                Read more <Icon name="arrow-right" />
+              </a>
+            </article>
+          );
+        })
+      }
+    </div>
+  </Section>
+
+  <!-- 5. A request's journey -->
+  <Section id="journey" labelledby="journey-title">
+    <SectionHeader
+      eyebrow="A request's journey"
+      titleId="journey-title"
+      title="No ports open to the internet"
+      lead="Every public name under the domain reaches avocado the same way: Cloudflare ends TLS at its edge, and a tunnel that avocado dialled out carries the request in. Nothing on the machines listens on the internet."
+    />
+    <ol class="journey">
+      <li data-reveal>
+        <span class="hop"><Icon name="globe" /></span>
+        <h3>Browser</h3>
+        <p>Asks for <code>care.{brand.domain}</code>, or any other public name.</p>
+      </li>
+      <li data-reveal>
+        <span class="hop"><Icon name="shield" /></span>
+        <h3>Cloudflare edge</h3>
+        <p>Ends TLS with the zone's certificate and applies its DDoS protection.</p>
+      </li>
+      <li data-reveal>
+        <span class="hop"><Icon name="lock" /></span>
+        <h3>cloudflared</h3>
+        <p>A tunnel avocado opened outbound. A catch-all rule forwards every name.</p>
+      </li>
+      <li data-reveal>
+        <span class="hop"><Icon name="layers" /></span>
+        <h3>Traefik</h3>
+        <p>k3s's ingress on <code>:80</code> routes by Host to the right Service.</p>
+      </li>
+      <li data-reveal>
+        <span class="hop"><Icon name="box" /></span>
+        <h3>Pod</h3>
+        <p>Behind a default-deny NetworkPolicy that admits Traefik.</p>
+      </li>
+    </ol>
+    <p class="source">
+      Privately, the same services answer over Tailscale. <a href="/platform/networking/">Networking</a> has every hostname and rule.
+    </p>
+  </Section>
+
+  <!-- 6. Mayfly -->
+  <Section tone="primary-dark" id="mayfly" labelledby="mayfly-title">
+    <div class="split mayfly">
+      <SectionHeader
+        eyebrow="Mayfly"
+        titleId="mayfly-title"
+        title="Throwaway CARE in 17 seconds"
+        lead="Agents ask over MCP, people use a portal, scripts call REST. Each instance gets its own namespace, a database cloned from a migrated and seeded golden copy, a public URL and an expiry. When time runs out, a reaper deletes it, DNS record and database included."
+      >
+        <div class="states" aria-label="An instance's life">
+          <span class="pill">requested</span><span class="arrow">→</span><span class="pill">provisioning</span><span class="arrow">→</span><span class="pill ok"
+            >ready</span
+          ><span class="arrow">→</span><span class="pill ttl">expiring</span><span class="arrow">→</span><span class="pill">reaped</span>
+        </div>
+        <Fragment slot="actions">
+          <a class="btn" href="/mayfly/">Mayfly at a glance</a>
+          <a class="btn outline" href={brand.mayfly} target="_blank" rel="noopener">Open the portal <Icon name="external" /></a>
+        </Fragment>
+      </SectionHeader>
+      <dl class="mf-stats">
+        <div><dt>Warm create to ready</dt><dd>17 s</dd><p>A golden database exists; it's cloned in about a second.</p></div>
+        <div><dt>Cold create</dt><dd>431 s</dd><p>Migrations and fixtures run once, then become the golden.</p></div>
+        <div><dt>Reset the database</dt><dd>7 s</dd><p>Back to the golden between test runs.</p></div>
+        <div><dt>Live right now</dt><dd data-live="mayfly">{mayflyLive}</dd><p>Up to 3 at a time, 2 per owner, 2 h by default.</p></div>
+      </dl>
+    </div>
+  </Section>
+
+  <!-- 7. What runs here -->
+  <Section tone="muted" id="services" labelledby="services-title">
+    <div class="head-row">
+      <SectionHeader
+        eyebrow="What runs here"
+        titleId="services-title"
+        title="Real workloads, not a lab demo"
+        lead="Healthcare software built in the open, the tools around it, and a few personal services. Public ones open in a new tab; every one has its own page."
+      />
+      <a class="btn outline" href={brand.apps} target="_blank" rel="noopener">App gallery <Icon name="external" /></a>
+    </div>
+    <div class="features">
+      {
+        services.map((s) => (
+          <FeatureCard title={s.name} icon={s.icon} href={s.doc} linkLabel="Docs" external={s.url}>
+            {s.what}
+          </FeatureCard>
+        ))
+      }
+    </div>
+  </Section>
+
+  <!-- 8. Watched -->
+  <Section id="watched" labelledby="watched-title">
+    <div class="split">
+      <SectionHeader
+        eyebrow="Watched"
+        titleId="watched-title"
+        title="Every service has a probe"
+        lead="If something breaks, a phone buzzes before anyone notices. Each dot on the right is one Gatus endpoint, live."
+      >
+        <ol class="chain">
+          <li><b>node-exporter</b> and <b>kube-state-metrics</b> on every node, scraped into <b>VictoriaMetrics</b></li>
+          <li><b>{stats.alerts} alert rules</b> evaluated by vmalert: disks, ZFS, SMART, backups, the internet line, CARE on the Pi</li>
+          <li><b>Gatus</b> probes {stats.probes} endpoints, inside the cluster and from the public edge, with certificate checks</li>
+          <li><b>ntfy</b> carries every alert to a phone; <b>Grafana</b> and <b>VictoriaLogs</b> for the why</li>
+        </ol>
+        <Fragment slot="actions">
+          <a class="btn outline" href="/platform/monitoring/">Monitoring</a>
+          <a class="btn outline" href={brand.status} target="_blank" rel="noopener">Status page <Icon name="external" /></a>
+        </Fragment>
+      </SectionHeader>
+      <div class="probe-card" data-reveal>
+        <p class="label">Gatus endpoints · live</p>
+        <div class="matrix" data-live="matrix" role="img" aria-label="Probe results, one cell per endpoint"></div>
+        <p class="legend">
+          <span><i></i> passing</span><span><i class="bad"></i> failing</span><span><i class="unk"></i> no result yet</span>
+          <span class="count"><b data-live="probes">{probes ? `${probes.up}/${probes.total}` : "–"}</b> green</span>
+        </p>
+      </div>
+    </div>
+  </Section>
+
+  <!-- 9. Run by agents -->
+  <Section tone="muted" id="agents" labelledby="agents-title">
+    <div class="split">
+      <div>
+        <SectionHeader
+          eyebrow="Run by agents"
+          titleId="agents-title"
+          title="Changed through conversation, kept honest by rules"
+          lead="Almost every change here is made by an AI agent working in the repo, with Claude Code on every host. AGENTS.md sets the rules they follow, and people follow the same ones."
+        >
+          <Fragment slot="actions">
+            <a class="btn outline" href="/start/agents/">Read AGENTS.md</a>
+          </Fragment>
+        </SectionHeader>
+        <ol class="layers rules">
+          {
+            agents.map((r, i) => (
+              <li data-reveal>
+                <h3>
+                  <span>{String(i + 1).padStart(2, "0")}</span>
+                  {r.title}
+                </h3>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+      <figure class="term" data-reveal>
+        <div class="term-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>avocado · {brand.repoDir}</span></div>
+        <pre><code><span class="p">$</span> nix fmt
+<span class="p">$</span> just pulse-deploy
+<span class="o">configmap/pulse-cdc2c76846 created
+deployment.apps/pulse created
+deployment "pulse" successfully rolled out</span>
+<span class="p">$</span> just pulse-dns
+<span class="o">INF Added CNAME pulse.{brand.domain} which will route to this tunnel</span>
+<span class="p">$</span> just pulse-get
+<span class="o">at 2026-12-18T08:41:47Z (0s old) · up: avocado, headless · pods 86 · probes 42/51 · mayfly 0</span></code></pre>
+        <figcaption>From the session that built the pulse behind this page, 18 Dec 2026.</figcaption>
+      </figure>
+    </div>
+  </Section>
+
+  <!-- 10. Timeline -->
+  <Section id="timeline" labelledby="timeline-title">
+    <SectionHeader eyebrow="Built in the open" titleId="timeline-title" title="Six months, one commit at a time" />
+    <ol class="timeline">
+      {
+        timeline.map((m) => (
+          <li data-reveal>
+            <time datetime={m.date}>{fmtDate(m.date)}</time>
+            <div>
+              <h3>{m.href ? <a href={m.href}>{m.title}</a> : m.title}</h3>
+              <p>{m.text}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </Section>
+
+  <!-- 11. CTA -->
+  <Section tone="primary-dark" id="start" labelledby="cta-title">
+    <SectionHeader
+      align="center"
+      titleId="cta-title"
+      title="See how it fits together"
+      lead="Start with the architecture for the big picture, or open the repo and read the flake: every machine, secret and service on this page is in there."
+    >
+      <Fragment slot="actions">
+        <a class="btn lg" href="/platform/architecture/">Start with the architecture</a>
+        <a class="btn lg outline" href={brand.repo} target="_blank" rel="noopener">Browse the repo <Icon name="external" /></a>
+      </Fragment>
+    </SectionHeader>
+  </Section>
+</Site>
+
+<script>
+  import "../scripts/landing.ts";
+</script>
+
+<style>
+  .hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding-block: 72px 80px;
+  }
+  @media (min-width: 640px) {
+    .hero {
+      padding-block: 96px 104px;
+    }
+  }
+  .hero-head {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    gap: 22px;
+    max-width: 62rem;
+    margin: 0 auto;
+  }
+  .hero .display {
+    max-width: 15ch;
+  }
+  .hero .lead {
+    max-width: 44rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+    margin-top: 6px;
+  }
+  .trust {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 24px;
+    font-size: 14.5px;
+    font-weight: 500;
+    color: var(--muted-foreground);
+  }
+  .trust li {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .trust :global(svg) {
+    width: 16px;
+    height: 16px;
+    color: var(--primary);
+  }
+  .hero-media {
+    margin: 56px auto 0;
+    max-width: 1160px;
+  }
+  .live-chip .dot {
+    width: 7px;
+    height: 7px;
+    background: var(--primary-foreground);
+    opacity: 0.6;
+  }
+  .live-chip[data-live-mode="live"] .dot {
+    opacity: 1;
+    animation: beat 1.8s infinite;
+  }
+  .live-chip[data-live-mode="stale"] > b {
+    background: var(--warn);
+  }
+  .live-chip[data-live-mode="snapshot"] > b {
+    background: var(--ink-line-strong);
+    color: var(--ink-fg);
+  }
+
+  :global(.mt-12) {
+    margin-top: 48px;
+  }
+  .source {
+    margin-top: 16px;
+    font-size: 14px;
+    color: var(--muted-foreground);
+  }
+  .source a {
+    color: var(--foreground);
+    font-weight: 500;
+  }
+  .repo-facts {
+    list-style: none;
+    margin: 40px 0 0;
+    padding: 24px 0 0;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 28px;
+    font-size: 15px;
+    color: var(--muted-foreground);
+  }
+  .repo-facts b {
+    font-family: var(--font-display);
+    font-size: 20px;
+    color: var(--foreground);
+    font-variant-numeric: tabular-nums;
+    margin-right: 2px;
+  }
+  .repo-facts a {
+    color: var(--muted-foreground);
+  }
+
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 48px;
+  }
+  @media (min-width: 1024px) {
+    .split {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: 64px;
+      align-items: start;
+    }
+  }
+  .layers {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--border);
+  }
+  .layers li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px 32px;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  @media (min-width: 640px) {
+    .layers li {
+      grid-template-columns: 15rem minmax(0, 1fr);
+    }
+  }
+  .layers h3 {
+    font-size: 16px;
+    font-weight: 600;
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+  }
+  .layers h3 span {
+    font: 400 12px var(--font-mono);
+    color: var(--soft-foreground);
+  }
+  .layers h3 a {
+    color: var(--foreground);
+    text-decoration: none;
+  }
+  .layers h3 a:hover {
+    color: var(--primary);
+  }
+  .layers p {
+    color: var(--muted-foreground);
+    font-size: 15.5px;
+  }
+  .rules {
+    margin-top: 32px;
+  }
+  .rules li {
+    grid-template-columns: minmax(0, 1fr) !important;
+    padding: 14px 0;
+  }
+
+  .fleet {
+    margin-top: 48px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  @media (min-width: 720px) {
+    .fleet {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1180px) {
+    .fleet {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .node {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-2xl);
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+    backdrop-filter: blur(6px);
+  }
+  .node header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .node h3 {
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .state {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font: 500 12px var(--font-mono);
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in oklab, var(--ok) 50%, transparent);
+    color: var(--ok);
+  }
+  .sdot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .node[data-up="false"] .state {
+    border-color: color-mix(in oklab, var(--down) 50%, transparent);
+    color: var(--down);
+  }
+  .node[data-up="false"] {
+    border-style: dashed;
+  }
+  .role {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--primary);
+    margin-top: -6px;
+  }
+  .specs {
+    margin: 0;
+    display: grid;
+    gap: 6px;
+  }
+  .specs div {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 10px;
+    font-size: 13.5px;
+  }
+  .specs dt {
+    font: 500 10.5px var(--font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--soft-foreground);
+    padding-top: 3px;
+  }
+  .specs dd {
+    margin: 0;
+    color: var(--foreground);
+  }
+  .meters {
+    display: grid;
+    gap: 6px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .meters div {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) 40px;
+    gap: 8px;
+    align-items: center;
+    font: 400 11.5px var(--font-mono);
+    color: var(--soft-foreground);
+    font-variant-numeric: tabular-nums;
+  }
+  .meters div span:last-child {
+    text-align: right;
+    color: var(--foreground);
+  }
+  .meter {
+    height: 5px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+  }
+  .meter i {
+    display: block;
+    height: 100%;
+    background: var(--primary);
+    border-radius: 3px;
+    transition: width 0.6s ease;
+  }
+  .facts {
+    display: flex;
+    gap: 16px;
+    font: 400 12px var(--font-mono);
+    color: var(--soft-foreground);
+  }
+  .facts b {
+    color: var(--foreground);
+    font-weight: 500;
+  }
+  .line {
+    font-size: 14.5px;
+    color: var(--muted-foreground);
+    flex: 1;
+  }
+  .more {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--primary);
+    text-decoration: none;
+  }
+  .more :global(svg) {
+    width: 14px;
+    height: 14px;
+  }
+
+  .journey {
+    list-style: none;
+    margin: 48px 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    counter-reset: hop;
+  }
+  @media (min-width: 960px) {
+    .journey {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 20px;
+    }
+  }
+  .journey li {
+    position: relative;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow);
+    padding: 18px;
+    display: grid;
+    gap: 8px;
+    align-content: start;
+  }
+  .journey li:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    background: var(--strong-border);
+    left: 34px;
+    top: 100%;
+    width: 2px;
+    height: 28px;
+  }
+  .journey li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--primary);
+    left: 31px;
+    top: 100%;
+    animation: hop-v 1.8s linear infinite;
+  }
+  @media (min-width: 960px) {
+    .journey li:not(:last-child)::before {
+      left: 100%;
+      top: 38px;
+      width: 20px;
+      height: 2px;
+    }
+    .journey li:not(:last-child)::after {
+      left: 100%;
+      top: 35px;
+      animation-name: hop-h;
+    }
+  }
+  .journey li:nth-child(2)::after {
+    animation-delay: 0.36s;
+  }
+  .journey li:nth-child(3)::after {
+    animation-delay: 0.72s;
+  }
+  .journey li:nth-child(4)::after {
+    animation-delay: 1.08s;
+  }
+  @keyframes hop-v {
+    from {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    to {
+      transform: translateY(22px);
+      opacity: 0.2;
+    }
+  }
+  @keyframes hop-h {
+    from {
+      transform: translateX(0);
+      opacity: 1;
+    }
+    to {
+      transform: translateX(14px);
+      opacity: 0.2;
+    }
+  }
+  .hop {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    background: var(--tile);
+    color: var(--tile-fg);
+    display: grid;
+    place-items: center;
+  }
+  .hop :global(svg) {
+    width: 18px;
+    height: 18px;
+  }
+  .journey h3 {
+    font-size: 17px;
+    font-weight: 600;
+  }
+  .journey p {
+    font-size: 14.5px;
+    color: var(--muted-foreground);
+  }
+
+  .mayfly {
+    align-items: center;
+  }
+  .states {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    margin-top: 6px;
+  }
+  .pill {
+    font: 500 12px var(--font-mono);
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--strong-border);
+    color: var(--foreground);
+    white-space: nowrap;
+  }
+  .pill.ok {
+    border-color: var(--e300);
+    background: rgba(110, 231, 183, 0.12);
+  }
+  .pill.ttl {
+    border-color: var(--ink-warn);
+    color: var(--ink-warn);
+  }
+  .arrow {
+    color: var(--soft-foreground);
+    font-family: var(--font-mono);
+  }
+  .mf-stats {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border-radius: var(--radius-2xl);
+    overflow: hidden;
+    box-shadow: 0 0 0 1px var(--border);
+  }
+  .mf-stats div {
+    background: var(--card);
+    padding: 22px;
+    display: grid;
+    gap: 6px;
+    align-content: start;
+  }
+  .mf-stats dt {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted-foreground);
+    order: 2;
+  }
+  .mf-stats dd {
+    margin: 0;
+    font: 600 clamp(32px, 4vw, 46px) / 1 var(--font-display);
+    letter-spacing: -0.03em;
+    order: 1;
+  }
+  .mf-stats p {
+    font-size: 13.5px;
+    color: var(--soft-foreground);
+    order: 3;
+  }
+
+  .head-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  .features {
+    margin-top: 48px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  @media (min-width: 640px) {
+    .features {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1024px) {
+    .features {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .chain {
+    margin: 8px 0 0;
+    padding-left: 1.2em;
+    display: grid;
+    gap: 8px;
+    color: var(--muted-foreground);
+    font-size: 15.5px;
+  }
+  .chain b {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+  .probe-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-2xl);
+    box-shadow: var(--shadow);
+    padding: 24px;
+    display: grid;
+    gap: 16px;
+  }
+  .matrix {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(26px, 1fr));
+    gap: 6px;
+    min-height: 120px;
+  }
+  .matrix :global(i),
+  .legend i {
+    display: block;
+    aspect-ratio: 1;
+    border-radius: 6px;
+    background: var(--ok);
+    opacity: 0.85;
+  }
+  .matrix :global(i.bad),
+  .legend i.bad {
+    background: var(--down);
+  }
+  .matrix :global(i.unk),
+  .legend i.unk {
+    background: var(--strong-border);
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    font-size: 13.5px;
+    color: var(--muted-foreground);
+    align-items: center;
+  }
+  .legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .legend i {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+  }
+  .legend .count {
+    margin-left: auto;
+  }
+  .legend .count b {
+    font-family: var(--font-display);
+    color: var(--foreground);
+    font-size: 16px;
+  }
+
+  .term {
+    margin: 0;
+    border-radius: var(--radius-2xl);
+    overflow: hidden;
+    background: var(--ink-scene);
+    box-shadow:
+      0 0 0 1px var(--ink-line),
+      var(--shadow-lg);
+    color: var(--ink-fg);
+    align-self: center;
+  }
+  .term-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 38px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--ink-line);
+    font: 400 12px var(--font-mono);
+    color: var(--ink-soft);
+  }
+  .term-bar .dots {
+    display: flex;
+    gap: 6px;
+  }
+  .term-bar .dots i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--ink-line-strong);
+  }
+  .term pre {
+    margin: 0;
+    padding: 18px;
+    overflow-x: auto;
+    font: 400 12.5px/1.75 var(--font-mono);
+  }
+  .term code {
+    background: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .term .p {
+    color: var(--e400);
+  }
+  .term .o {
+    color: var(--ink-soft);
+  }
+  .term figcaption {
+    padding: 0 18px 16px;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+  }
+
+  .timeline {
+    list-style: none;
+    margin: 48px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 0;
+    max-width: 52rem;
+  }
+  .timeline li {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 20px;
+    position: relative;
+    padding-bottom: 26px;
+  }
+  .timeline li::before {
+    content: "";
+    position: absolute;
+    left: 92px;
+    top: 8px;
+    bottom: -8px;
+    width: 1px;
+    background: var(--border);
+  }
+  .timeline li:last-child::before {
+    display: none;
+  }
+  .timeline time {
+    font: 500 12.5px var(--font-mono);
+    color: var(--soft-foreground);
+    padding-top: 2px;
+    text-align: right;
+  }
+  .timeline li > div {
+    position: relative;
+    padding-left: 24px;
+  }
+  .timeline li > div::before {
+    content: "";
+    position: absolute;
+    left: -8px;
+    top: 6px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--primary);
+    box-shadow: 0 0 0 4px var(--background);
+  }
+  .timeline h3 {
+    font-size: 17px;
+    font-weight: 600;
+  }
+  .timeline h3 a {
+    color: var(--foreground);
+  }
+  .timeline p {
+    color: var(--muted-foreground);
+    font-size: 15px;
+    margin-top: 2px;
+  }
+</style>

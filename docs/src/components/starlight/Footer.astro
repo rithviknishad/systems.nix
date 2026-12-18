@@ -1,0 +1,104 @@
+---
+// Starlight footer override: the default footer (edit link, last updated,
+// prev/next), a short site line, and the Mermaid loader for docs pages.
+import Default from "@astrojs/starlight/components/Footer.astro";
+
+import { brand } from "../../../brand.mjs";
+import Mark from "../site/Mark.astro";
+---
+
+<Default><slot /></Default>
+<div class="site-line">
+  <Mark class="mark" />
+  <span>{brand.name}</span>
+  <span class="sep">·</span>
+  <a href="/">Home</a>
+  <a href={brand.status} target="_blank" rel="noopener">Live status ↗</a>
+  <a href={brand.repo} target="_blank" rel="noopener">Source ↗</a>
+</div>
+
+<script>
+  // Render ```mermaid blocks (turned into <pre class="mermaid"> by
+  // src/lib/remark-mermaid.mjs) with the site's palette, and again whenever
+  // the theme changes. mermaid only loads on pages that have a diagram.
+  const blocks = Array.from(document.querySelectorAll<HTMLElement>("pre.mermaid"));
+  if (blocks.length) {
+    for (const b of blocks) b.dataset.src = b.textContent ?? "";
+    const { default: mermaid } = await import("mermaid");
+    const render = async () => {
+      const css = getComputedStyle(document.documentElement);
+      const v = (name: string) => css.getPropertyValue(name).trim();
+      const dark = document.documentElement.dataset.theme === "dark";
+      mermaid.initialize({
+        startOnLoad: false,
+        securityLevel: "strict",
+        theme: "base",
+        fontFamily: "IBM Plex Sans, system-ui, sans-serif",
+        themeVariables: {
+          darkMode: dark,
+          fontSize: "14px",
+          background: v("--card"),
+          primaryColor: dark ? "#0d2620" : "#ecfdf5",
+          primaryBorderColor: dark ? "#10b981" : "#059669",
+          primaryTextColor: v("--foreground"),
+          secondaryColor: dark ? "#1c1c1c" : "#f5f5f5",
+          tertiaryColor: dark ? "#141414" : "#fafafa",
+          lineColor: dark ? "#737373" : "#a3a3a3",
+          textColor: v("--foreground"),
+          clusterBkg: dark ? "#111413" : "#fafafa",
+          clusterBorder: dark ? "#2e3a36" : "#d4d4d4",
+          edgeLabelBackground: v("--card"),
+          actorBkg: dark ? "#0d2620" : "#ecfdf5",
+          actorBorder: dark ? "#10b981" : "#059669",
+          noteBkgColor: dark ? "#2a1f10" : "#fef3c7",
+          noteBorderColor: dark ? "#f5a453" : "#b45309",
+        },
+      });
+      for (const b of blocks) {
+        b.removeAttribute("data-processed");
+        b.textContent = b.dataset.src ?? "";
+      }
+      await mermaid.run({ nodes: blocks });
+    };
+    await render();
+    new MutationObserver(() => void render()).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+  }
+</script>
+
+<style>
+  .site-line {
+    margin-top: 2.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.9rem;
+    font-size: 0.85rem;
+    color: var(--soft-foreground);
+  }
+  .site-line :global(.mark) {
+    width: 1rem;
+    height: 1rem;
+    color: var(--primary);
+  }
+  .site-line span:nth-of-type(1) {
+    font-family: var(--font-display);
+    font-weight: 600;
+    color: var(--foreground);
+    margin-left: -0.5rem;
+  }
+  .site-line .sep {
+    opacity: 0.5;
+  }
+  .site-line a {
+    color: var(--soft-foreground);
+    text-decoration: none;
+  }
+  .site-line a:hover {
+    color: var(--foreground);
+  }
+</style>

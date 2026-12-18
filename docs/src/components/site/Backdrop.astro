@@ -1,0 +1,83 @@
+---
+// The keynote backdrop from ohc's kit: near-black fading to deep emerald,
+// two soft glows, a faint 56px grid fading out, and the mark as a watermark.
+// Decorative; the first child of a `position: relative; isolation: isolate`
+// section. Glows are radial gradients (cheap on phones), not blur filters.
+import Mark from "./Mark.astro";
+
+interface Props {
+  variant?: "ink" | "primary-dark";
+  glow?: "top" | "center";
+  grid?: boolean;
+  mark?: boolean;
+}
+const { variant = "ink", glow = "top", grid = true, mark = true } = Astro.props;
+---
+
+<div class:list={["backdrop", variant, `glow-${glow}`]} aria-hidden="true">
+  <div class="g1"></div>
+  <div class="g2"></div>
+  {grid && <div class="grid"></div>}
+  {mark && <Mark class="wm" />}
+</div>
+
+<style>
+  .backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .ink {
+    background: linear-gradient(155deg, var(--ink-bg) 0%, var(--ink-bg) 38%, var(--e950) 100%);
+  }
+  .primary-dark {
+    background: linear-gradient(160deg, var(--e950) 0%, #03261d 60%, var(--e900) 100%);
+  }
+  .g1 {
+    position: absolute;
+    left: 50%;
+    width: 80rem;
+    height: 44rem;
+    transform: translateX(-50%);
+    background: radial-gradient(closest-side, color-mix(in oklab, var(--e500) 30%, transparent), transparent);
+  }
+  .glow-top .g1 {
+    top: -18rem;
+  }
+  .glow-center .g1 {
+    top: 50%;
+    transform: translate(-50%, -50%);
+  }
+  .primary-dark .g1 {
+    opacity: 0.6;
+  }
+  .g2 {
+    position: absolute;
+    right: -12rem;
+    bottom: -12rem;
+    width: 40rem;
+    height: 40rem;
+    background: radial-gradient(closest-side, color-mix(in oklab, var(--e400) 14%, transparent), transparent);
+  }
+  .grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+    background-size: 56px 56px;
+    -webkit-mask-image: radial-gradient(ellipse 70% 55% at 50% 0%, #000, transparent);
+    mask-image: radial-gradient(ellipse 70% 55% at 50% 0%, #000, transparent);
+  }
+  .backdrop :global(.wm) {
+    position: absolute;
+    right: -5rem;
+    bottom: -6rem;
+    width: 28rem;
+    height: 28rem;
+    color: var(--ink-fg);
+    opacity: 0.035;
+  }
+</style>

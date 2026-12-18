@@ -1,0 +1,35 @@
+---
+// Starlight page title override: ohc's eyebrow (the docs group) above the
+// title, in the display face.
+const groups: Record<string, string> = {
+  start: "Start here",
+  platform: "Platform",
+  mayfly: "Mayfly",
+  services: "Services",
+  reference: "Reference",
+  "field-notes": "Field notes",
+};
+const key = Astro.url.pathname.split("/").filter(Boolean)[0] ?? "";
+const eyebrow = groups[key];
+---
+
+{eyebrow && <p class="eyebrow">{eyebrow}</p>}
+<h1 id="_top">{Astro.locals.starlightRoute.entry.data.title}</h1>
+
+<style>
+  .eyebrow {
+    margin: 1rem 0 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--primary);
+  }
+  h1 {
+    margin-top: 0.35rem;
+    font-size: var(--sl-text-h1);
+    line-height: var(--sl-line-height-headings);
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--foreground);
+  }
+</style>

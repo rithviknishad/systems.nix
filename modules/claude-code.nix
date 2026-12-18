@@ -13,7 +13,7 @@
 # programs.claude-code would make it a read-only store symlink).
 #
 # Login is per-host, interactive and NOT declarative: run `claude` once and
-# `/login` (see docs/claude-code.md). Credentials land in ~/.claude.
+# `/login` (see docs/src/content/docs/platform/claude-code.md). Credentials land in ~/.claude.
 #
 {
   config,

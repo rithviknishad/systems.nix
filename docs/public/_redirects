@@ -1,0 +1,26 @@
+# Old Jekyll (GitHub Pages) URLs -> the new pages. .github/workflows/site.yml
+# also publishes a redirect stub for each of these on the old GitHub Pages site.
+/architecture.html /platform/architecture/ 301
+/nodes.html /platform/fleet/ 301
+/nix-modules.html /platform/nix-modules/ 301
+/home-manager.html /platform/home-manager/ 301
+/storage.html /platform/storage/ 301
+/secrets.html /platform/secrets/ 301
+/networking.html /platform/networking/ 301
+/kubernetes.html /platform/kubernetes/ 301
+/monitoring.html /platform/monitoring/ 301
+/pulse.html /platform/pulse/ 301
+/deployment.html /platform/deployment/ 301
+/claude-code.html /platform/claude-code/ 301
+/care.html /services/care/ 301
+/care-box.html /services/care-box/ 301
+/careapps.html /services/careapps/ 301
+/apps.html /services/apps/ 301
+/kite.html /services/kite/ 301
+/zerodha-kite.html /services/zerodha-kite/ 301
+/settle-up-mcp.html /services/settle-up-mcp/ 301
+/suchi.html /services/suchi/ 301
+/mailpit.html /services/mailpit/ 301
+/onvif-console.html /services/onvif-console/ 301
+/attic.html /services/attic/ 301
+/mayfly.html /mayfly/overview/ 301

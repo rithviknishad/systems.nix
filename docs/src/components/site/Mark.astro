@@ -1,0 +1,18 @@
+---
+// The site's mark: a sun and two orbits with a planet on each. A plain glyph
+// with no lettering, so a rename needs no new artwork (brand.mjs: mark).
+interface Props {
+  class?: string;
+  title?: string;
+}
+const { class: className, title } = Astro.props;
+---
+
+<svg class={className} viewBox="0 0 64 64" role={title ? "img" : undefined} aria-hidden={title ? undefined : "true"}>
+  {title && <title>{title}</title>}
+  <circle cx="32" cy="32" r="8" fill="currentColor"></circle>
+  <circle cx="32" cy="32" r="18" fill="none" stroke="currentColor" stroke-width="3.5" stroke-dasharray="74 39" stroke-linecap="round"></circle>
+  <circle cx="32" cy="32" r="27" fill="none" stroke="currentColor" stroke-width="3.5" stroke-dasharray="44 26 62 38" stroke-linecap="round"></circle>
+  <circle cx="44.7" cy="19.3" r="4.6" fill="currentColor"></circle>
+  <circle cx="8.6" cy="45.5" r="3.4" fill="currentColor"></circle>
+</svg>

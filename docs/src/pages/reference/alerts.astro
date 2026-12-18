@@ -1,0 +1,57 @@
+---
+// Every VMRule alert, generated from k8s/monitoring/*.yaml at build.
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import alerts from "../../data/generated/alerts.json";
+
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const files = new Map<string, typeof alerts>();
+for (const a of alerts) {
+  if (!files.has(a.file)) files.set(a.file, []);
+  files.get(a.file)!.push(a);
+}
+---
+
+<StarlightPage
+  frontmatter={{
+    title: "Alert rules",
+    description: `All ${alerts.length} alert rules vmalert evaluates, by file: severity, how long it must hold, and what it means.`,
+  }}
+  headings={[...files.keys()].map((t) => ({ depth: 2, slug: slug(t), text: t.replace("k8s/monitoring/", "") }))}
+>
+  <p>
+    vmalert evaluates {alerts.length} rules against VictoriaMetrics and sends what fires to ntfy through Alertmanager. Generated from the
+    VMRules in <code>k8s/monitoring/</code> on every build; the reasoning behind them is on <a href="/platform/monitoring/">Monitoring</a>.
+    <code>{"{{ $labels.x }}"}</code> in a summary is filled in when the alert fires.
+  </p>
+  {
+    [...files.entries()].map(([file, items]) => (
+      <>
+        <h2 id={slug(file)}>{file.replace("k8s/monitoring/", "")}</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Alert</th>
+                <th>Severity</th>
+                <th>For</th>
+                <th>Summary</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((a) => (
+                <tr>
+                  <td>
+                    <code>{a.alert}</code>
+                  </td>
+                  <td>{a.severity ?? "—"}</td>
+                  <td>{a.for ?? "—"}</td>
+                  <td>{a.summary || "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </>
+    ))
+  }
+</StarlightPage>

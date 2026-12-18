@@ -20,7 +20,7 @@
 # Live video: go2rtc (WebRTC) is intentionally omitted — WebRTC media needs
 # direct UDP, which the cloudflared tunnel can't carry, so the console falls
 # back to ONVIF snapshot polling (~1 fps). The conformance/PTZ testing (the
-# point of the tool) is unaffected. See docs/onvif-console.md to add go2rtc.
+# point of the tool) is unaffected. See docs/src/content/docs/services/onvif-console.md to add go2rtc.
 #
 # Run history: the backend persists every finished run to a SQLite DB at
 # /app/backend/data/onvif_console.db (stdlib sqlite3, no extra service). That
@@ -98,13 +98,13 @@ spec:
 # Public path: cloudflared -> Traefik :80 -> this Ingress. Do NOT create the
 # tunnel DNS route for this host until the Cloudflare Access application
 # exists — otherwise the console (which relays camera credentials) is wide
-# open. See docs/onvif-console.md.
+# open. See docs/src/content/docs/services/onvif-console.md.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: onvif-console
   namespace: onvif-console
-  # Tile on https://apps.rithviknishad.dev (k8s/homepage, docs/apps.md).
+  # Tile on https://apps.rithviknishad.dev (k8s/homepage, docs/src/content/docs/services/apps.md).
   # Listing it publicly is fine: Cloudflare Access still gates the click.
   annotations:
     gethomepage.dev/enabled: "true"

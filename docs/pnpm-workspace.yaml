@@ -1,0 +1,5 @@
+# pnpm 11 runs no dependency install scripts unless allowed here. esbuild
+# (Astro's bundler) and sharp (image processing) need theirs.
+allowBuilds:
+  esbuild: true
+  sharp: true

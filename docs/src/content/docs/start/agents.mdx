@@ -1,0 +1,19 @@
+---
+title: "Working with agents"
+description: "The repo is managed almost entirely through AI agents. These are the rules they follow, rendered straight from the repo's AGENTS.md."
+sidebar:
+  label: "AGENTS.md"
+  order: 4
+---
+
+import { Content as Agents } from "../../../../../AGENTS.md";
+
+The repo is changed almost entirely by AI agents (Claude Code runs on every
+host; see [Claude Code](/platform/claude-code/)). They follow `AGENTS.md`,
+which `CLAUDE.md` points to. People follow the same rules. Below is that
+file as it is in the repo right now; this page is rebuilt from it on every
+deploy, so it can't drift.
+
+<div class="agents-file">
+  <Agents />
+</div>

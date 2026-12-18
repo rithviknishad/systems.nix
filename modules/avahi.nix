@@ -24,7 +24,7 @@
     #
     # Note this covers the host name only: mDNS has no notion of subdomains,
     # so the `*.avocado.local` Traefik ingress hosts are NOT resolved by this
-    # and still need LAN DNS or /etc/hosts (see docs/networking.md).
+    # and still need LAN DNS or /etc/hosts (see docs/src/content/docs/platform/networking.md).
     publish = {
       enable = true;
       addresses = true;

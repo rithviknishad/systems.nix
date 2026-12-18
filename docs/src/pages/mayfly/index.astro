@@ -1,0 +1,523 @@
+---
+// Mayfly at a glance: the product page. Every fact here comes from the
+// Mayfly docs (src/content/docs/mayfly/), which are the reference; this page
+// links into them rather than repeating the details.
+import { brand } from "../../../brand.mjs";
+import Backdrop from "../../components/site/Backdrop.astro";
+import FeatureCard from "../../components/site/FeatureCard.astro";
+import Icon from "../../components/site/Icon.astro";
+import Section from "../../components/site/Section.astro";
+import SectionHeader from "../../components/site/SectionHeader.astro";
+import StatBand from "../../components/site/StatBand.astro";
+import pulse from "../../data/generated/pulse.json";
+import Site from "../../layouts/Site.astro";
+
+const live = (pulse.mayfly as { live: number } | null)?.live ?? 0;
+const snapshotJson = JSON.stringify(pulse).replace(/</g, "\\u003c");
+const mfHost = new URL(brand.mayfly).host;
+
+// A warm create, step by step, with the times measured live on 17 Dec.
+const steps = [
+  { at: "0 s", title: "create_instance", text: "An agent, a person or a script asks for care · playwright, owned by care_fe@feat/login." },
+  { at: "~1 s", title: "Namespace and fence", text: "A fresh mf-* namespace with its quota, limits, default-deny network policy and RoleBinding." },
+  { at: "~2 s", title: "Database cloned", text: "CREATE DATABASE … TEMPLATE golden: migrated and seeded, in 1.2 s." },
+  { at: "~15 s", title: "Pods up", text: "care-backend, celery, care-fe and redis start against the clone." },
+  { at: "17 s", title: "Ready, and reachable", text: "Its CNAME is served by Cloudflare's own nameservers, so the URL works the moment you get it." },
+  { at: "2 h", title: "Reaped", text: "The reaper deletes the DNS record, the database, then the namespace. Unless someone extends it." },
+];
+
+const fence = [
+  { title: "RBAC", text: "Cluster-wide it can manage namespaces and bind one role. Inside an instance: workloads, logs, events. It can create Secrets but never read them.", file: "k8s/mayfly/rbac.yaml" },
+  { title: "Admission policy", text: "A ValidatingAdmissionPolicy confines every write to managed mf-* namespaces, checked before and after, so it can't adopt one by labelling it.", file: "k8s/mayfly/fence-policy.yaml" },
+  { title: "Per instance", text: "ResourceQuota, LimitRange, default-deny NetworkPolicy (in from Traefik only; out to the internet and its database), no service account token, and a priority class that is evicted first.", file: "created by the engine" },
+  { title: "Shared Postgres", text: "Instance roles aren't superusers and CONNECT is revoked from PUBLIC, so an instance can't reach another's database or a golden.", file: "k8s/mayfly/postgres.yaml" },
+  { title: "Templates", text: "Only workload kinds, an image allowlist, no host access, and no gallery tiles for instance Ingresses.", file: "the engine's policy pass" },
+];
+---
+
+<Site title="Mayfly" description="Throwaway CARE instances on demand, for agents over MCP and people through a portal: own namespace, a database cloned in a second, a public URL, and an expiry.">
+  <script is:inline type="application/json" id="pulse-snapshot" data-endpoint={brand.pulse} set:html={snapshotJson} />
+
+  <section class="hero tone-ink">
+    <Backdrop variant="ink" glow="top" />
+    <div class="gutter split">
+      <div class="copy">
+        <a class="chip" href="#now">
+          <b>Mayfly</b>
+          <span><span data-live="mayfly">{live}</span> live right now</span>
+        </a>
+        <h1 class="display grad">Throwaway CARE, on demand</h1>
+        <p class="lead">
+          Mayfly creates short-lived CARE instances on the cluster: for agents over MCP, for people through a portal, for scripts over REST. Each
+          gets its own namespace, its own database, a public URL and an expiry. When time runs out, it's gone, DNS record and database included.
+        </p>
+        <div class="actions">
+          <a class="btn lg" href={brand.mayfly} target="_blank" rel="noopener">Open the portal <Icon name="external" /></a>
+          <a class="btn lg outline" href="/mayfly/overview/">Read the docs</a>
+        </div>
+        <p class="named">The name comes from the mayfly, an insect whose adult life lasts about a day.</p>
+      </div>
+      <figure class="life" aria-label="A warm create, step by step">
+        <div class="life-bar">
+          <span class="label">warm create · measured 17 Dec</span>
+          <span class="host">mf-care-login-flow-k3x9.{brand.domain}</span>
+        </div>
+        <ol>
+          {
+            steps.map((s, i) => (
+              <li style={`--i:${i}`}>
+                <time>{s.at}</time>
+                <div>
+                  <b>{s.title}</b>
+                  <p>{s.text}</p>
+                </div>
+              </li>
+            ))
+          }
+        </ol>
+        <figcaption>One instance's life, as an illustration. The total (17 s) and the clone (1.2 s) were measured live on 17 Dec; the times in between are approximate, and the name is an example.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <Section tone="muted" id="now" labelledby="ways-title">
+    <SectionHeader
+      eyebrow="Three ways in"
+      titleId="ways-title"
+      title="One engine, whoever is asking"
+      lead="The MCP tools, the REST API and the portal call the same core, so naming, limits and validation are identical however an instance is made. The server keeps no database: each instance's namespace carries its own spec, owner and expiry."
+    />
+    <div class="three">
+      <FeatureCard title="Agents, over MCP" icon="bot" href="/mayfly/using/#agents-mcp--skill" linkLabel="Set up the plugin">
+        A Claude Code plugin with a skill that teaches the loop: reuse by owner, create, wait until ready, reset the database between runs,
+        destroy when done. Nine tools, bearer-token auth.
+      </FeatureCard>
+      <FeatureCard title="People, in the portal" icon="users" href="/mayfly/using/#people-the-portal" linkLabel="About the portal" external={brand.mayfly}>
+        GitHub sign-in with an allowlist. Everyone on it shares one Mayfly and sees every instance; the Tokens page mints personal tokens for
+        agents.
+      </FeatureCard>
+      <FeatureCard title="Scripts and CI, over REST" icon="terminal" href="/mayfly/using/#scripts-and-ci-the-cli" linkLabel="The CLI">
+        The <code>mayfly</code> CLI and <code>/v1</code> for Playwright's globalSetup or any pipeline: create, wait, reset, logs, destroy.
+      </FeatureCard>
+    </div>
+  </Section>
+
+  <Section id="timings" labelledby="timings-title">
+    <SectionHeader
+      eyebrow="Golden databases"
+      titleId="timings-title"
+      title="Migrated once, cloned in a second"
+      lead="Every instance gets its own database on one shared Postgres. Mayfly keys a golden copy on everything that decides its contents (the backend image digest, components, the build Jobs and fixture-time settings), migrates and seeds it once, and clones it for each instance after that."
+    />
+    <StatBand
+      class="mt"
+      stats={[
+        { value: "17 s", label: "Warm create to ready", detail: "live, golden exists; cloned in 1.2 s" },
+        { value: "431 s", label: "Cold create", detail: "live, builds the golden first" },
+        { value: "7 s", label: "reset_database", detail: "live; 2.8 s of it in Postgres" },
+        { value: "~8 min", label: "Before golden databases", detail: "every instance, every time" },
+      ]}
+    />
+    <p class="source">Measured on the live cluster on 17 Dec 2026. <a href="/mayfly/overview/#timings">All timings</a></p>
+  </Section>
+
+  <Section tone="ink" id="fence" labelledby="fence-title">
+    <SectionHeader
+      align="center"
+      eyebrow="The fence"
+      titleId="fence-title"
+      title="It runs arbitrary branches, so its reach is small"
+      lead="Agents point Mayfly at any branch they like. Five layers keep what it can touch to its own instances, tested by impersonating its ServiceAccount and with a dry run against the real CARE namespace."
+    />
+    <div class="fence">
+      {
+        fence.map((f, i) => (
+          <article data-reveal>
+            <span class="n">{String(i + 1).padStart(2, "0")}</span>
+            <h3>{f.title}</h3>
+            <p>{f.text}</p>
+            <code>{f.file}</code>
+          </article>
+        ))
+      }
+    </div>
+    <p class="fence-note">
+      The admission policy exists because of <a href="/field-notes/">the 2026-08-31 incident</a>: a reaper that deletes namespaces must not be able to
+      touch CARE even with a bug. <a href="/mayfly/fence/">The full fence</a>
+    </p>
+  </Section>
+
+  <Section tone="muted" id="templates" labelledby="templates-title">
+    <div class="split2">
+      <SectionHeader
+        eyebrow="Templates and profiles"
+        titleId="templates-title"
+        title="CARE first, anything later"
+        lead="A template is a kustomize base with optional components and profiles. The engine knows nothing about CARE; hello, one whoami pod, is the smoke test."
+      >
+        <Fragment slot="actions">
+          <a class="btn outline" href="/mayfly/templates/">Templates and profiles</a>
+        </Fragment>
+      </SectionHeader>
+      <div class="profiles" data-reveal>
+        <div><code>care · playwright</code><p>SPA and API on one origin, fixtures, care_fe's Playwright CI settings, CORS open to localhost. The default.</p></div>
+        <div><code>care · playwright-backend</code><p>API only, for a care_fe checkout's own Playwright suite.</p></div>
+        <div><code>care · demo</code><p>SPA, API and fixtures with production-like settings.</p></div>
+        <div><code>care · empty</code><p>A migrated database with no fixtures and no users.</p></div>
+        <div><code>hello · default</code><p>One whoami container: the end-to-end smoke test.</p></div>
+      </div>
+    </div>
+  </Section>
+
+  <Section id="quickstart" labelledby="qs-title">
+    <SectionHeader
+      eyebrow="Quick start"
+      titleId="qs-title"
+      title="Ask for one"
+      lead="Get a personal token from the portal's Tokens page, then pick the way in that fits."
+    />
+    <div class="qs">
+      <figure>
+        <figcaption>Claude Code plugin (server + skill)</figcaption>
+        <pre><code>export MAYFLY_TOKEN=mft_...
+claude plugin marketplace add rithviknishad/mayfly
+claude plugin install mayfly@mayfly</code></pre>
+      </figure>
+      <figure>
+        <figcaption>MCP server only</figcaption>
+        <pre><code>claude mcp add --transport http mayfly \
+  {brand.mayfly}/mcp \
+  --header "Authorization: Bearer $MAYFLY_TOKEN"</code></pre>
+      </figure>
+      <figure>
+        <figcaption>CLI, for scripts and CI</figcaption>
+        <pre><code>uv tool install git+https://github.com/rithviknishad/mayfly
+mayfly create care --name login-flow \
+  --profile playwright-backend --wait
+mayfly reset mf-care-login-flow-k3x9
+mayfly destroy mf-care-login-flow-k3x9</code></pre>
+      </figure>
+    </div>
+    <ul class="limits">
+      <li><b>2 h</b> default TTL</li>
+      <li><b>24 h</b> most per request or extension</li>
+      <li><b>72 h</b> total lifetime</li>
+      <li><b>3</b> live instances, <b>2</b> per owner</li>
+      <li><b>~1.5 GiB</b> per CARE instance</li>
+    </ul>
+  </Section>
+
+  <Section tone="primary-dark" id="cta" labelledby="cta-title">
+    <SectionHeader
+      align="center"
+      titleId="cta-title"
+      title="Make one, break it, let it expire"
+      lead={`The portal is at ${mfHost}, behind GitHub sign-in. The docs cover every tool, template, limit and failure mode.`}
+    >
+      <Fragment slot="actions">
+        <a class="btn lg" href={brand.mayfly} target="_blank" rel="noopener">Open the portal <Icon name="external" /></a>
+        <a class="btn lg outline" href="/mayfly/overview/">Read the docs</a>
+      </Fragment>
+    </SectionHeader>
+  </Section>
+</Site>
+
+<script>
+  import { onPulse, startPulse, type Pulse } from "../../scripts/pulse";
+  const el = document.getElementById("pulse-snapshot");
+  const snapshot = JSON.parse(el?.textContent ?? "null") as Pulse | null;
+  if (snapshot) {
+    onPulse((p) => document.querySelectorAll<HTMLElement>("[data-live=mayfly]").forEach((e) => (e.textContent = String(p.mayfly?.live ?? "–"))));
+    startPulse(snapshot, el?.dataset.endpoint ?? "");
+  }
+</script>
+
+<style>
+  .hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding-block: 72px 88px;
+  }
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 48px;
+    align-items: center;
+  }
+  @media (min-width: 1024px) {
+    .split {
+      grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+      gap: 56px;
+    }
+  }
+  .copy {
+    display: grid;
+    gap: 22px;
+    justify-items: start;
+  }
+  .copy .display {
+    max-width: 12ch;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .named {
+    font-size: 14px;
+    color: var(--soft-foreground);
+  }
+  .life {
+    margin: 0;
+    border-radius: var(--radius-2xl);
+    background: var(--ink-scene);
+    box-shadow:
+      0 0 0 1px var(--ink-line),
+      0 40px 120px rgba(16, 185, 129, 0.14);
+    overflow: hidden;
+  }
+  .life-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 16px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--ink-line);
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .life-bar .label {
+    color: var(--ink-primary);
+  }
+  .life-bar .host {
+    font: 400 12px var(--font-mono);
+    color: var(--ink-soft);
+    overflow-wrap: anywhere;
+  }
+  .life ol {
+    list-style: none;
+    margin: 0;
+    padding: 8px 16px;
+  }
+  .life li {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 14px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--ink-line);
+    position: relative;
+  }
+  .life li:last-child {
+    border-bottom: 0;
+  }
+  .life time {
+    font: 500 12px var(--font-mono);
+    color: var(--ink-primary);
+    padding-top: 2px;
+  }
+  .life li:last-child time {
+    color: var(--ink-warn);
+  }
+  .life b {
+    font: 600 15px var(--font-display);
+    color: var(--ink-fg);
+  }
+  .life p {
+    font-size: 13.5px;
+    color: var(--ink-muted);
+    margin-top: 2px;
+  }
+  .life figcaption {
+    padding: 0 16px 14px;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .life li {
+      animation: step-in 12s infinite;
+      animation-delay: calc(var(--i) * 1.4s);
+    }
+  }
+  @keyframes step-in {
+    0% {
+      opacity: 0.35;
+    }
+    4% {
+      opacity: 1;
+    }
+    85% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0.35;
+    }
+  }
+
+  .three {
+    margin-top: 48px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  @media (min-width: 900px) {
+    .three {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  :global(.mt) {
+    margin-top: 48px;
+  }
+  .source {
+    margin-top: 16px;
+    font-size: 14px;
+    color: var(--muted-foreground);
+  }
+  .source a {
+    color: var(--foreground);
+    font-weight: 500;
+  }
+
+  .fence {
+    margin-top: 48px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  @media (min-width: 720px) {
+    .fence {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1180px) {
+    .fence {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+  .fence article {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    padding: 20px;
+    display: grid;
+    gap: 8px;
+    align-content: start;
+  }
+  .fence .n {
+    font: 500 12px var(--font-mono);
+    color: var(--primary);
+  }
+  .fence h3 {
+    font-size: 17px;
+    font-weight: 600;
+  }
+  .fence p {
+    font-size: 14px;
+    color: var(--muted-foreground);
+  }
+  .fence code {
+    justify-self: start;
+    font-size: 11.5px;
+    color: var(--soft-foreground);
+  }
+  .fence-note {
+    margin: 28px auto 0;
+    max-width: 46rem;
+    text-align: center;
+    font-size: 14.5px;
+    color: var(--muted-foreground);
+  }
+  .fence-note a {
+    color: var(--e300);
+  }
+
+  .split2 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+  @media (min-width: 1024px) {
+    .split2 {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: 64px;
+    }
+  }
+  .profiles {
+    display: grid;
+    border-top: 1px solid var(--border);
+  }
+  .profiles div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px 24px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  @media (min-width: 640px) {
+    .profiles div {
+      grid-template-columns: 14rem minmax(0, 1fr);
+    }
+  }
+  .profiles code {
+    justify-self: start;
+    font-size: 13px;
+  }
+  .profiles p {
+    font-size: 15px;
+    color: var(--muted-foreground);
+  }
+
+  .qs {
+    margin-top: 40px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  @media (min-width: 1024px) {
+    .qs {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .qs figure {
+    margin: 0;
+    border-radius: var(--radius-xl);
+    background: var(--ink-scene);
+    box-shadow: 0 0 0 1px var(--ink-line);
+    overflow: hidden;
+    min-width: 0;
+  }
+  .qs figcaption {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--ink-line);
+    font: 500 11.5px var(--font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  .qs pre {
+    margin: 0;
+    padding: 14px;
+    overflow-x: auto;
+    color: var(--ink-fg);
+    font: 400 12.5px/1.7 var(--font-mono);
+  }
+  .qs pre code {
+    background: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .limits {
+    list-style: none;
+    margin: 32px 0 0;
+    padding: 20px 0 0;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 28px;
+    color: var(--muted-foreground);
+  }
+  .limits b {
+    font-family: var(--font-display);
+    font-size: 19px;
+    color: var(--foreground);
+  }
+</style>

@@ -1,0 +1,639 @@
+{
+ "version": 1,
+ "at": "2026-12-18T08:52:02Z",
+ "written": "2026-12-18T08:52:02Z",
+ "interval_s": 15,
+ "nodes": {
+  "avocado": {
+   "up": true,
+   "cpu": 0.392,
+   "cores": 8,
+   "mem": 0.751,
+   "mem_bytes": 33549275136.0,
+   "load1": 3.3,
+   "uptime_s": 2227610.56,
+   "rx_bps": 6004369.533,
+   "tx_bps": 77802433.333,
+   "temp_c": 77.0,
+   "smart_ok": true,
+   "pools": {
+    "rpool": "online"
+   },
+   "pods": 69
+  },
+  "g8way": {
+   "up": false,
+   "pods": 14
+  },
+  "headless": {
+   "up": true,
+   "cpu": 0.024,
+   "cores": 4,
+   "mem": 0.112,
+   "mem_bytes": 16635707392.0,
+   "load1": 0.02,
+   "uptime_s": 2159039.911,
+   "rx_bps": 38132.6,
+   "tx_bps": 31640.6,
+   "temp_c": 46.0,
+   "smart_ok": false,
+   "pools": {
+    "rpool": "online"
+   },
+   "pods": 2
+  },
+  "lumine": {
+   "up": false
+  }
+ },
+ "cluster": {
+  "pods": 85,
+  "namespaces": 22,
+  "by_namespace": [
+   {
+    "name": "monitoring",
+    "pods": 18
+   },
+   {
+    "name": "other",
+    "pods": 12
+   },
+   {
+    "name": "care-teleicu",
+    "pods": 9
+   },
+   {
+    "name": "care",
+    "pods": 8
+   },
+   {
+    "name": "care-passkey",
+    "pods": 7
+   },
+   {
+    "name": "care-plugs-test",
+    "pods": 7
+   },
+   {
+    "name": "kube-system",
+    "pods": 6
+   },
+   {
+    "name": "immich",
+    "pods": 4
+   },
+   {
+    "name": "default",
+    "pods": 2
+   },
+   {
+    "name": "mayfly",
+    "pods": 2
+   },
+   {
+    "name": "attic",
+    "pods": 1
+   },
+   {
+    "name": "careapps",
+    "pods": 1
+   },
+   {
+    "name": "homepage",
+    "pods": 1
+   },
+   {
+    "name": "kite",
+    "pods": 1
+   },
+   {
+    "name": "mailpit",
+    "pods": 1
+   },
+   {
+    "name": "onvif-console",
+    "pods": 1
+   },
+   {
+    "name": "pulse",
+    "pods": 1
+   },
+   {
+    "name": "settle-up-mcp",
+    "pods": 1
+   },
+   {
+    "name": "suchi",
+    "pods": 1
+   },
+   {
+    "name": "zerodha-kite",
+    "pods": 1
+   }
+  ],
+  "mayfly_pods": 0
+ },
+ "history": {
+  "step_s": 60,
+  "cpu": {
+   "avocado": [
+    0.22,
+    0.215,
+    0.212,
+    0.21,
+    0.215,
+    0.216,
+    0.214,
+    0.214,
+    0.255,
+    0.277,
+    0.246,
+    0.234,
+    0.24,
+    0.232,
+    0.261,
+    0.259,
+    0.215,
+    0.229,
+    0.266,
+    0.266,
+    0.247,
+    0.238,
+    0.222,
+    0.222,
+    0.414,
+    0.559,
+    0.499,
+    0.455,
+    0.414,
+    0.393,
+    0.375
+   ],
+   "headless": [
+    0.024,
+    0.023,
+    0.024,
+    0.023,
+    0.024,
+    0.024,
+    0.024,
+    0.024,
+    0.025,
+    0.028,
+    0.028,
+    0.025,
+    0.024,
+    0.024,
+    0.023,
+    0.023,
+    0.024,
+    0.025,
+    0.027,
+    0.028,
+    0.026,
+    0.025,
+    0.024,
+    0.023,
+    0.026,
+    0.026,
+    0.025,
+    0.024,
+    0.024,
+    0.024,
+    0.024
+   ]
+  },
+  "net_bps": {
+   "avocado": [
+    7951537.0,
+    2963448.0,
+    699981.0,
+    682192.0,
+    770145.0,
+    755162.0,
+    706447.0,
+    822430.0,
+    910309.0,
+    1689864.0,
+    1603390.0,
+    787274.0,
+    819117.0,
+    744877.0,
+    1382004.0,
+    1396072.0,
+    718730.0,
+    798017.0,
+    3347504.0,
+    3325811.0,
+    976579.0,
+    918339.0,
+    777340.0,
+    951197.0,
+    14943688.0,
+    52825680.0,
+    80600310.0,
+    80645695.0,
+    80828203.0,
+    83736984.0,
+    83025160.0
+   ],
+   "headless": [
+    73158.0,
+    57498.0,
+    57838.0,
+    58440.0,
+    66526.0,
+    68586.0,
+    61737.0,
+    64094.0,
+    71893.0,
+    76895.0,
+    73859.0,
+    66052.0,
+    60600.0,
+    66115.0,
+    66338.0,
+    63356.0,
+    61388.0,
+    65345.0,
+    78369.0,
+    87447.0,
+    76155.0,
+    68234.0,
+    67254.0,
+    62578.0,
+    68018.0,
+    71479.0,
+    70573.0,
+    69236.0,
+    66463.0,
+    69068.0,
+    71188.0
+   ]
+  }
+ },
+ "internet": {
+  "down_bps": 92614536.0,
+  "up_bps": 91620600.0,
+  "ping_ms": 0.8
+ },
+ "probes": {
+  "up": 43,
+  "total": 51,
+  "groups": {
+   "ABDM-LIVE": {
+    "up": 3,
+    "total": 3
+   },
+   "ABDM-SBX": {
+    "up": 3,
+    "total": 3
+   },
+   "internal": {
+    "up": 13,
+    "total": 13
+   },
+   "nodes": {
+    "up": 1,
+    "total": 2
+   },
+   "ohcnetwork/care-avocado": {
+    "up": 9,
+    "total": 9
+   },
+   "ohcnetwork/care-box": {
+    "up": 0,
+    "total": 5
+   },
+   "ohcnetwork/careapps": {
+    "up": 3,
+    "total": 3
+   },
+   "ohcnetwork/teleicu/cameras": {
+    "up": 3,
+    "total": 5
+   },
+   "public": {
+    "up": 8,
+    "total": 8
+   }
+  },
+  "endpoints": [
+   {
+    "group": "ABDM-LIVE",
+    "name": "ABHA",
+    "ok": true,
+    "ms": 154
+   },
+   {
+    "group": "ABDM-LIVE",
+    "name": "HIECM",
+    "ok": true,
+    "ms": 169
+   },
+   {
+    "group": "ABDM-LIVE",
+    "name": "NHPR",
+    "ok": true,
+    "ms": 150
+   },
+   {
+    "group": "ABDM-SBX",
+    "name": "ABHA",
+    "ok": true,
+    "ms": 202
+   },
+   {
+    "group": "ABDM-SBX",
+    "name": "HIECM",
+    "ok": true,
+    "ms": 160
+   },
+   {
+    "group": "ABDM-SBX",
+    "name": "NHPR",
+    "ok": true,
+    "ms": 150
+   },
+   {
+    "group": "internal",
+    "name": "atticd",
+    "ok": true,
+    "ms": 2
+   },
+   {
+    "group": "internal",
+    "name": "blackbox-exporter",
+    "ok": true,
+    "ms": 1
+   },
+   {
+    "group": "internal",
+    "name": "grafana",
+    "ok": true,
+    "ms": 3
+   },
+   {
+    "group": "internal",
+    "name": "mailpit",
+    "ok": true,
+    "ms": 2
+   },
+   {
+    "group": "internal",
+    "name": "mailpit-smtp",
+    "ok": true,
+    "ms": 2
+   },
+   {
+    "group": "internal",
+    "name": "mayfly",
+    "ok": true,
+    "ms": 17
+   },
+   {
+    "group": "internal",
+    "name": "onvif-console",
+    "ok": true,
+    "ms": 3
+   },
+   {
+    "group": "internal",
+    "name": "pulse",
+    "ok": true,
+    "ms": 3
+   },
+   {
+    "group": "internal",
+    "name": "settle-up-mcp",
+    "ok": true,
+    "ms": 2
+   },
+   {
+    "group": "internal",
+    "name": "suchi",
+    "ok": true,
+    "ms": 1
+   },
+   {
+    "group": "internal",
+    "name": "victorialogs",
+    "ok": true,
+    "ms": 1
+   },
+   {
+    "group": "internal",
+    "name": "victoriametrics",
+    "ok": true,
+    "ms": 1
+   },
+   {
+    "group": "internal",
+    "name": "zerodha-kite",
+    "ok": true,
+    "ms": 2
+   },
+   {
+    "group": "nodes",
+    "name": "g8way",
+    "ok": false,
+    "ms": 10000
+   },
+   {
+    "group": "nodes",
+    "name": "headless",
+    "ok": true,
+    "ms": 109
+   },
+   {
+    "group": "ohcnetwork/care-avocado",
+    "name": "care-abdm",
+    "ok": true,
+    "ms": 197
+   },
+   {
+    "group": "ohcnetwork/care-avocado",
+    "name": "care-abdm-fe",
+    "ok": true,
+    "ms": 363
+   },
+   {
+    "group": "ohcnetwork/care-avocado",
+    "name": "care-api",
+    "ok": true,
+    "ms": 419
+   },
+   {
+    "group": "ohcnetwork/care-avocado",
+    "name": "care-fe",
+    "ok": true,
+    "ms": 374
+   },
+   {
+    "group": "ohcnetwork/care-avocado",
+    "name": "teleicu-devices-fe",
+    "ok": true,
+    "ms": 421
+   },
+   {
+    "group": "ohcnetwork/care-avocado",
+    "name": "teleicu-gateway-edge",
+    "ok": true,
+    "ms": 394
+   },
+   {
+    "group": "ohcnetwork/care-avocado",
+    "name": "teleicu-middleware",
+    "ok": true,
+    "ms": 20
+   },
+   {
+    "group": "ohcnetwork/care-avocado",
+    "name": "teleicu-stream-server",
+    "ok": true,
+    "ms": 1
+   },
+   {
+    "group": "ohcnetwork/care-avocado",
+    "name": "versitygw",
+    "ok": true,
+    "ms": 1
+   },
+   {
+    "group": "ohcnetwork/care-box",
+    "name": "care-box-abdm",
+    "ok": false,
+    "ms": 48
+   },
+   {
+    "group": "ohcnetwork/care-box",
+    "name": "care-box-abdm-fe",
+    "ok": false,
+    "ms": 2
+   },
+   {
+    "group": "ohcnetwork/care-box",
+    "name": "care-box-api",
+    "ok": false,
+    "ms": 2
+   },
+   {
+    "group": "ohcnetwork/care-box",
+    "name": "care-box-fe",
+    "ok": false,
+    "ms": 42
+   },
+   {
+    "group": "ohcnetwork/care-box",
+    "name": "care-box-tailnet",
+    "ok": false,
+    "ms": 10000
+   },
+   {
+    "group": "ohcnetwork/careapps",
+    "name": "careapps-dental",
+    "ok": true,
+    "ms": 425
+   },
+   {
+    "group": "ohcnetwork/careapps",
+    "name": "careapps-io-balance",
+    "ok": true,
+    "ms": 334
+   },
+   {
+    "group": "ohcnetwork/careapps",
+    "name": "careapps-pressure-sore",
+    "ok": true,
+    "ms": 365
+   },
+   {
+    "group": "ohcnetwork/teleicu/cameras",
+    "name": "cpplus-cctv",
+    "ok": false,
+    "ms": 3071
+   },
+   {
+    "group": "ohcnetwork/teleicu/cameras",
+    "name": "matrix-cctv",
+    "ok": false,
+    "ms": 3071
+   },
+   {
+    "group": "ohcnetwork/teleicu/cameras",
+    "name": "mock-ptz-camera",
+    "ok": true,
+    "ms": 2
+   },
+   {
+    "group": "ohcnetwork/teleicu/cameras",
+    "name": "mock-ptz-camera.rithviknishad.dev",
+    "ok": true,
+    "ms": 427
+   },
+   {
+    "group": "ohcnetwork/teleicu/cameras",
+    "name": "prama-cctv",
+    "ok": true,
+    "ms": 3
+   },
+   {
+    "group": "public",
+    "name": "apps.rithviknishad.dev",
+    "ok": true,
+    "ms": 364
+   },
+   {
+    "group": "public",
+    "name": "kite.rithviknishad.dev",
+    "ok": true,
+    "ms": 361
+   },
+   {
+    "group": "public",
+    "name": "mailpit.rithviknishad.dev",
+    "ok": true,
+    "ms": 206
+   },
+   {
+    "group": "public",
+    "name": "mayfly.rithviknishad.dev",
+    "ok": true,
+    "ms": 207
+   },
+   {
+    "group": "public",
+    "name": "photos.rithviknishad.dev",
+    "ok": true,
+    "ms": 222
+   },
+   {
+    "group": "public",
+    "name": "pulse.rithviknishad.dev",
+    "ok": true,
+    "ms": 208
+   },
+   {
+    "group": "public",
+    "name": "rithviknishad.dev",
+    "ok": true,
+    "ms": 428
+   },
+   {
+    "group": "public",
+    "name": "suchi.rithviknishad.dev",
+    "ok": true,
+    "ms": 368
+   }
+  ]
+ },
+ "mayfly": {
+  "live": 0,
+  "instances": []
+ },
+ "sources": {
+  "vm": "2026-12-18T08:52:02Z",
+  "gatus": "2026-12-18T08:52:02Z",
+  "kube": "2026-12-18T08:52:02Z"
+ }
+}

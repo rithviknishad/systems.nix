@@ -1,0 +1,63 @@
+---
+// Eyebrow + title + lead (+ actions) at the top of a band (ohc's
+// <SectionHeader>). size="display" is the page's one h1.
+interface Props {
+  eyebrow?: string;
+  title: string;
+  lead?: string;
+  align?: "left" | "center";
+  size?: "section" | "display";
+  titleId?: string;
+  gradient?: boolean;
+  class?: string;
+}
+const { eyebrow, title, lead, align = "left", size = "section", titleId, gradient = false, class: className } = Astro.props;
+const Tag = size === "display" ? "h1" : "h2";
+---
+
+<div class:list={["sh", `al-${align}`, `sz-${size}`, className]} data-reveal={size === "section" ? "" : undefined}>
+  {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+  <slot name="eyebrow" />
+  <Tag id={titleId} class:list={[size === "display" ? "display" : "section-title", { grad: gradient }]}>{title}</Tag>
+  {lead && <p class="lead">{lead}</p>}
+  <slot />
+  {
+    Astro.slots.has("actions") && (
+      <div class="actions">
+        <slot name="actions" />
+      </div>
+    )
+  }
+</div>
+
+<style>
+  .sh {
+    display: grid;
+    gap: 14px;
+    max-width: 48rem;
+  }
+  .sz-display {
+    max-width: 58rem;
+    gap: 22px;
+  }
+  .al-center {
+    margin-inline: auto;
+    text-align: center;
+    justify-items: center;
+  }
+  .al-center .lead {
+    max-width: 42rem;
+  }
+  .sz-section .lead {
+    max-width: 44rem;
+  }
+  .actions {
+    margin-top: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .al-center .actions {
+    justify-content: center;
+  }
+</style>

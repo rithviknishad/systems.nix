@@ -4,7 +4,7 @@
 # Any CARE deployment (avocado's, care-box, a laptop) loads them cross-origin
 # by registering that URL in its plug_config. No backend, no data, no secrets:
 # one nginx pod over an image that bakes every plug in (plugs/Dockerfile).
-# See docs/careapps.md.
+# See docs/src/content/docs/services/careapps.md.
 apiVersion: v1
 kind: Namespace
 metadata:

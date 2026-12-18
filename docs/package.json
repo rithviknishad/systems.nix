@@ -1,0 +1,24 @@
+{
+  "name": "systems-site",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.5.3",
+  "scripts": {
+    "gen": "node scripts/gen.mjs",
+    "dev": "node scripts/gen.mjs && astro dev",
+    "build": "node scripts/gen.mjs && node scripts/brand-check.mjs && astro build",
+    "preview": "astro preview",
+    "brand-check": "node scripts/brand-check.mjs"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "0.37.7",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
+    "@fontsource-variable/space-grotesk": "5.3.1",
+    "@fontsource/ibm-plex-sans": "5.3.1",
+    "astro": "5.18.2",
+    "mermaid": "11.17.2",
+    "sharp": "0.34.5",
+    "starlight-links-validator": "0.17.2",
+    "yaml": "2.9.1"
+  }
+}

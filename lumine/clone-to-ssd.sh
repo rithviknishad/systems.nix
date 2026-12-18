@@ -1,6 +1,6 @@
 #!/bin/bash
 # Clone lumine's SD card onto an SSD (USB-attached or on an NVMe HAT) so the
-# box can boot from it: `just box-clone-ssd /dev/sdX` (see docs/care-box.md).
+# box can boot from it: `just box-clone-ssd /dev/sdX` (see docs/src/content/docs/services/care-box.md).
 #
 # File-level, not dd: only the used space crosses the (possibly USB 2) link,
 # and the target gets its own partition IDs, so the untouched SD card stays a

@@ -6,7 +6,7 @@
 # Layers so far: minimal base (SSH, ZFS, user, mDNS) + sops (secrets/headless.yaml,
 # decrypted via the SSH host key) + tailscale + k3s agent (modules/k3s-agent.nix:
 # joins avocado over the tailnet, tainted so workloads only land here by
-# opting in; see docs/nodes.md) + host ZFS/SMART metrics (modules/monitoring.nix)
+# opting in; see docs/src/content/docs/platform/fleet.md) + host ZFS/SMART metrics (modules/monitoring.nix)
 # + Claude Code (modules/claude-code.nix).
 #
 # LAN NIC: enp1s0 (Realtek RTL8111, MAC 38:22:e2:ed:12:21). DHCP with no router
@@ -25,9 +25,9 @@
     ../../modules/sops.nix
     ../../modules/tailscale.nix
     ../../modules/k3s-agent.nix
-    # Host ZFS + SMART textfile metrics for node-exporter (docs/monitoring.md).
+    # Host ZFS + SMART textfile metrics for node-exporter (docs/src/content/docs/platform/monitoring.md).
     ../../modules/monitoring.nix
-    # Claude Code + its managed settings/memory (docs/claude-code.md).
+    # Claude Code + its managed settings/memory (docs/src/content/docs/platform/claude-code.md).
     ../../modules/claude-code.nix
     ../../users/rithviknishad.nix
   ];

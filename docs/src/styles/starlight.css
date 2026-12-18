@@ -1,0 +1,220 @@
+/*
+ * Starlight, restyled with the site's tokens (tokens.css). Starlight keeps
+ * its own styles in cascade layers, so these plain rules win without
+ * !important. Its palette is mapped onto ours once, here.
+ */
+
+:root,
+::backdrop {
+  --sl-font: var(--font-body);
+  --sl-font-mono: var(--font-mono);
+
+  --sl-color-white: var(--foreground);
+  --sl-color-gray-1: var(--g1);
+  --sl-color-gray-2: var(--g2);
+  --sl-color-gray-3: var(--g3);
+  --sl-color-gray-4: var(--g4);
+  --sl-color-gray-5: var(--g5);
+  --sl-color-gray-6: var(--g6);
+  --sl-color-gray-7: var(--g7);
+  --sl-color-black: var(--background);
+
+  --sl-color-accent-low: var(--tile);
+  --sl-color-accent: var(--primary);
+  --sl-color-accent-high: var(--link);
+  --sl-color-text: var(--muted-foreground);
+  --sl-color-text-accent: var(--link);
+  --sl-color-text-invert: var(--primary-foreground);
+  --sl-color-bg: var(--background);
+  --sl-color-bg-nav: var(--background);
+  --sl-color-bg-sidebar: var(--soft-background);
+  --sl-color-bg-inline-code: var(--muted);
+  --sl-color-bg-accent: var(--primary);
+  --sl-color-hairline-light: var(--border);
+  --sl-color-hairline: var(--border);
+  --sl-color-hairline-shade: var(--border);
+  --sl-color-backdrop-overlay: rgba(5, 8, 7, 0.66);
+
+  --sl-text-h1: clamp(2.1rem, 3.4vw, 2.75rem);
+  --sl-text-h2: 1.75rem;
+  --sl-text-h3: 1.3rem;
+  --sl-text-h4: 1.1rem;
+  --sl-line-height: 1.7;
+  --sl-line-height-headings: 1.15;
+
+  --sl-nav-height: var(--header-h);
+  --sl-content-width: 48rem;
+}
+
+/* The header is ink on every page, as on ohc.network. Inside it Starlight's
+   palette is re-pointed to dark values so search and the theme picker fit. */
+header.header {
+  --sl-color-white: var(--ink-fg);
+  --sl-color-gray-1: var(--n200);
+  --sl-color-gray-2: var(--n300);
+  --sl-color-gray-3: var(--n400);
+  --sl-color-gray-4: var(--n500);
+  --sl-color-gray-5: var(--n700);
+  --sl-color-gray-6: var(--n800);
+  --sl-color-black: var(--ink-bg);
+  --sl-color-text-accent: var(--e300);
+  background: var(--ink-bg);
+  border-bottom-color: var(--ink-line);
+  color-scheme: dark;
+}
+/* The mobile menu button sits in the header band too. */
+starlight-menu-button button {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: var(--ink-fg);
+  box-shadow: none;
+  border: 1px solid var(--ink-line);
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Headings in the display face, body links in the link colour. */
+.sl-markdown-content :is(h1, h2, h3, h4, h5, h6),
+h1#_top {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  color: var(--foreground);
+}
+h1#_top {
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.sl-markdown-content h2 {
+  font-weight: 600;
+  padding-top: 0.5rem;
+}
+.sl-markdown-content a:not(:where(.not-content *)) {
+  color: var(--link);
+  text-underline-offset: 3px;
+}
+.sl-markdown-content :not(pre) > code {
+  border-radius: 5px;
+  padding: 0.1em 0.35em;
+  font-size: 0.86em;
+}
+
+/* Tables: ohc's hairline cards with a mono header row. Each table sits in
+   a .table-wrap (src/lib/rehype-tables.mjs) that scrolls on phones. */
+.sl-markdown-content .table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--card);
+}
+.sl-markdown-content .table-wrap table {
+  display: table;
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+.sl-markdown-content .table-wrap :is(th, td) {
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  padding: 0.6rem 0.85rem;
+  vertical-align: top;
+}
+.sl-markdown-content .table-wrap tr:last-child td {
+  border-bottom: 0;
+}
+.sl-markdown-content .table-wrap th {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-weight: 500;
+  color: var(--soft-foreground);
+  background: var(--soft-background);
+  white-space: nowrap;
+  text-align: left;
+}
+.sl-markdown-content .table-wrap thead.empty-head {
+  display: none;
+}
+.sl-markdown-content .table-wrap td:first-child {
+  color: var(--foreground);
+}
+
+/* Asides in the signal colours. */
+.starlight-aside {
+  border-radius: var(--radius);
+  border: 1px solid var(--sl-color-asides-border);
+  border-inline-start-width: 4px;
+  background: color-mix(in oklab, var(--sl-color-asides-border) 8%, var(--background));
+}
+.starlight-aside--note {
+  --sl-color-asides-text-accent: var(--tile-fg);
+  --sl-color-asides-border: var(--ok);
+}
+.starlight-aside--tip {
+  --sl-color-asides-text-accent: var(--tile-fg);
+  --sl-color-asides-border: var(--e500);
+}
+.starlight-aside--caution {
+  --sl-color-asides-text-accent: var(--warn);
+  --sl-color-asides-border: var(--warn);
+}
+.starlight-aside--danger {
+  --sl-color-asides-text-accent: var(--down);
+  --sl-color-asides-border: var(--down);
+}
+.starlight-aside__title {
+  font-family: var(--font-display);
+}
+
+/* Sidebar: mono group labels, a tinted current page. */
+.sidebar-content .group-label .large {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--soft-foreground);
+}
+.sidebar-content a {
+  border-radius: 7px;
+}
+.sidebar-content a[aria-current="page"],
+.sidebar-content a[aria-current="page"]:hover,
+.sidebar-content a[aria-current="page"]:focus {
+  background: var(--tile);
+  color: var(--tile-fg);
+  font-weight: 600;
+}
+
+/* Mermaid diagrams sit in a card like the tables. */
+.sl-markdown-content pre.mermaid {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: 1rem;
+  overflow-x: auto;
+  text-align: center;
+  font-size: 0.85rem;
+}
+.sl-markdown-content pre.mermaid:not([data-processed]) {
+  color: transparent;
+  min-height: 6rem;
+}
+
+/* Pagination and footer meta in the body face. */
+.pagination-links a {
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow);
+}
+.pagination-links a .link-title {
+  font-family: var(--font-display);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}

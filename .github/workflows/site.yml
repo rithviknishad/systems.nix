@@ -1,0 +1,207 @@
+# Build the site in docs/ (landing page, Mayfly page, docs) and deploy it to
+# Cloudflare Pages at https://systems.rithviknishad.dev. Documented on the
+# "This site" docs page (docs/src/content/docs/start/this-site.md).
+#
+# Needs one repository secret, CLOUDFLARE_API_TOKEN, with Account > Cloudflare
+# Pages > Edit, Zone > DNS > Edit and Zone > Zone > Read on rithviknishad.dev.
+# The account and zone IDs are looked up with it. Without the secret the site
+# is still built (so a broken page or link fails CI) and the deploy is skipped.
+name: Site
+
+on:
+  push:
+    branches: [main]
+    # The generated pages read the justfile, AGENTS.md, modules/, hosts/ and
+    # k8s/monitoring/, so changes there rebuild the site too.
+    paths:
+      - "docs/**"
+      - "justfile"
+      - "AGENTS.md"
+      - "modules/**"
+      - "hosts/**"
+      - "k8s/monitoring/**"
+      - ".github/workflows/site.yml"
+  schedule:
+    # Refresh the pulse snapshot baked into the page (first paint, fallback).
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+env:
+  PAGES_PROJECT: systems
+  SITE_HOST: systems.rithviknishad.dev
+  ZONE_NAME: rithviknishad.dev
+  WRANGLER: wrangler@4.169.1
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Full history for "last updated" dates and the commit count.
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: docs/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: docs/pnpm-lock.yaml
+      - name: Install
+        working-directory: docs
+        run: pnpm install --frozen-lockfile
+      - name: Build (generated pages, brand check, link check)
+        working-directory: docs
+        run: pnpm build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: docs/dist
+          retention-days: 7
+
+  deploy:
+    name: Deploy to Cloudflare Pages
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - name: Check for the token
+        id: token
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::notice title=Deploy skipped::Add the CLOUDFLARE_API_TOKEN repository secret to deploy (see the 'This site' docs page)."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/download-artifact@v4
+        if: steps.token.outputs.present == 'true'
+        with:
+          name: site
+          path: dist
+
+      - name: Look up the account and zone
+        if: steps.token.outputs.present == 'true'
+        run: |
+          set -euo pipefail
+          zone=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/zones?name=$ZONE_NAME")
+          zone_id=$(jq -r '.result[0].id // empty' <<<"$zone")
+          account_id=$(jq -r '.result[0].account.id // empty' <<<"$zone")
+          if [ -z "$zone_id" ] || [ -z "$account_id" ]; then
+            echo "::error::The token can't read zone $ZONE_NAME (needs Zone > Zone > Read)."
+            exit 1
+          fi
+          echo "::add-mask::$zone_id"
+          echo "::add-mask::$account_id"
+          echo "ZONE_ID=$zone_id" >> "$GITHUB_ENV"
+          echo "CLOUDFLARE_ACCOUNT_ID=$account_id" >> "$GITHUB_ENV"
+
+      - name: Create the Pages project (first run only)
+        if: steps.token.outputs.present == 'true'
+        run: |
+          set -euo pipefail
+          base="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects"
+          auth=(-H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json")
+          code=$(curl -sS -o /tmp/p.json -w '%{http_code}' "${auth[@]}" "$base/$PAGES_PROJECT")
+          if [ "$code" = 404 ]; then
+            code=$(curl -sS -o /tmp/p.json -w '%{http_code}' "${auth[@]}" -X POST "$base" \
+              -d "{\"name\":\"$PAGES_PROJECT\",\"production_branch\":\"main\"}")
+            [ "$code" = 200 ] || { jq '.errors' /tmp/p.json; exit 1; }
+            echo "Created the Pages project $PAGES_PROJECT"
+          elif [ "$code" != 200 ]; then
+            jq '.errors' /tmp/p.json
+            exit 1
+          fi
+
+      - name: Deploy
+        if: steps.token.outputs.present == 'true'
+        run: |
+          npx --yes "$WRANGLER" pages deploy dist \
+            --project-name "$PAGES_PROJECT" --branch main \
+            --commit-hash "$GITHUB_SHA" --commit-message "$(git log -1 --format=%s 2>/dev/null || echo "$GITHUB_SHA")"
+
+      - name: Point the custom domain at the project
+        if: steps.token.outputs.present == 'true'
+        run: |
+          set -euo pipefail
+          api="https://api.cloudflare.com/client/v4"
+          base="$api/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PAGES_PROJECT"
+          auth=(-H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json")
+
+          # 1. The project accepts the host (idempotent).
+          code=$(curl -sS -o /tmp/d.json -w '%{http_code}' "${auth[@]}" "$base/domains/$SITE_HOST")
+          if [ "$code" != 200 ]; then
+            curl -fsS "${auth[@]}" -X POST "$base/domains" -d "{\"name\":\"$SITE_HOST\"}" > /tmp/d.json
+          fi
+          echo "custom domain: $(jq -r '.result.status' /tmp/d.json)"
+
+          # 2. A proxied CNAME to the project's pages.dev name. A record someone
+          #    else made for the host is reported, never overwritten.
+          target=$(curl -fsS "${auth[@]}" "$base" | jq -r '.result.subdomain')
+          recs=$(curl -fsS "${auth[@]}" "$api/zones/$ZONE_ID/dns_records?name=$SITE_HOST")
+          if [ "$(jq '.result | length' <<<"$recs")" = 0 ]; then
+            body=$(jq -n --arg n "$SITE_HOST" --arg c "$target" \
+              '{type: "CNAME", name: $n, content: $c, proxied: true, comment: "Cloudflare Pages, managed by .github/workflows/site.yml"}')
+            curl -fsS "${auth[@]}" -X POST "$api/zones/$ZONE_ID/dns_records" -d "$body" > /dev/null
+            echo "created CNAME $SITE_HOST -> $target"
+          else
+            have=$(jq -r '.result[0].type + " " + .result[0].content' <<<"$recs")
+            if [ "$have" = "CNAME $target" ]; then
+              echo "DNS already points at $target"
+            else
+              echo "::warning::$SITE_HOST already has a record ($have), not CNAME $target; left alone."
+            fi
+          fi
+
+  # The docs used to be a Jekyll site on GitHub Pages. Publish a redirect stub
+  # there for every old page (the list is docs/public/_redirects), so old links
+  # land on the new site.
+  github-pages-redirects:
+    name: Redirect the old GitHub Pages site
+    if: github.ref == 'refs/heads/main' && github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: docs/public/_redirects
+          sparse-checkout-cone-mode: false
+      - name: Write the redirect stubs
+        run: |
+          set -euo pipefail
+          mkdir -p gh
+          stub() {
+            printf '<!doctype html><meta charset="utf-8"><title>Moved</title><link rel="canonical" href="%s"><meta http-equiv="refresh" content="0; url=%s"><p>This page moved to <a href="%s">%s</a>.</p>\n' \
+              "$1" "$1" "$1" "$1" > "gh/$2"
+          }
+          stub "https://$SITE_HOST/" index.html
+          stub "https://$SITE_HOST/" 404.html
+          grep -E '^/[^ ]+\.html ' docs/public/_redirects | while read -r from to _; do
+            stub "https://$SITE_HOST$to" "${from#/}"
+          done
+          ls gh | wc -l
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: gh
+      - id: deployment
+        uses: actions/deploy-pages@v4

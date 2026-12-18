@@ -61,49 +61,49 @@ in
         # careapps (k8s/careapps) — public static host for frontend-only CARE
         # plugs at /plugs/<name>/, loaded cross-origin by any CARE deployment.
         # Public by design: it serves only open-source build output (no data,
-        # no auth to bypass). See docs/careapps.md.
+        # no auth to bypass). See docs/src/content/docs/services/careapps.md.
         "careapps.rithviknishad.dev" = "http://localhost:80";
         # Mock PTZ camera web UI (k8s/care-teleicu) — a throwaway ONVIF/RTSP
         # simulator with baked-in admin/admin Basic auth. Public by choice for
         # convenient demos; deliberately NOT Access-gated (unlike
         # onvif-console below) because it holds nothing sensitive and only ever serves
-        # a synthetic feed. See docs/care.md.
+        # a synthetic feed. See docs/src/content/docs/services/care.md.
         "mock-ptz-camera.rithviknishad.dev" = "http://localhost:80";
         # ONVIF Camera Testing Console (k8s/onvif-console) — has NO auth of its
         # own and relays camera credentials, so this host MUST be gated by
         # Cloudflare Access. Create the Access app BEFORE `cloudflared tunnel
         # route dns avocado onvif-console.rithviknishad.dev`. See
-        # docs/onvif-console.md.
+        # docs/src/content/docs/services/onvif-console.md.
         "onvif-console.rithviknishad.dev" = "http://localhost:80";
         # Kite Kubernetes dashboard (k8s/kite) — a full cluster-admin console.
         # Unlike the auth-less onvif-console above, Kite gates itself with GitHub OAuth
         # (only the mapped GitHub user gets in), so this host does NOT need a
-        # Cloudflare Access app in front. See docs/kite.md.
+        # Cloudflare Access app in front. See docs/src/content/docs/services/kite.md.
         "kite.rithviknishad.dev" = "http://localhost:80";
 
         # suchi document archive (k8s/suchi) — public by design: the Suchi
         # Companion mobile app and API-token clients talk to it from anywhere.
         # suchi gates everything with its own accounts (/metrics is admin-only),
         # so NO Cloudflare Access gate — an SSO wall would break the app's API
-        # calls. See docs/suchi.md.
+        # calls. See docs/src/content/docs/services/suchi.md.
         "suchi.rithviknishad.dev" = "http://localhost:80";
 
         # Mailpit test-mail inbox (k8s/mailpit) — public by choice: it only
         # ever holds TEST mail. Mailpit's own basic auth (ui-auth) gates the UI
         # and API, so no Cloudflare Access app. Only the inbox is public; SMTP
-        # can't ride this tunnel for anonymous clients. See docs/mailpit.md.
+        # can't ride this tunnel for anonymous clients. See docs/src/content/docs/services/mailpit.md.
         "mailpit.rithviknishad.dev" = "http://localhost:80";
 
         # App gallery (k8s/homepage) — a Homepage launcher listing every host
         # above, with live cluster/host stats. Public with NO auth and NO
         # Cloudflare Access, by the user's choice: it only links to hosts that
         # are already public (each keeps its own gate) and the stats are
-        # homelab numbers. See docs/apps.md for exactly what it discloses.
+        # homelab numbers. See docs/src/content/docs/services/apps.md for exactly what it discloses.
         "apps.rithviknishad.dev" = "http://localhost:80";
 
         # Mayfly (k8s/mayfly) — portal + MCP for throwaway CARE instances.
         # Its own login (GitHub allowlist) and bearer tokens gate it, so no
-        # Cloudflare Access. See docs/mayfly.md.
+        # Cloudflare Access. See docs/src/content/docs/mayfly/overview.md.
         "mayfly.rithviknishad.dev" = "http://localhost:80";
 
         # Catch-all for every other subdomain, so Mayfly's instances

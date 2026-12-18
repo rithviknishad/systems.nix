@@ -2,7 +2,7 @@
 # /usr/local/lib/care-box): the metrics ports are
 # tailnet + loopback only. Ordered before the network and the exporters, so
 # there's no window at boot where they're reachable from the LAN. Installed
-# and enabled by lumine/provision.sh; see docs/care-box.md.
+# and enabled by lumine/provision.sh; see docs/src/content/docs/services/care-box.md.
 [Unit]
 Description=Firewall for care-box's metrics ports (tailnet + loopback only)
 DefaultDependencies=no

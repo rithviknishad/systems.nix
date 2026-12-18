@@ -19,7 +19,7 @@
 #   - Internet monitoring (speedtest + blackbox probes), ported from
 #     geerlingguy/internet-pi off its Raspberry Pi onto this cluster.
 #   - care-box: static scrape of the Pi lumine's exporters over the tailnet,
-#     Pi/stack alerts and a dashboard (docs/care-box.md).
+#     Pi/stack alerts and a dashboard (docs/src/content/docs/services/care-box.md).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 

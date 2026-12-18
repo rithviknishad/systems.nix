@@ -1,0 +1,44 @@
+---
+// Every NixOS module in modules/, with the comment at its top and the hosts
+// that import it. Generated at build.
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import modules from "../../data/generated/modules.json";
+---
+
+<StarlightPage
+  frontmatter={{
+    title: "NixOS modules",
+    description: `All ${modules.length} modules in modules/: what each one is for, from the comment at its top, and which hosts import it.`,
+  }}
+>
+  <p>
+    Each system concern is one small file in <code>modules/</code>, imported per host from <code>hosts/&lt;host&gt;/default.nix</code>. This list is
+    generated on every build; the description is the comment at the top of each file. The longer tour is <a href="/platform/nix-modules/"
+      >NixOS modules</a
+    >.
+  </p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Module</th>
+          <th>Hosts</th>
+          <th>What it's for</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          modules.map((m) => (
+            <tr>
+              <td>
+                <code>{m.name}</code>
+              </td>
+              <td>{m.hosts.length ? m.hosts.join(", ") : "—"}</td>
+              <td>{m.about ? m.about.split("`").map((part, i) => (i % 2 ? <code>{part}</code> : part)) : "—"}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+</StarlightPage>
