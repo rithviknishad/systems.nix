@@ -147,6 +147,9 @@ none of the three is in your shell (`env | grep -E 'TELEMETRY|DO_NOT_TRACK|NONES
 ## MCP servers
 
 The cluster's own MCP servers ([Settle Up](settle-up-mcp.md),
-[Zerodha Kite](zerodha-kite.md)) are **not** pre-wired, because their bearer
-tokens are secrets. Add them per host with `claude mcp add ... --scope user`,
-as described on their pages.
+[Zerodha Kite](zerodha-kite.md), [Mayfly](mayfly.md)) are **not** pre-wired,
+because their bearer tokens are secrets. Add them per host with
+`claude mcp add ... --scope user`, as described on their pages. For Mayfly,
+`just mayfly-mcp-add` does it with the bootstrap token; prefer a personal
+token from its portal afterwards, or install the Mayfly plugin, which brings
+the server and an agent skill together.

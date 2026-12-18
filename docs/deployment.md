@@ -234,6 +234,11 @@ All of these accept `host=` / `addr=` overrides (see
 > other workload follows the same `<name>-deploy` / `-status` / `-logs` /
 > `-secrets` shape — run `just --list` for the full set.
 
+> [Mayfly](mayfly.md) adds a few beyond that shape: `mayfly-warm-now` (build
+> the golden database for today's images), `mayfly-goldens`,
+> `mayfly-reap-now` / `mayfly-reap-all` (the kill switch), `mayfly-smoke`
+> (end-to-end check through DNS and the tunnel) and `mayfly-mcp-add`.
+
 > The `box-*` recipes drive **lumine** (the Raspberry Pi running
 > [CARE in a box](care-box.md)) instead: same machine you run them from
 > (avocado or the Mac, the box's control plane), over SSH to `lumine`.
@@ -250,6 +255,7 @@ kubectl apply -f k8s/sample.yaml   # smoke test
 kubectl apply -k k8s/immich        # after creating k8s/immich/secret.yaml
 just mon-deploy                    # monitoring stack (infra telemetry)
 just apps-deploy                   # app gallery (apps.rithviknishad.dev)
+just mayfly-deploy                 # Mayfly: throwaway instances (mayfly.rithviknishad.dev)
 ```
 
 See [Kubernetes](kubernetes.md) and [Monitoring](monitoring.md) for the

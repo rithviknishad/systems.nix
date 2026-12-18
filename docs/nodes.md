@@ -297,6 +297,12 @@ manifest changes**. That matters because some of them can't run anywhere else:
 - **local-path PVCs** are node-pinned to avocado through their PV's node
   affinity, so pods that mount them can only land there anyway.
 
+[Mayfly](mayfly.md)'s throwaway instances stay on avocado too, since Mayfly
+adds no toleration, even though every image they use is registry-pulled.
+They run under the `mayfly-low` PriorityClass, so when avocado runs short
+they're evicted before any real workload. Moving them to the agents is one
+toleration in Mayfly's config (`scheduling.tolerations`).
+
 To run something on an agent, give it the toleration plus a nodeSelector:
 
 ```yaml

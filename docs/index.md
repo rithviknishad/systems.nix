@@ -39,7 +39,8 @@ with **sops-nix**.
 | [Storage: disko & ZFS](storage.md) | Disk partitioning, the `rpool` stripe, snapshots |
 | [Secrets: sops-nix](secrets.md) | Encryption model, keys, and how the box decrypts them |
 | [Networking](networking.md) | Tailscale, Cloudflare Tunnel, firewall, ingress routing |
-| [Kubernetes (k3s)](kubernetes.md) | The cluster, Immich, and the sample workload |
+| [Kubernetes (k3s)](kubernetes.md) | The cluster and every workload, with links to their own pages |
+| [Mayfly](mayfly.md) | Throwaway CARE instances for agents (MCP) and people (portal) |
 | [Monitoring](monitoring.md) | VictoriaMetrics, Grafana, alerts, logs, uptime, internet |
 | [Deployment & operations](deployment.md) | Install, day-2 workflow, full `just` reference |
 
@@ -63,6 +64,8 @@ k8s/
   sample.yaml                 hello-world smoke test
   immich/                     self-hosted photos (kustomize)
   monitoring/                 VictoriaMetrics stack (helmfile + kustomize)
+  mayfly/                     throwaway instances: server, reaper, shared Postgres, fence
+  ...                         one directory per workload (see Kubernetes page)
 
 secrets/                      sops-encrypted secrets (see Secrets page)
 .github/workflows/            CI: build & deploy these docs to GitHub Pages

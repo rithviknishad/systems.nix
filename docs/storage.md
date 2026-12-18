@@ -198,7 +198,7 @@ recoverable.
 
 | StorageClass | Reclaim | Use for |
 |---|---|---|
-| `local-path` (default) | `Delete` | ordinary service data — automatic cleanup is what you want |
+| `local-path` (default) | `Delete` | ordinary service data — automatic cleanup is what you want; also disposable data such as [Mayfly](mayfly.md)'s shared Postgres (throwaway instance databases + golden templates, rebuilt on demand) |
 | `local-path-retain` | `Retain` | anything not recoverable by redeploying — backup volumes above all, and CARE's uploaded files (`versitygw-data`) |
 
 Under `Retain` the PV is left behind in state `Released` when its PVC goes

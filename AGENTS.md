@@ -120,7 +120,8 @@ about any item you skip:
 
 - Pages: apps (the public app gallery), architecture, deployment,
   home-manager, kubernetes, monitoring, networking, nix-modules, secrets,
-  storage, plus one page per bigger service (care, kite, mailpit, suchi, ...).
+  storage, plus one page per bigger service (care, kite, mailpit, mayfly,
+  suchi, ...).
   Add new pages with the
   just-the-docs front matter used by existing ones (`nav_order` etc.).
 - `README.md` is the quick-start; `docs/` is the deep dive. Big-picture

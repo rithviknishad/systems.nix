@@ -312,8 +312,11 @@ pages.
 ### `cloudflared.nix` — Cloudflare Tunnel
 
 Runs a named tunnel that maps public subdomains of `rithviknishad.dev`
-(`hello`, `photos`, `grafana`, `status`, `apps`, …) to `http://localhost:80`
-(Traefik), with a default `http_status:404`. Credentials come from a sops
+(`hello`, `photos`, `grafana`, `status`, `apps`, `mayfly`, …) to
+`http://localhost:80` (Traefik), with a default `http_status:404`. A last
+catch-all rule, `*.rithviknishad.dev`, sends every other subdomain to Traefik
+too, so [Mayfly](mayfly.md)'s `mf-*` instances need no `just deploy`; a name
+only reaches the tunnel if it has a DNS record. Credentials come from a sops
 binary secret. See [Networking](networking.md).
 
 ### `docker.nix` — local image builds

@@ -40,7 +40,7 @@ flowchart TB
     end
 
     OS --- ZFS
-    k3s --> workloads[Workloads: Immich, monitoring stack]
+    k3s --> workloads[Workloads: Immich, CARE, monitoring stack, Mayfly + its throwaway instances]
 ```
 
 Each layer is defined by a NixOS module (see [NixOS & modules](nix-modules.md))
@@ -109,6 +109,10 @@ Key points:
   **Traefik routes by `Host` header** to the right k8s Ingress.
 - The same services are reachable privately over Tailscale by sending the
   `Host` header to `http://avocado` directly (bypassing Cloudflare).
+- A last **catch-all** rule sends every other `*.rithviknishad.dev` name to
+  Traefik too. That's how [Mayfly](mayfly.md)'s throwaway `mf-*` instances
+  get public URLs without a tunnel change: Mayfly creates one DNS record per
+  instance and deletes it on expiry.
 
 See [Networking](networking.md) for the full routing table.
 
@@ -123,7 +127,7 @@ flowchart TB
     pool --> homeds[home - user data]
 
     vards --> lp[k3s local-path provisioner]
-    lp --> pvcs[PVCs: Immich library/db, VictoriaMetrics, VictoriaLogs]
+    lp --> pvcs[PVCs: Immich library/db, CARE, VictoriaMetrics, VictoriaLogs, Mayfly's shared Postgres]
 ```
 
 k3s's built-in **local-path** provisioner carves PersistentVolumes out of the
@@ -161,6 +165,10 @@ newer hosts decrypt with their SSH host key and read their own
   alternatives.
 - **Push-based public access.** Cloudflare Tunnel avoids the need for a static
   IP, port forwarding, or a public firewall hole.
+- **Throwaway instances are fenced.** [Mayfly](mayfly.md) lets agents create
+  and delete namespaces, so an admission policy limits its ServiceAccount to
+  its own `mf-*` namespaces, and its instances run at the lowest scheduling
+  priority so real workloads always win on memory.
 - **Secrets in-repo, encrypted.** sops-nix keeps the config fully declarative
   without leaking plaintext — the box decrypts at activation with a host key
   that never lives in the repo.

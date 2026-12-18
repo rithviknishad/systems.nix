@@ -832,8 +832,10 @@ care-passkey-destroy:
 # --- Mayfly: throwaway CARE instances for agents and people (k8s/mayfly) ------
 # Portal + MCP + REST at https://mayfly.rithviknishad.dev; each instance is an
 # mf-* namespace at mf-<id>.rithviknishad.dev with its own Cloudflare CNAME
-# (made and removed by Mayfly). Engine + templates: github:rithviknishad/mayfly,
-# shipped as ghcr.io/rithviknishad/mayfly:latest. See docs/mayfly.md.
+# (made and removed by Mayfly) and its own database on the shared Postgres
+# (mayfly-postgres), cloned from a golden template. Engine + templates:
+# github:rithviknishad/mayfly, shipped as ghcr.io/rithviknishad/mayfly:latest.
+# See docs/mayfly.md.
 
 mayfly_url := "https://mayfly.rithviknishad.dev"
 
@@ -922,7 +924,8 @@ mayfly-reap-now:
     k wait --for=condition=complete "job/$job" --timeout=180s
     k logs "job/$job" | tail -n 1
 
-# Kill switch: delete EVERY Mayfly instance and its DNS record now.
+# Kill switch: delete EVERY Mayfly instance, its DNS record and its database
+# now. Golden template databases are kept (nothing secret, rebuilt anyway).
 [confirm("Delete every Mayfly instance (namespaces, databases, DNS records)?")]
 mayfly-reap-all:
     #!/usr/bin/env sh

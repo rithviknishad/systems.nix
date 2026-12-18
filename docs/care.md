@@ -18,6 +18,11 @@ A second, independent instance without TeleICU runs on the Raspberry Pi
 **lumine** at `care-box.rithviknishad.dev`, on plain systemd instead of k8s:
 see [CARE in a box](care-box.md).
 
+Throwaway CARE instances (Playwright runs, branch and plug tests, demos) come
+from [Mayfly](mayfly.md): a fresh database cloned from a migrated + seeded
+template, a public URL and an expiry, created over MCP or in its portal. The
+two hand-built throwaway stacks at the end of this page predate it.
+
 ## Public hostnames
 
 Flattened to a single label on purpose: Cloudflare's free Universal SSL cert
@@ -751,6 +756,10 @@ failure shows up as stale observations. Alerts go to the usual
 `avocado-alerts` ntfy topic ([Monitoring](monitoring.md)).
 
 ## Throwaway: care-plugs-test
+
+{: .note }
+> New throwaway stacks should be [Mayfly](mayfly.md) instances instead of
+> hand-built namespaces like this one and care-passkey below.
 
 A **temporary**, minimal CARE in `k8s/care-plugs-test/` (namespace
 `care-plugs-test`) for testing relative plug URLs in care_fe

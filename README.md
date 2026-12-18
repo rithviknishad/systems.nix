@@ -149,6 +149,12 @@ Every publicly exposed app is listed, with live cluster stats, at
 <https://apps.rithviknishad.dev> (Homepage, `k8s/homepage/`; see
 [`docs/apps.md`](docs/apps.md)).
 
+Throwaway CARE instances (fresh database, public URL, expiry) for agents over
+MCP and for people through a portal: **Mayfly** at
+<https://mayfly.rithviknishad.dev> (`k8s/mayfly/`, engine in
+[rithviknishad/mayfly](https://github.com/rithviknishad/mayfly); see
+[`docs/mayfly.md`](docs/mayfly.md)).
+
 ## Post-install checklist
 
 - [ ] SSH back in as `rithviknishad`
