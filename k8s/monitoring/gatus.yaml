@@ -188,6 +188,21 @@ data:
         alerts:
           - type: ntfy
 
+      # The site (docs/, deployed by .github/workflows/site.yml). It's on
+      # Cloudflare Pages, not avocado, so it stays up when the cluster is
+      # down; a failure here means Cloudflare or a bad deploy. The body check
+      # makes sure it's the landing page with the live map, not an error page.
+      - name: systems.rithviknishad.dev
+        group: public
+        url: "https://systems.rithviknishad.dev/"
+        interval: 5m
+        conditions:
+          - "[STATUS] == 200"
+          - "[BODY] == pat(*mc-svg*)"
+          - "[CERTIFICATE_EXPIRATION] > 240h"
+        alerts:
+          - type: ntfy
+
       - name: mayfly.rithviknishad.dev
         group: public
         url: "https://mayfly.rithviknishad.dev/health"
@@ -731,7 +746,7 @@ spec:
         app.kubernetes.io/name: gatus
       annotations:
         # Bump to roll the pod when the config changes.
-        checksum/config: config-v43
+        checksum/config: config-v44
     spec:
       securityContext:
         runAsNonRoot: true
