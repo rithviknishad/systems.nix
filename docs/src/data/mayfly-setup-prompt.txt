@@ -1,0 +1,32 @@
+Set up Mayfly on this machine so that my future agent sessions can use it.
+
+Mayfly ({{brand.mayfly}}) creates throwaway CARE instances on demand: each one gets its own namespace, a fresh database, a public URL and an expiry. Agents use it through an MCP server, guided by a skill. Do the steps below in order, tell me what you changed, and stop to ask me whenever a step needs something only I can do.
+
+1. Get my token.
+Ask me for my Mayfly token (it starts with `mft_`). If I don't have one, tell me to open {{brand.mayfly}}/tokens, sign in with GitHub (my login has to be on Mayfly's allowlist), create a token named after this machine, and paste it to you. Treat it like a password: don't repeat it back, don't commit it, and don't write it into any project directory.
+Check it before going on:
+    curl -fsS -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer <token>" {{brand.mayfly}}/v1/templates
+200 means it works. 401 means the token is wrong or revoked: ask me again.
+
+2. Add the MCP server, for my user (all projects), not just this one.
+- name: mayfly
+- transport: streamable HTTP
+- URL: {{brand.mayfly}}/mcp
+- header: Authorization: Bearer <token>
+If you are Claude Code, run:
+    claude mcp add --scope user --transport http mayfly {{brand.mayfly}}/mcp --header "Authorization: Bearer <token>"
+Otherwise, use your own tool's documented way to add a remote MCP server with a custom header, at user level (its global MCP config, not a project file). If a server named mayfly already exists, replace it.
+
+3. Install the Mayfly skill, which teaches agents how to use the tools.
+Download {{brand.mayflySkill}}
+- Claude Code: save it as ~/.claude/skills/mayfly/SKILL.md
+- Tools that load Agent Skills (a folder holding a SKILL.md): save it as mayfly/SKILL.md in that tool's user-level skills directory.
+- Any other tool: add its contents, without the front matter, to your user-level (global) instructions under a "Mayfly" heading.
+
+4. Optional, only if I ask: the mayfly CLI for scripts and CI.
+If uv is installed: uv tool install git+{{brand.mayflyRepo}}
+It reads the token from MAYFLY_TOKEN.
+
+5. Finish by telling me exactly what you changed and where, and that I need to start a new session for the MCP tools and the skill to load. In that session I can ask, for example: "Create a Mayfly CARE instance for this branch, wait until it's ready, and give me its URL and logins."
+
+More about Mayfly: {{brand.site}}/mayfly/

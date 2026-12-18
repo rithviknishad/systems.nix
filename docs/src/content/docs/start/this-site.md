@@ -67,6 +67,18 @@ else under `docs/src/`.
 To rename: edit `brand.mjs`, rename the GitHub repo, run `just site-check`,
 push. The domain doesn't change with the name.
 
+## Shared snippets
+
+Some text appears in more than one place and must never drift. It lives
+once, in `docs/src/data/`, and a docs code block whose only content is
+`@snippet <name>` is replaced with it at build time
+(`docs/src/lib/remark-snippets.mjs`; Starlight adds the copy button). Today
+there's one: the [Mayfly setup prompt](/mayfly/using/#set-it-up-with-one-prompt)
+(`mayfly-setup-prompt.txt`). It's also the **Copy prompt** card on the
+Mayfly page and plain text at `/mayfly/setup.md` (an Astro endpoint, for
+agents that fetch a URL). It uses the same `{{brand.*}}` placeholders, and an
+unknown one fails the build.
+
 ## Generated pages
 
 `docs/scripts/gen.mjs` runs before every build and writes

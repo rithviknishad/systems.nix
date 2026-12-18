@@ -1,9 +1,31 @@
 ---
 title: "Using Mayfly"
-description: "Sign-in is GitHub OAuth; only logins in auth.githuballowlist (ConfigMap) get in, re-checked on every request. Everyone on the list shares this one Mayfly and sees every instance. The Tokens page…"
+description: "Set Mayfly up for any agent with one copied prompt, use the portal (GitHub sign-in, allowlist), add the MCP server and skill by hand, or script it with the CLI."
 sidebar:
   order: 3
 ---
+
+## Set it up with one prompt
+
+The quickest way in, for Claude Code or any other agent that can run
+commands: copy this prompt, paste it into a session, and hand over your
+token when it asks. It adds the MCP server for your user (all projects),
+installs the skill, and checks the token first. Start a new session
+afterwards so the tools and the skill load.
+
+You need a personal token from the portal's
+[Tokens page]({{brand.mayfly}}/tokens) (GitHub sign-in; your login has to be
+on the allowlist below). The agent asks for it; it never goes into a project
+directory or into git.
+
+```markdown
+@snippet mayfly-setup-prompt
+```
+
+The same text is at [/mayfly/setup.md](/mayfly/setup.md) as plain text, for
+agents that can fetch a URL, and behind the **Copy prompt** button on
+[Mayfly at a glance](/mayfly/#setup). Its source is
+`docs/src/data/mayfly-setup-prompt.txt`: edit it there, and all three follow.
 
 ## People: the portal
 
@@ -16,7 +38,9 @@ namespace; revoke = delete).
 To allow someone: add their GitHub login to the ConfigMap, bump
 `checksum/config` on the Deployment, `just mayfly-deploy`.
 
-## Agents: MCP + skill
+## Agents: MCP + skill, by hand
+
+What the prompt above does, if you'd rather run it yourself.
 
 ```sh
 just mayfly-mcp-add      # first setup on this machine, with the bootstrap token

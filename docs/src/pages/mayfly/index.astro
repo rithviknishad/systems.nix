@@ -11,10 +11,14 @@ import SectionHeader from "../../components/site/SectionHeader.astro";
 import StatBand from "../../components/site/StatBand.astro";
 import pulse from "../../data/generated/pulse.json";
 import Site from "../../layouts/Site.astro";
+import { fillPrompt } from "../../lib/mayfly-setup-prompt.mjs";
+import promptSource from "../../data/mayfly-setup-prompt.txt?raw";
 
 const live = (pulse.mayfly as { live: number } | null)?.live ?? 0;
 const snapshotJson = JSON.stringify(pulse).replace(/</g, "\\u003c");
 const mfHost = new URL(brand.mayfly).host;
+// The setup prompt (src/data/mayfly-setup-prompt.txt), also in the docs and at /mayfly/setup.md.
+const setupPrompt = fillPrompt(promptSource).trimEnd();
 
 // A warm create, step by step, with the times measured live on 17 Dec.
 const steps = [
@@ -88,7 +92,7 @@ const fence = [
       lead="The MCP tools, the REST API and the portal call the same core, so naming, limits and validation are identical however an instance is made. The server keeps no database: each instance's namespace carries its own spec, owner and expiry."
     />
     <div class="three">
-      <FeatureCard title="Agents, over MCP" icon="bot" href="/mayfly/using/#agents-mcp--skill" linkLabel="Set up the plugin">
+      <FeatureCard title="Agents, over MCP" icon="bot" href="#setup" linkLabel="Set it up with one prompt">
         A Claude Code plugin with a skill that teaches the loop: reuse by owner, create, wait until ready, reset the database between runs,
         destroy when done. Nine tools, bearer-token auth.
       </FeatureCard>
@@ -169,12 +173,44 @@ const fence = [
     </div>
   </Section>
 
+  <Section tone="muted" id="setup" labelledby="setup-title">
+    <div class="setup">
+      <div class="setup-copy">
+        <SectionHeader
+          eyebrow="Set it up in one prompt"
+          titleId="setup-title"
+          title="Paste it into your agent, start a new session"
+          lead="One prompt sets Mayfly up for Claude Code or any agent that can run commands: it checks your token, adds the MCP server for all your projects and installs the skill that teaches the loop."
+        />
+        <ol class="setup-steps">
+          <li><span><b>Get a token.</b> Sign in to the <a href={`${brand.mayfly}/tokens`} target="_blank" rel="noopener">portal's Tokens page</a> with GitHub (your login has to be on the allowlist) and create one for this machine.</span></li>
+          <li><span><b>Copy the prompt</b> and paste it into Claude Code, Codex, Cursor, Gemini CLI or whichever agent you use.</span></li>
+          <li><span><b>Give it the token</b> when it asks. It goes into your user-level config, never a project or git.</span></li>
+          <li><span><b>Start a new session.</b> Then ask for an instance, for example "a Mayfly CARE instance for this branch".</span></li>
+        </ol>
+      </div>
+      <figure class="prompt" data-reveal>
+        <div class="prompt-bar">
+          <span class="label">setup prompt · any agent</span>
+          <span class="prompt-actions">
+            <a class="raw" href="/mayfly/setup.md">plain text</a>
+            <button type="button" class="btn copy" data-copy-target="setup-prompt">
+              <Icon name="copy" /> <span data-copy-label>Copy prompt</span>
+            </button>
+          </span>
+        </div>
+        <pre id="setup-prompt" tabindex="0" aria-label="Mayfly setup prompt">{setupPrompt}</pre>
+        <figcaption><span class="copy-status" role="status" aria-live="polite"></span>Same text as <a href="/mayfly/using/#set-it-up-with-one-prompt">the docs</a> and <a href="/mayfly/setup.md">/mayfly/setup.md</a>.</figcaption>
+      </figure>
+    </div>
+  </Section>
+
   <Section id="quickstart" labelledby="qs-title">
     <SectionHeader
-      eyebrow="Quick start"
+      eyebrow="Or by hand"
       titleId="qs-title"
       title="Ask for one"
-      lead="Get a personal token from the portal's Tokens page, then pick the way in that fits."
+      lead="What the prompt does, if you'd rather run it yourself: get a personal token from the portal's Tokens page, then pick the way in that fits."
     />
     <div class="qs">
       <figure>
@@ -216,11 +252,45 @@ mayfly destroy mf-care-login-flow-k3x9</code></pre>
     >
       <Fragment slot="actions">
         <a class="btn lg" href={brand.mayfly} target="_blank" rel="noopener">Open the portal <Icon name="external" /></a>
+        <a class="btn lg outline" href="#setup">Copy the setup prompt</a>
         <a class="btn lg outline" href="/mayfly/overview/">Read the docs</a>
       </Fragment>
     </SectionHeader>
   </Section>
 </Site>
+
+<script>
+  // Copy buttons: copy the target's text, say so for two seconds. If the
+  // clipboard is refused, select the text so Ctrl/Cmd+C finishes the job.
+  document.querySelectorAll<HTMLButtonElement>("[data-copy-target]").forEach((btn) => {
+    const target = document.getElementById(btn.dataset.copyTarget ?? "");
+    const label = btn.querySelector<HTMLElement>("[data-copy-label]");
+    const status = btn.closest("figure")?.querySelector<HTMLElement>(".copy-status");
+    if (!target || !label) return;
+    const original = label.textContent;
+    btn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(target.textContent ?? "");
+        label.textContent = "Copied";
+        btn.dataset.state = "copied";
+        if (status) status.textContent = "Copied. Paste it into your agent. ";
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(target);
+        const sel = window.getSelection();
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+        label.textContent = "Selected: press Ctrl+C";
+        if (status) status.textContent = "Your browser blocked copying, so the prompt is selected. ";
+      }
+      setTimeout(() => {
+        label.textContent = original;
+        delete btn.dataset.state;
+        if (status) status.textContent = "";
+      }, 2500);
+    });
+  });
+</script>
 
 <script>
   import { onPulse, startPulse, type Pulse } from "../../scripts/pulse";
@@ -464,6 +534,126 @@ mayfly destroy mf-care-login-flow-k3x9</code></pre>
   .profiles p {
     font-size: 15px;
     color: var(--muted-foreground);
+  }
+
+  .setup {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+    align-items: start;
+  }
+  @media (min-width: 1024px) {
+    .setup {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: 56px;
+    }
+  }
+  .setup-copy {
+    display: grid;
+    gap: 28px;
+    min-width: 0;
+  }
+  .setup-steps {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+    display: grid;
+    gap: 14px;
+  }
+  .setup-steps li {
+    counter-increment: step;
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 12px;
+    font-size: 15px;
+    color: var(--muted-foreground);
+  }
+  .setup-steps li::before {
+    content: counter(step);
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    font: 500 12px var(--font-mono);
+    color: var(--primary);
+    background: var(--card);
+  }
+  .setup-steps b {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+  .setup-steps a {
+    color: var(--foreground);
+    font-weight: 500;
+  }
+  .prompt {
+    margin: 0;
+    min-width: 0;
+    border-radius: var(--radius-xl);
+    background: var(--ink-scene);
+    box-shadow:
+      0 0 0 1px var(--ink-line),
+      0 30px 80px rgba(16, 185, 129, 0.12);
+    overflow: hidden;
+  }
+  .prompt-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    padding: 10px 12px 10px 16px;
+    border-bottom: 1px solid var(--ink-line);
+  }
+  .prompt-bar .label {
+    font: 500 11.5px var(--font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  .prompt-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .prompt-actions .raw {
+    font: 400 12.5px var(--font-mono);
+    color: var(--ink-muted);
+  }
+  .prompt-actions .raw:hover {
+    color: var(--ink-fg);
+  }
+  .copy[data-state="copied"] {
+    filter: saturate(1.2) brightness(1.08);
+  }
+  .prompt pre {
+    margin: 0;
+    padding: 16px;
+    max-height: 420px;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--ink-fg);
+    font: 400 12.5px/1.65 var(--font-mono);
+  }
+  .prompt pre:focus-visible {
+    outline: 2px solid var(--ink-primary);
+    outline-offset: -2px;
+  }
+  .prompt figcaption {
+    padding: 10px 16px 12px;
+    border-top: 1px solid var(--ink-line);
+    font-size: 12.5px;
+    color: var(--ink-soft);
+  }
+  .prompt figcaption a {
+    color: var(--ink-muted);
+  }
+  .copy-status {
+    color: var(--ink-primary);
   }
 
   .qs {

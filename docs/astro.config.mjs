@@ -8,13 +8,14 @@ import starlightLinksValidator from "starlight-links-validator";
 import { brand } from "./brand.mjs";
 import remarkBrand from "./src/lib/remark-brand.mjs";
 import remarkMermaid from "./src/lib/remark-mermaid.mjs";
+import remarkSnippets from "./src/lib/remark-snippets.mjs";
 import rehypeTables from "./src/lib/rehype-tables.mjs";
 
 export default defineConfig({
   site: brand.site,
   trailingSlash: "ignore",
   markdown: {
-    remarkPlugins: [remarkBrand, remarkMermaid],
+    remarkPlugins: [remarkBrand, remarkSnippets, remarkMermaid],
     rehypePlugins: [rehypeTables],
   },
   vite: {
@@ -94,7 +95,7 @@ export default defineConfig({
       plugins: [
         starlightLinksValidator({
           // Pages outside the docs collection (src/pages) and the live endpoint.
-          exclude: ["/", "/mayfly/", "/design/", "/reference/**", "/pulse/**"],
+          exclude: ["/", "/mayfly/", "/mayfly/#setup", "/mayfly/setup.md", "/design/", "/reference/**", "/pulse/**"],
         }),
       ],
     }),

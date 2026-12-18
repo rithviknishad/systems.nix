@@ -31,6 +31,9 @@ export const brand = {
   status: "https://status.rithviknishad.dev",
   apps: "https://apps.rithviknishad.dev",
   mayfly: "https://mayfly.rithviknishad.dev",
+  // Mayfly's engine repo, and the agent skill the setup prompt installs.
+  mayflyRepo: "https://github.com/rithviknishad/mayfly",
+  mayflySkill: "https://raw.githubusercontent.com/rithviknishad/mayfly/main/plugin/skills/mayfly/SKILL.md",
 
   // Accent ramp. src/styles/tokens.css points --primary-* at this ramp's
   // values; to recolour, add a ramp there and change this name.
