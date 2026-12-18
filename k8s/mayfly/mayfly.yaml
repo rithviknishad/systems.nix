@@ -48,6 +48,7 @@ data:
       github_allowlist:
         - rithviknishad
         - abhimanyurajeesh
+        - jesbinjoseph
     scheduling:
       priority_class: mayfly-low
     # The shared Postgres (postgres.yaml): a database + role per instance,
