@@ -40,8 +40,8 @@ data:
       default_ttl: 2h
       max_ttl: 24h        # per request and per extension
       max_lifetime: 72h   # from creation, extensions included
-      max_instances: 3    # avocado's headroom; revisit after measuring
-      max_per_owner: 2
+      max_instances: 16   # ~1.5 GiB each: all on avocado, so watch its memory (mayfly-low priority yields to real workloads)
+      max_per_owner: 4
     auth:
       # GitHub logins allowed into the portal (not secret). Everyone on the
       # list shares one Mayfly and sees every instance.
@@ -89,7 +89,7 @@ spec:
       labels: { app: mayfly }
       annotations:
         # Bump to roll the pod when the ConfigMap changes.
-        checksum/config: config-v3
+        checksum/config: config-v4
     spec:
       serviceAccountName: mayfly
       # The `mayfly` Service would otherwise inject MAYFLY_PORT=tcp://...

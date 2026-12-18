@@ -58,7 +58,7 @@ kubectl -n mayfly exec deploy/mayfly -- sh -c \
 ## Limits
 
 From the `mayfly-config` ConfigMap: TTL 2h by default, at most 24h per
-request or extension, 72h in total; 3 live instances, 2 per owner (the warm
+request or extension, 72h in total; 16 live instances, 4 per owner (the warm
 instances don't count); reaper every 5 minutes. A CARE instance needs about
 1.5 GiB; the shared Postgres asks for 512 MiB, up to 2 GiB.
 
