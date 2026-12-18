@@ -261,7 +261,7 @@ const fmtDate = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en
         <div><dt>Warm create to ready</dt><dd>17 s</dd><p>A golden database exists; it's cloned in about a second.</p></div>
         <div><dt>Cold create</dt><dd>431 s</dd><p>Migrations and fixtures run once, then become the golden.</p></div>
         <div><dt>Reset the database</dt><dd>7 s</dd><p>Back to the golden between test runs.</p></div>
-        <div><dt>Live right now</dt><dd data-live="mayfly">{mayflyLive}</dd><p>Up to 3 at a time, 2 per owner, 2 h by default.</p></div>
+        <div><dt>Live right now</dt><dd data-live="mayfly">{mayflyLive}</dd><p>Up to 16 at a time, 4 per owner, 2 h by default.</p></div>
       </dl>
     </div>
   </Section>
