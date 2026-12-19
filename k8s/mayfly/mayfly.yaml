@@ -54,6 +54,7 @@ data:
         - gigincg
         - bodhish
         - navaspavil
+        - Jacobjeevan
     scheduling:
       priority_class: mayfly-low
     # The shared Postgres (postgres.yaml): a database + role per instance,
@@ -89,7 +90,7 @@ spec:
       labels: { app: mayfly }
       annotations:
         # Bump to roll the pod when the ConfigMap changes.
-        checksum/config: config-v4
+        checksum/config: config-v5
     spec:
       serviceAccountName: mayfly
       # The `mayfly` Service would otherwise inject MAYFLY_PORT=tcp://...
