@@ -79,7 +79,27 @@ curl -H 'Host: hello.avocado.local' http://avocado/
 kubectl delete -f k8s/sample.yaml
 ```
 
-### Immich (self-hosted photos) — `k8s/immich/`
+### Moments (Immich v4) — `k8s/moments/`
+
+A fresh [Immich](https://immich.app) v4.0.1 at
+`https://moments.rithviknishad.dev`, built from scratch to replace the Immich
+2.x below. The library is re-uploaded from the originals, not migrated.
+Upstream images pinned by digest: `immich-server`, CPU
+`immich-machine-learning`, Postgres 19 + VectorChord and Valkey, mirroring
+upstream's compose file. Library and database PVCs are on
+**`local-path-retain`**. System settings are declared in
+`immich-config.yaml` (v4 locks them in the UI). Big uploads skip the tunnel
+through a klipper LoadBalancer on `avocado:2283` (tailnet + LAN). A nightly
+restic CronJob copies the library (minus regenerable thumbnails and
+transcodes) to the [rest-server on g8way](#restic-rest-server-off-box-backup-target--k8srestic).
+Default-deny ingress NetworkPolicies. `just moments-deploy`. Documented on
+its own [Moments](/services/moments/) page.
+
+### Immich (self-hosted photos, being replaced) — `k8s/immich/`
+
+The original Immich 2.x at `photos.rithviknishad.dev`. It's being replaced by
+[Moments](#moments-immich-v4--k8smoments) and stays as it is until the owner
+says to cut it over.
 
 Deployed with kustomize (`kubectl apply -k k8s/immich`). Reachable at
 `https://photos.rithviknishad.dev` once the tunnel route and ingress are live.

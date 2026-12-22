@@ -1,0 +1,53 @@
+# Immich system settings for Moments, declared in the repo.
+#
+# Mounted into immich-server at /config/immich.yaml (IMMICH_CONFIG_FILE) by
+# the configMapGenerator in kustomization.yaml. The generated ConfigMap name
+# carries a content hash, so editing this file and running
+# `just moments-deploy` rolls the server pod.
+#
+# Immich v4 layers settings: built-in defaults < web UI < THIS FILE <
+# IMMICH_CONFIG_* env. Every key set here is LOCKED in Administration >
+# Settings; everything else stays editable there. So only settings the rest
+# of the stack depends on, or that must be right before the first upload,
+# belong here. An invalid value stops the server from starting, and its log
+# names the key.
+
+server:
+  # Share links and anything else that needs the public URL.
+  externalDomain: https://moments.rithviknishad.dev
+
+machineLearning:
+  urls:
+    - http://immich-machine-learning:3003
+
+backup:
+  database:
+    # The dump lands in /data/backups. k8s/moments/backup.yaml copies /data
+    # to g8way at 03:30, so the dump has to be done by then. Times are in the
+    # server's TZ (Asia/Kolkata). 14 dumps, matching the ZFS daily snapshots.
+    enabled: true
+    cronExpression: "0 02 * * *"
+    keepLastAmount: 14
+
+storageTemplate:
+  # On from the first upload: originals land in readable
+  # library/<user>/<year>/<date>/<file> paths instead of upload/<uuid>/...,
+  # so a restic restore is a browsable photo tree even without the database.
+  # Turning it on later means Immich moving every existing file once.
+  enabled: true
+  template: "{{y}}/{{y}}-{{MM}}-{{dd}}/{{filename}}"
+
+ffmpeg:
+  # Chosen for the camera footage. Under the default `required` policy, Sony
+  # XAVC S-I (H.264 4:2:2 10-bit) and iPhone ProRes are always transcoded,
+  # because their pixel format isn't yuv420p or their codec isn't h264. Plain
+  # XAVC S 4K (8-bit 4:2:0 H.264) would not be, and would then stream at its
+  # full original bitrate through the tunnel. `optimal` also transcodes
+  # anything larger than targetResolution, so every 4K clip gets a 1080p
+  # H.264 playback copy in encoded-video/. Originals are never touched.
+  #
+  # Software encoding on purpose: Kaby Lake's QuickSync has no hardware
+  # decode for H.264 4:2:2 or ProRes, so acceleration wouldn't help the
+  # clips that cost the most.
+  transcode: optimal
+  targetResolution: "1080"

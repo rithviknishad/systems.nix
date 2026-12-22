@@ -147,9 +147,9 @@ From `kube_cronjob_status_last_successful_time` / `kube_job_status_failed`
 
 | Alert | Severity | Fires when |
 |---|---|---|
-| `BackupCronJobStale` | critical | a `*-db-backup` CronJob hasn't succeeded in > 36h |
-| `BackupCronJobMissing` | warning | no successful-run series exists for `care-db-backup` for 6h |
-| `BackupJobFailed` | warning | a backup Job has a failed pod for 15m |
+| `BackupCronJobStale` | critical | a `*-backup` CronJob (the `*-db-backup` pg_dumps, and [Moments](/services/moments/#backups)' restic `moments-backup`) hasn't succeeded in > 36h |
+| `BackupCronJobMissing` | warning | no successful-run series exists for `care-db-backup` for 6h, or for `moments-backup` for 36h |
+| `BackupJobFailed` | warning | a `*-backup-*` Job has a failed pod for 15m |
 | `CareBoxBackupStale` | critical | no complete [care-box](/services/care-box/#backups) snapshot on avocado newer than 36h |
 | `CareBoxBackupFailed` | warning | the last `care-box-backup.service` run failed |
 | `CareBoxBackupMissing` | warning | no `care_box_backup_*` metrics for 6h |
@@ -330,8 +330,8 @@ group (`ui.default-sort-by: group`):
 
 | Group | Endpoints | "Up" means | ntfy topic |
 |---|---|---|---|
-| `internal` | Grafana / VMSingle / VictoriaLogs `/health`, blackbox-exporter `/-/healthy`, [suchi](/services/suchi/) `/readyz`, [Mailpit](/services/mailpit/) `/readyz` + SMTP TCP `:1025`, the MCP servers (Kite `/`, Settle Up `/health`), [Mayfly](/mayfly/overview/) `/health?deep=1` (includes its shared Postgres), [pulse](/platform/pulse/) `/v1/pulse.json` | `[STATUS] == 200` | `avocado-alerts` |
-| `public` | `rithviknishad.dev`, `photos.rithviknishad.dev` (Immich `/api/server/ping`), `kite.rithviknishad.dev` (`/healthz`), `suchi.rithviknishad.dev` (`/readyz`), `mailpit.rithviknishad.dev` (`/readyz`), `apps.rithviknishad.dev` ([app gallery](/services/apps/) `/api/healthcheck`), `mayfly.rithviknishad.dev` ([Mayfly](/mayfly/overview/) `/health`), `pulse.rithviknishad.dev` ([pulse](/platform/pulse/) `/v1/pulse.json`), `systems.rithviknishad.dev` ([this site](/start/this-site/), on Cloudflare Pages) | 200 + body + TLS-expiry | `avocado-alerts` |
+| `internal` | Grafana / VMSingle / VictoriaLogs `/health`, blackbox-exporter `/-/healthy`, [suchi](/services/suchi/) `/readyz`, [Moments](/services/moments/) `/api/server/ping`, [Mailpit](/services/mailpit/) `/readyz` + SMTP TCP `:1025`, the MCP servers (Kite `/`, Settle Up `/health`), [Mayfly](/mayfly/overview/) `/health?deep=1` (includes its shared Postgres), [pulse](/platform/pulse/) `/v1/pulse.json` | `[STATUS] == 200` | `avocado-alerts` |
+| `public` | `rithviknishad.dev`, `photos.rithviknishad.dev` (Immich `/api/server/ping`), `moments.rithviknishad.dev` ([Moments](/services/moments/) `/api/server/ping`), `kite.rithviknishad.dev` (`/healthz`), `suchi.rithviknishad.dev` (`/readyz`), `mailpit.rithviknishad.dev` (`/readyz`), `apps.rithviknishad.dev` ([app gallery](/services/apps/) `/api/healthcheck`), `mayfly.rithviknishad.dev` ([Mayfly](/mayfly/overview/) `/health`), `pulse.rithviknishad.dev` ([pulse](/platform/pulse/) `/v1/pulse.json`), `systems.rithviknishad.dev` ([this site](/start/this-site/), on Cloudflare Pages) | 200 + body + TLS-expiry | `avocado-alerts` |
 | `ohcnetwork/care` | CARE public edges (`care-api /ping/`, SPA, `/api/abdm/health`, ABDM MFE `remoteEntry.js`, gateway `/`, devices MFE `/health`) + in-cluster (VersityGW, middleware, RTSPtoWeb) | 200 (+ TLS-expiry on public) | `avocado-alerts` |
 | `ohcnetwork/careapps` | [careapps](/services/careapps/) plug hosts: each plug's public `remoteEntry.js` (`care_dental_fe`, `care_io_balance_fe`, `care_pressure_sore_fe`) | 200 + TLS-expiry | `avocado-alerts` |
 | `ohcnetwork/teleicu/cameras` | The four [mock PTZ cameras](/services/care/#mock-ptz-cameras) at their pinned IPs (`10.43.0.101`–`104`, port 80) + camera 1's public edge, and the physical ONVIF cameras (`matrix-cctv`, `prama-cctv`, `cpplus-cctv`) as raw TCP connects to RTSP `:554` | mock: reachable + non-5xx; physical: `[CONNECTED] == true` | `avocado-alerts` |

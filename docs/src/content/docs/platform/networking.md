@@ -167,6 +167,7 @@ flowchart LR
         subgraph k8s[k3s services]
             hello[hello]
             immich[immich-server]
+            moments[immich-server - moments]
             grafana[grafana]
             gatus[gatus]
             kite[kite]
@@ -182,6 +183,7 @@ flowchart LR
     cd -->|http localhost:80 + Host header| traefik
     traefik -->|hello.rithviknishad.dev| hello
     traefik -->|photos.rithviknishad.dev| immich
+    traefik -->|moments.rithviknishad.dev| moments
     traefik -->|grafana.rithviknishad.dev| grafana
     traefik -->|status.rithviknishad.dev| gatus
     traefik -->|kite.rithviknishad.dev| kite
@@ -205,7 +207,8 @@ claims. Anything outside the zone returns `http_status:404`.
 | Hostname | Ingress → Service | Page |
 |---|---|---|
 | `hello.rithviknishad.dev` | sample `hello` | [Kubernetes](/platform/kubernetes/) |
-| `photos.rithviknishad.dev` | Immich `immich-server` | [Kubernetes](/platform/kubernetes/) |
+| `photos.rithviknishad.dev` | Immich `immich-server` (2.x, being replaced by Moments) | [Kubernetes](/platform/kubernetes/) |
+| `moments.rithviknishad.dev` | Moments `immich-server` (Immich v4, own accounts + passkeys) | [Moments](/services/moments/) |
 | `grafana.rithviknishad.dev` | `grafana` | [Monitoring](/platform/monitoring/) |
 | `status.rithviknishad.dev` | Gatus `gatus` | [Monitoring](/platform/monitoring/) |
 | `kite.rithviknishad.dev` | Kite `kite` | [Kite](/services/kite/) |
@@ -238,6 +241,12 @@ Notes:
   setup token; `/metrics` admin-only) and is used by the Companion mobile app
   over its API, so it does **not** sit behind Cloudflare Access either. Create
   the admin right after the first deploy; see [suchi](/services/suchi/).
+- Moments (Immich v4) is public with **only its own accounts and passkeys**,
+  no Cloudflare Access, because the mobile app calls the API directly.
+  Cloudflare caps each request at ~100 MB, so big videos and bulk imports go
+  to `http://avocado:2283` over the tailnet/LAN (a klipper LoadBalancer)
+  instead. Create the admin there **before** routing the public name; see
+  [Moments](/services/moments/#first-deploy).
 - Mailpit's inbox is public with **only its own basic auth** (no Cloudflare
   Access) because it holds test mail only. Its SMTP port cannot ride the
   tunnel; it is reachable on the tailnet/LAN via klipper. See

@@ -41,6 +41,7 @@ k8s/
   mayfly/                 throwaway instances: server, reaper, shared Postgres, fence
   pulse/                  the live summary for the landing page: writer + nginx
   restic/                 rest-server on g8way: the off-box backup target
+  moments/                Immich v4 + its settings + nightly restic backup
   immich/  kite/  suchi/  mailpit/  attic/  homepage/  …   one directory per workload
 
 secrets/                  sops-encrypted secrets

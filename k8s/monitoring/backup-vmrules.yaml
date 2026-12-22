@@ -32,11 +32,13 @@ spec:
     - name: backup-freshness
       rules:
         # All backup CronJobs on this box run daily (care 02:30, teleicu
-        # 02:45). 36h allows a single run to be late or skipped for a reboot
-        # without paging, while still catching two consecutive misses.
+        # 02:45, moments 03:30). 36h allows a single run to be late or skipped
+        # for a reboot without paging, while still catching two consecutive
+        # misses. `.*-backup` covers the pg_dump CronJobs (`*-db-backup`) and
+        # restic ones (`moments-backup`) alike.
         - alert: BackupCronJobStale
           expr: |-
-            (time() - kube_cronjob_status_last_successful_time{cronjob=~".*-db-backup"}) > 129600
+            (time() - kube_cronjob_status_last_successful_time{cronjob=~".*-backup"}) > 129600
           for: 30m
           labels:
             severity: critical
@@ -45,7 +47,7 @@ spec:
             description: >-
               The last successful run of {{ $labels.cronjob }} in namespace
               {{ $labels.namespace }} was {{ $value | humanizeDuration }} ago.
-              This database is accumulating unbacked-up changes. Check
+              Its data is accumulating unbacked-up changes. Check
               `kubectl -n {{ $labels.namespace }} get jobs` and the pod logs.
 
         # Catches a CronJob that was deleted, never created, or whose
@@ -64,11 +66,29 @@ spec:
               care-db-backup. Either the CronJob is absent from the cluster or
               it has never completed successfully since being created.
 
+        # Same "no signal at all" case for Moments' restic backup to g8way
+        # (k8s/moments/backup.yaml). Its first success needs rest-server up on
+        # g8way and the moments-secret applied, so this also catches a deploy
+        # that never got that far.
+        - alert: BackupCronJobMissing
+          expr: |-
+            absent(kube_cronjob_status_last_successful_time{cronjob="moments-backup"})
+          for: 36h
+          labels:
+            severity: warning
+          annotations:
+            summary: "The moments-backup CronJob is reporting no successful runs"
+            description: >-
+              No kube_cronjob_status_last_successful_time series exists for
+              moments-backup. Either the CronJob is absent, or it has never
+              completed: check `just restic-status` (rest-server on g8way) and
+              `kubectl -n moments logs job/<latest moments-backup job>`.
+
     - name: backup-failures
       rules:
         - alert: BackupJobFailed
           expr: |-
-            kube_job_status_failed{job_name=~".*-db-backup-.*"} > 0
+            kube_job_status_failed{job_name=~".*-backup-.*"} > 0
           for: 15m
           labels:
             severity: warning

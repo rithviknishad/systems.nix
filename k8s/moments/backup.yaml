@@ -1,0 +1,120 @@
+# Nightly off-box backup of the Moments library: restic -> rest-server on
+# g8way (k8s/restic).
+#
+# Layers protecting Moments, weakest to strongest:
+#   1. ZFS snapshots of rpool/var (modules/zfs.nix): same pool, covers "I
+#      deleted it 20 minutes ago".
+#   2. Immich's own nightly DB dump into /data/backups (immich-config.yaml,
+#      02:00, keep 14): a restorable database, but still on the same pool.
+#   3. THIS: originals + profile pictures + those DB dumps, encrypted by
+#      restic and sent to g8way's own disk. The first copy that survives
+#      losing avocado's stripe.
+#
+# Not backed up: thumbs/ and encoded-video/. Immich regenerates both (re-run
+# the thumbnail and transcode jobs after a restore), and they'd add 10-20%
+# for nothing. /cache and the ML models are re-downloadable.
+#
+# Restore and repo checks: docs/src/content/docs/services/moments.md
+# ("Backups"). `just moments-restic snapshots` lists what's there.
+#
+# RESTIC_PASSWORD in moments-secret is the ENCRYPTION KEY: without it the
+# backups are unreadable. It lives in secrets/moments.enc.yaml, so the admin
+# key on the Mac can always recover it from git.
+#
+# Alerting: BackupCronJobStale / BackupJobFailed / BackupCronJobMissing in
+# k8s/monitoring/backup-vmrules.yaml match this CronJob by name.
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: moments-backup
+  namespace: moments
+spec:
+  # After Immich's 02:00 DB dump has landed in /data/backups.
+  schedule: "30 3 * * *"
+  timeZone: Asia/Kolkata
+  # The first full upload can take hours; never stack a second run on it.
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        metadata:
+          # The only label k8s/restic's NetworkPolicy lets through to rest-server.
+          labels:
+            app.kubernetes.io/name: moments-backup
+        spec:
+          restartPolicy: Never
+          # Root (with the runtime's default capabilities) so restic can read
+          # every file Immich writes, whatever its mode. A file it couldn't
+          # read would otherwise be skipped with only exit code 3.
+          securityContext:
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: restic
+              image: docker.io/restic/restic:0.20.0@sha256:93999df80d4ac6cb148e82d2ef1fe6a81996f17ff535e772723538211b31555a
+              # Only the two restic keys of moments-secret; the Postgres
+              # password stays out of this pod.
+              env:
+                # rest: URL carrying this client's htpasswd credentials.
+                - name: RESTIC_REPOSITORY
+                  valueFrom:
+                    secretKeyRef: { name: moments-secret, key: RESTIC_REPOSITORY }
+                # The repository's encryption key.
+                - name: RESTIC_PASSWORD
+                  valueFrom:
+                    secretKeyRef: { name: moments-secret, key: RESTIC_PASSWORD }
+                - name: RESTIC_CACHE_DIR
+                  value: /cache
+              command: ["/bin/sh", "-c"]
+              # Any non-zero exit fails the Job, including restic's exit 3
+              # ("some files could not be read"): a partial backup should page,
+              # not pass.
+              #
+              # `cat config` fails only when the repo doesn't exist yet (first
+              # run) or can't be reached/decrypted. In the latter cases `init`
+              # fails too, so the Job still fails loudly.
+              #
+              # Retention: 7 daily, 4 weekly, 6 monthly snapshots. A photo
+              # deleted in Immich (30 days in its trash) stays restorable from
+              # here for up to six more months.
+              args:
+                - |
+                  set -eu
+                  restic cat config >/dev/null 2>&1 || restic init
+                  restic backup --host moments --tag immich \
+                    --exclude /data/thumbs --exclude /data/encoded-video \
+                    /data
+                  restic forget --host moments \
+                    --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
+                  restic snapshots --host moments --latest 3 --compact
+              volumeMounts:
+                - name: library
+                  mountPath: /data
+                  readOnly: true
+                - name: cache
+                  mountPath: /cache
+              securityContext:
+                allowPrivilegeEscalation: false
+              resources:
+                requests:
+                  cpu: "100m"
+                  memory: "256Mi"
+                limits:
+                  cpu: "2000m"
+                  memory: "2Gi"
+          volumes:
+            # RWO, but the server and this Job run on the same node (the PV
+            # is pinned to avocado), so both can mount it. Read-only here.
+            - name: library
+              persistentVolumeClaim:
+                claimName: moments-library
+                readOnly: true
+            # restic's local index cache; rebuilt from the repo if lost.
+            - name: cache
+              emptyDir:
+                sizeLimit: 2Gi

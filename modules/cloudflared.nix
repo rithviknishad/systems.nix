@@ -106,6 +106,14 @@ in
         # Cloudflare Access. See docs/src/content/docs/mayfly/overview.md.
         "mayfly.rithviknishad.dev" = "http://localhost:80";
 
+        # Moments (k8s/moments) — Immich v4, the photo library replacing
+        # photos.* above. Immich's own accounts + passkeys gate it, so NO
+        # Cloudflare Access: the mobile app calls the API directly. Uploads
+        # through here are capped at ~100 MB per request by Cloudflare's free
+        # plan; big videos go over the tailnet/LAN to avocado:2283 instead.
+        # See docs/src/content/docs/services/moments.md.
+        "moments.rithviknishad.dev" = "http://localhost:80";
+
         # Catch-all for every other subdomain, so Mayfly's instances
         # (mf-*.rithviknishad.dev) never need a `just deploy`. Safe because a
         # name only reaches the tunnel if it has a DNS record: Mayfly creates

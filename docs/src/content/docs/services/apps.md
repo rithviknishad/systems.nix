@@ -36,6 +36,7 @@ flowchart TB
 
 | Group | Tile | Host | Defined in |
 |---|---|---|---|
+| Personal | Moments | `moments.rithviknishad.dev` | `k8s/moments/moments.yaml` Ingress |
 | Personal | Immich | `photos.rithviknishad.dev` | `k8s/immich/immich.yaml` Ingress |
 | Personal | suchi | `suchi.rithviknishad.dev` | `k8s/suchi/suchi.yaml` Ingress |
 | CARE | CARE | `care.rithviknishad.dev` | `k8s/care/care.yaml` Ingress |

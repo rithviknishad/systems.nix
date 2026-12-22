@@ -1,0 +1,469 @@
+# Moments — a fresh Immich v4 photo and video library on k3s.
+#
+# Deploy:   just moments-deploy        (manifests + sops secret)
+# Visit:    https://moments.rithviknishad.dev   public, via the tunnel
+#           http://avocado:2283                 tailnet + LAN (klipper LB):
+#                                               bulk imports and big videos
+# In-cluster: http://immich-server.moments.svc:2283
+# Docs:     docs/src/content/docs/services/moments.md
+#
+# Built from scratch on 2026-12-22 to replace the Immich 2.x in k8s/immich
+# (photos.rithviknishad.dev): nothing is carried over from it, and the library
+# is re-uploaded from the originals. photos.* keeps running until the user
+# says to cut it over.
+#
+# Shape mirrors upstream's v4.0.1 docker-compose.yml: immich-server,
+# immich-machine-learning, Postgres 19 + VectorChord, Valkey. Every image is
+# pinned by digest; the tag is for humans. Upgrade = bump all Immich images
+# together after reading the release notes (docs page: "Upgrading").
+#
+# Auth is Immich's own (local accounts + passkeys), so there is deliberately
+# NO Cloudflare Access gate: the mobile app talks to the API directly, and an
+# SSO wall would break it (same reasoning as suchi).
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: moments
+---
+# --- Volumes ------------------------------------------------------------------
+# The library: originals, Immich's nightly DB dumps (backups/), and
+# regenerable thumbs/ + encoded-video/. local-path-retain so a `kubectl delete
+# ns moments` can't take it (the 2026-08-31 CARE incident,
+# k8s/storage/local-path-retain.yaml). local-path doesn't enforce the size:
+# the real limit is rpool's free space, watched by ZFSPoolFillingUp.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: moments-library
+  namespace: moments
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path-retain
+  resources:
+    requests:
+      storage: 250Gi
+---
+# Postgres data. Also retain: the albums, people, faces and edits live here,
+# and the files alone don't bring those back.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: moments-db
+  namespace: moments
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path-retain
+  resources:
+    requests:
+      storage: 20Gi
+---
+# v4's new /cache mount on the server: downloaded data it would rather not
+# fetch again (reverse-geocoding data first). Upstream calls it ephemeral and
+# re-downloadable, so plain local-path (Delete) is right.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: moments-cache
+  namespace: moments
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 5Gi
+---
+# Machine-learning models (CLIP, faces, OCR). Re-downloadable, but a PVC
+# rather than an emptyDir so a pod restart doesn't fetch ~1 GB again.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: moments-ml-cache
+  namespace: moments
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 10Gi
+---
+# --- Postgres 19 + VectorChord --------------------------------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  namespace: moments
+  labels:
+    app.kubernetes.io/name: postgres
+    app.kubernetes.io/part-of: moments
+spec:
+  replicas: 1
+  # One writer on an RWO volume: never let a rollout start a second.
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: postgres }
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: postgres
+        app.kubernetes.io/part-of: moments
+    spec:
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: postgres
+          image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0@sha256:a1c18549fff597b92a7b7dbe25aac3f0a284195b2ca49d89a5fb15a1a226e0c3
+          env:
+            - name: POSTGRES_USER
+              value: postgres
+            - name: POSTGRES_DB
+              value: immich
+            # Read ONLY by initdb on the first start. Rotating it later means
+            # ALTER ROLE inside Postgres as well as editing the secret.
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: moments-secret, key: DB_PASSWORD }
+            - name: POSTGRES_INITDB_ARGS
+              value: "--data-checksums"
+          ports:
+            - name: postgres
+              containerPort: 5432
+          volumeMounts:
+            # Mounted at the image's VOLUME (/var/lib/postgresql), not the
+            # compose file's /var/lib/postgresql/data: PG18+ images keep the
+            # cluster in /var/lib/postgresql/<major>/docker, so the next
+            # major upgrade (the `-upgrade` image) can find the old cluster
+            # and write the new one next to it on the same volume.
+            - name: data
+              mountPath: /var/lib/postgresql
+            - name: shm
+              mountPath: /dev/shm
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres", "-d", "immich"]
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres", "-d", "immich"]
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+          # Immich asks for at least 2 GB when Postgres has a memory limit.
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "2000m"
+              memory: "2Gi"
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: moments-db }
+        # Compose's shm_size: 128mb. Counts against the memory limit.
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: moments
+spec:
+  selector: { app.kubernetes.io/name: postgres }
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+---
+# --- Valkey (job queue) ---------------------------------------------------------
+# Not persisted, as upstream: it only holds queued jobs, and Immich can
+# re-queue missing work from Administration > Job Queues.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: valkey
+  namespace: moments
+  labels:
+    app.kubernetes.io/name: valkey
+    app.kubernetes.io/part-of: moments
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: valkey }
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: valkey
+        app.kubernetes.io/part-of: moments
+    spec:
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: valkey
+          # Exactly upstream compose's pin (valkey 9.1.3); `9` has moved on since.
+          image: docker.io/valkey/valkey:9@sha256:3add1a336a920ea54770a001ab6feb3da5fceea96a40373a3a2cd469b815f0b7
+          ports:
+            - name: valkey
+              containerPort: 6379
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          readinessProbe:
+            exec:
+              command: ["valkey-cli", "ping"]
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command: ["valkey-cli", "ping"]
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+      volumes:
+        - name: data
+          emptyDir:
+            sizeLimit: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: valkey
+  namespace: moments
+spec:
+  selector: { app.kubernetes.io/name: valkey }
+  ports:
+    - name: valkey
+      port: 6379
+      targetPort: valkey
+---
+# --- Machine learning (CLIP search, faces, OCR) --------------------------------
+# CPU image, to start with. OpenVINO on the i7-8550U's UHD 620 (the
+# `-openvino` tag plus /dev/dri) is untested here; the old AMD GPU next to it
+# is too old for ROCm.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: immich-machine-learning
+  namespace: moments
+  labels:
+    app.kubernetes.io/name: immich-machine-learning
+    app.kubernetes.io/part-of: moments
+spec:
+  replicas: 1
+  # RWO model cache.
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: immich-machine-learning }
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: immich-machine-learning
+        app.kubernetes.io/part-of: moments
+    spec:
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: immich-machine-learning
+          image: ghcr.io/immich-app/immich-machine-learning:v4.0.1@sha256:0d8d2f2fcb6da353f4b1ed033300f96748b4a22153bea0d7c47f95053637ccc5
+          # The image already sets MACHINE_LEARNING_CACHE_FOLDER=/cache and
+          # HF_HOME=/cache/hf-cache; models are loaded on first use and
+          # unloaded after 5 idle minutes (MACHINE_LEARNING_MODEL_TTL).
+          ports:
+            - name: http
+              containerPort: 3003
+          volumeMounts:
+            - name: cache
+              mountPath: /cache
+          # Same endpoint as the image's own healthcheck.py.
+          readinessProbe:
+            httpGet: { path: /ping, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /ping, port: http }
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+          # The first import keeps this busy for hours. Capped at 3 of the
+          # box's 8 threads so it can't starve CARE and the rest.
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "1Gi"
+            limits:
+              cpu: "3000m"
+              memory: "4Gi"
+      volumes:
+        - name: cache
+          persistentVolumeClaim: { claimName: moments-ml-cache }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: immich-machine-learning
+  namespace: moments
+spec:
+  selector: { app.kubernetes.io/name: immich-machine-learning }
+  ports:
+    - name: http
+      port: 3003
+      targetPort: http
+---
+# --- immich-server (API + web + background workers) ----------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: immich-server
+  namespace: moments
+  labels:
+    app.kubernetes.io/name: immich-server
+    app.kubernetes.io/part-of: moments
+spec:
+  replicas: 1
+  # RWO volumes (library, cache): never two pods.
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: immich-server }
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: immich-server
+        app.kubernetes.io/part-of: moments
+    spec:
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: immich-server
+          image: ghcr.io/immich-app/immich-server:v4.0.1@sha256:f77527b0defb6cb2a031913d654664096258383d80888cae77c15661b9593907
+          env:
+            # Same zone as the hosts (modules/base.nix). Immich schedules its
+            # nightly jobs, including the 02:00 DB dump, in this zone.
+            - name: TZ
+              value: Asia/Kolkata
+            - name: DB_HOSTNAME
+              value: postgres
+            - name: DB_USERNAME
+              value: postgres
+            - name: DB_DATABASE_NAME
+              value: immich
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: moments-secret, key: DB_PASSWORD }
+            - name: REDIS_HOSTNAME
+              value: valkey
+            # System settings declared in immich.yaml (see that file for why
+            # each key is there). Keys set there are locked in the web UI.
+            - name: IMMICH_CONFIG_FILE
+              value: /config/immich.yaml
+          ports:
+            - name: http
+              containerPort: 2283
+          volumeMounts:
+            - name: library
+              mountPath: /data
+            - name: cache
+              mountPath: /cache
+            - name: config
+              mountPath: /config
+              readOnly: true
+          # /api/server/ping is what the image's own immich-healthcheck uses.
+          # The first start runs every DB migration and fetches geodata, hence
+          # the 10-minute startup window. Generous liveness: a big transcode
+          # can make the API slow, and killing the pod mid-job only restarts
+          # the job.
+          startupProbe:
+            httpGet: { path: /api/server/ping, port: http }
+            periodSeconds: 5
+            failureThreshold: 120
+          readinessProbe:
+            httpGet: { path: /api/server/ping, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: { path: /api/server/ping, port: http }
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 6
+          # Thumbnails (26 MP RAW) and 4K transcodes run in this pod. Capped
+          # at 3 of 8 threads like ML, so together they leave the box room.
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+            limits:
+              cpu: "3000m"
+              memory: "4Gi"
+      volumes:
+        - name: library
+          persistentVolumeClaim: { claimName: moments-library }
+        - name: cache
+          persistentVolumeClaim: { claimName: moments-cache }
+        # kustomize's configMapGenerator suffixes the name with a content
+        # hash, so editing immich.yaml rolls this pod on the next deploy.
+        - name: config
+          configMap:
+            name: immich-config
+---
+# LoadBalancer via k3s's klipper ServiceLB, same as Mailpit: an svclb pod
+# binds host :2283 on every node IP it runs on (avocado only, the agents are
+# tainted). That's the upload path that skips the tunnel: Cloudflare's free
+# plan rejects any request over 100 MB, and a 4K XAVC S-I or ProRes clip is
+# gigabytes. Plain HTTP, but on the tailnet that's WireGuard-encrypted; on
+# the LAN it's the home network. The ClusterIP still serves Traefik and Gatus.
+apiVersion: v1
+kind: Service
+metadata:
+  name: immich-server
+  namespace: moments
+  labels:
+    app.kubernetes.io/name: immich-server
+spec:
+  type: LoadBalancer
+  selector: { app.kubernetes.io/name: immich-server }
+  ports:
+    - name: http
+      port: 2283
+      targetPort: http
+---
+# --- Ingress (Traefik routes by Host) -------------------------------------------
+# Public edge only (Cloudflare Tunnel -> Traefik). The name reaches the tunnel
+# only once `just moments-dns` creates its CNAME. Create the admin account
+# first, over http://avocado:2283: Immich's first sign-up becomes admin.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: immich-server
+  namespace: moments
+  # Tile on https://apps.rithviknishad.dev (k8s/homepage, docs/src/content/docs/services/apps.md).
+  # The selector covers the four long-running pods, not the backup Job's.
+  annotations:
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/group: Personal
+    gethomepage.dev/weight: "5"
+    gethomepage.dev/name: Moments
+    gethomepage.dev/description: Photos & videos (Immich v4)
+    gethomepage.dev/icon: immich.svg
+    gethomepage.dev/href: https://moments.rithviknishad.dev
+    gethomepage.dev/pod-selector: app.kubernetes.io/part-of=moments
+spec:
+  rules:
+    - host: moments.rithviknishad.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: immich-server
+                port: { number: 2283 }

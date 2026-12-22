@@ -1,0 +1,97 @@
+# NetworkPolicies for the moments namespace: default-deny ingress, then only
+# the paths the stack needs. k3s enforces them (kube-router). Only INGRESS is
+# restricted. Egress stays open: ML downloads models from Hugging Face, the
+# server fetches geodata and checks for new versions, and the backup Job
+# talks to rest-server on g8way.
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: moments
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+---
+# The server's front door, from:
+#   - kube-system: Traefik (the tunnel's last hop) and the klipper svclb pod
+#     behind http://avocado:2283, which masquerades tailnet/LAN clients as
+#     itself.
+#   - monitoring: Gatus's in-cluster /api/server/ping probe.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ingress-to-server
+  namespace: moments
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: immich-server }
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - protocol: TCP
+          port: 2283
+---
+# Postgres, Valkey and ML are only ever called by the server.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-server-to-postgres
+  namespace: moments
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: postgres }
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: immich-server }
+      ports:
+        - protocol: TCP
+          port: 5432
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-server-to-valkey
+  namespace: moments
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: valkey }
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: immich-server }
+      ports:
+        - protocol: TCP
+          port: 6379
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-server-to-ml
+  namespace: moments
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: immich-machine-learning }
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: immich-server }
+      ports:
+        - protocol: TCP
+          port: 3003

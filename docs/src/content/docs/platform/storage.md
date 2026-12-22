@@ -113,7 +113,7 @@ Rolling snapshots are **active on `rpool/var` and `rpool/home`**.
 
 `rpool/var` is the one that matters: it contains
 `/var/lib/rancher/k3s/storage`, i.e. every local-path PVC on the box — the
-CARE and TeleICU Postgres volumes, CARE's VersityGW objects, the Immich library, and the
+CARE and TeleICU Postgres volumes, CARE's VersityGW objects, the Moments and old Immich libraries, and the
 metrics/logs TSDBs. A snapshot there is a block-level undo for *all* cluster
 state at once.
 
@@ -266,6 +266,8 @@ flowchart LR
 - **Not append-only.** avocado is the k3s control plane, so whatever owns it
   can delete this Deployment and its volume anyway. Append-only would only
   add a second retention job. Revisit once the target moves off-cluster.
+- **Clients today:** [Moments](/services/moments/#backups) (`moments-backup`,
+  nightly at 03:30).
 - **It's a stopgap**, by choice. Moving to object storage (S3, B2, R2) later
   means changing each client's `RESTIC_REPOSITORY` and, to keep history,
   `restic copy`.

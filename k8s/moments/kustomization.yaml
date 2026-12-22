@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - moments.yaml
+  - networkpolicies.yaml
+  - backup.yaml
+# Immich system settings. The generated name gets a content-hash suffix and
+# kustomize rewrites the Deployment's reference to match, so a settings
+# change rolls immich-server on the next `just moments-deploy`.
+configMapGenerator:
+  - name: immich-config
+    namespace: moments
+    files:
+      - immich.yaml=immich-config.yaml
+# The Secret (moments-secret) is NOT listed here: it lives sops-encrypted in
+# secrets/moments.enc.yaml and `just moments-deploy` pipes it straight into
+# kubectl (plaintext never touches disk). Its shape: secret.example.yaml.

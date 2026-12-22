@@ -217,7 +217,7 @@ backups-status:
     cjs="$(kubectl get cronjob -A -o custom-columns='NS:.metadata.namespace,NAME:.metadata.name,SCHEDULE:.spec.schedule,LAST_SUCCESS:.status.lastSuccessfulTime')"
     echo "--- backup CronJobs (last successful run) ---"
     echo "$cjs" | sed -n 1p
-    echo "$cjs" | grep -- '-db-backup' || echo '(none found)'
+    echo "$cjs" | grep -E -- '-backup( |$)' || echo '(none found)'
     echo
     # The local-path storage dir is root-only, so list it over the same
     # passwordless root ssh path the deploy recipes use.
@@ -1271,6 +1271,82 @@ mailpit-secrets-rekey:
 # One-time: point the public Mailpit hostname at the tunnel.
 mailpit-dns:
     cloudflared tunnel route dns avocado mailpit.rithviknishad.dev
+
+# --- Moments: Immich v4 photo + video library (k8s/moments) ------------------
+# A fresh Immich v4, replacing the Immich 2.x at photos.* (k8s/immich) once
+# the library has been re-uploaded; photos.* changes only on the user's word.
+# Gated by Immich's own accounts, not Cloudflare Access (the mobile app needs
+# the API).
+#   https://moments.rithviknishad.dev        public (tunnel; <=100 MB/request)
+#   http://avocado:2283                      tailnet + LAN (klipper LB):
+#                                            bulk imports and big videos
+#   http://immich-server.moments.svc:2283    in-cluster
+# Backed up nightly by restic to g8way (k8s/restic).
+# See docs/src/content/docs/services/moments.md.
+
+# Applies the manifests (incl. immich-config.yaml as a hashed ConfigMap, so a
+# settings change rolls the server), then pipes the sops-encrypted Secret
+# straight into kubectl (plaintext never touches disk). On the very first
+# deploy the pods wait for that Secret, then start on their own.
+# Deploy/upgrade Moments (manifests + settings + sops secret)
+moments-deploy:
+    KUBECONFIG={{kubeconfig_path}} kubectl apply -k k8s/moments
+    sops --decrypt secrets/moments.enc.yaml \
+        | KUBECONFIG={{kubeconfig_path}} kubectl apply -f -
+
+# Show the state of the moments namespace.
+moments-status:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n moments get pods,svc,ingress,pvc,cronjob,jobs
+
+# Tail a component's logs (immich-server, immich-machine-learning, postgres, valkey).
+moments-logs component="immich-server":
+    KUBECONFIG={{kubeconfig_path}} kubectl -n moments logs -f deploy/{{component}}
+
+# Break-glass when both the edge and the LB are out: http://localhost:2283.
+# Port-forward Moments to http://localhost:2283.
+moments-ui:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n moments port-forward svc/immich-server 2283:2283
+
+# Needs the cloudflared login cert (cloudflared tunnel login) on this machine.
+# Run it only AFTER creating the admin account over http://avocado:2283:
+# Immich's first sign-up becomes admin.
+# One-time: point the public Moments hostname at the tunnel.
+moments-dns:
+    cloudflared tunnel route dns avocado moments.rithviknishad.dev
+
+# Edit the sops-encrypted Moments secret (Postgres password, restic repo URL +
+# repo password). The DB password only applies at Postgres's first start.
+# Edit the sops-encrypted Moments secret
+moments-secrets:
+    sops secrets/moments.enc.yaml
+
+# Re-encrypt the Moments secret after changing recipients in .sops.yaml.
+moments-secrets-rekey:
+    sops updatekeys secrets/moments.enc.yaml
+
+# Run the nightly restic backup now, as a one-off Job from the CronJob.
+moments-backup-now:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n moments create job --from=cronjob/moments-backup moments-backup-manual-$(date +%s)
+
+# One-off pod with the backup Job's label (so rest-server's NetworkPolicy lets
+# it in) and only the two RESTIC_* keys. Read-only uses: `snapshots`,
+# `stats --mode raw-data`, `check`, `ls latest`. It can also run destructive
+# subcommands (forget, prune), so think before typing those.
+# Run a restic subcommand against the Moments backup repo on g8way
+moments-restic +args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    export KUBECONFIG={{kubeconfig_path}}
+    img=docker.io/restic/restic:0.20.0@sha256:93999df80d4ac6cb148e82d2ef1fe6a81996f17ff535e772723538211b31555a
+    name="moments-restic-$(date +%s)"
+    # The pod spec as JSON, so each word of `args` stays its own argument. The
+    # container keeps the pod's name, which is the one `run -i` attaches to.
+    overrides=$(python3 -c 'import json, sys
+    ref = lambda k: {"name": k, "valueFrom": {"secretKeyRef": {"name": "moments-secret", "key": k}}}
+    print(json.dumps({"spec": {"containers": [{"name": sys.argv[1], "image": sys.argv[2], "args": sys.argv[3:],
+        "env": [ref("RESTIC_REPOSITORY"), ref("RESTIC_PASSWORD"), {"name": "RESTIC_CACHE_DIR", "value": "/tmp/restic"}]}]}}))' "$name" "$img" {{args}})
+    kubectl -n moments run "$name" --rm -i --restart=Never --quiet \
+        --image="$img" --labels=app.kubernetes.io/name=moments-backup --overrides="$overrides"
 
 # --- restic rest-server: off-box backup target on g8way (k8s/restic) ---------
 # The first backup target on a DIFFERENT disk than avocado's stripe. One

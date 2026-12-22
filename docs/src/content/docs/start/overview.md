@@ -37,7 +37,8 @@ together.
   the Pi.
 - **[Mayfly](/mayfly/overview/)**, which hands agents and people throwaway
   CARE instances with a fresh database, a public URL and an expiry.
-- Personal services: [Immich](/platform/kubernetes/) for photos,
+- Personal services: [Moments](/services/moments/) (Immich v4) for photos
+  and video, replacing the older [Immich](/platform/kubernetes/), plus
   [Kite](/services/kite/), [Suchi](/services/suchi/),
   [Mailpit](/services/mailpit/), MCP servers, an [Attic](/services/attic/)
   Nix cache and an [app gallery](/services/apps/).

@@ -135,6 +135,18 @@ creation_rules:
           - *admin
           - *avocado
 
+  # Moments (Immich v4, k8s/moments) k8s Secret: the Postgres password, and
+  # the backup Job's restic repository URL + repo password. That repo
+  # password is the backups' ENCRYPTION KEY, so this file in git (with the
+  # admin key) is what makes the g8way backups readable after losing avocado.
+  # Decrypted at deploy time (`just moments-deploy`); encrypted to avocado too
+  # for consistency.
+  - path_regex: secrets/moments\.enc\.yaml$
+    key_groups:
+      - age:
+          - *admin
+          - *avocado
+
   # restic rest-server (k8s/restic, on g8way) k8s Secret: the htpasswd file,
   # one bcrypt line per backup client. Decrypted at deploy time
   # (`just restic-deploy`) on the admin machine; g8way never needs a key for
