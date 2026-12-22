@@ -1,0 +1,222 @@
+# Mock PTZ cameras (testing fixtures): four instances of the ONVIF PTZ camera
+# simulator (github.com/10bedicu/mock-ptz-camera, image mock-ptz-camera:local
+# built by `just care-teleicu-images`). ONVIF + web UI on :8080, RTSP on :8554.
+#
+#   camera              Service / Deployment   ClusterIP     public web UI
+#   1 (the original)    mock-ptz-camera        10.43.0.101   mock-ptz-camera.rithviknishad.dev
+#   2                   mock-ptz-camera-2      10.43.0.102   -
+#   3                   mock-ptz-camera-3      10.43.0.103   -
+#   4                   mock-ptz-camera-4      10.43.0.104   -
+#
+# Why pinned ClusterIPs: real ONVIF cameras are onboarded by IP, so each mock
+# gets its own fixed address that CARE (device endpoint_address), the gateway,
+# RTSPtoWeb and the onvif-console can all use, and that survives a Service
+# being recreated. 10.43.0.0/24 is the static sub-range of k3s's default
+# 10.43.0.0/16 service CIDR: dynamic allocation only falls back to it once
+# the rest is exhausted, so hand-picked IPs there don't collide (only
+# kubernetes .1 and kube-dns .10 live there). The IPs answer from every pod
+# and node, but NOT from the LAN or the tailnet: nothing advertises the
+# service CIDR outside the cluster.
+#
+# >>> spec.clusterIP is IMMUTABLE. Changing one means deleting that Service
+#     and re-applying (kubectl -n care-teleicu delete svc <name> &&
+#     just care-teleicu-deploy).
+#
+# HOST_IP is the address the camera advertises in its ONVIF responses and RTSP
+# URLs, so it's the camera's own pinned IP — like a real camera. A stream
+# resolved before the pin carries camera 1's Service DNS name instead
+# (mock-ptz-camera.care-teleicu.svc.cluster.local); both reach the same pod.
+#
+# Port 80 alias: CARE's care_teleicu_devices camera_device plug hardcodes
+# port 80 for every PTZ call (get_gateway_request_data() in camera_device/
+# viewsets/actions.py sends {"port": 80} unconditionally, never reading a
+# port from device metadata). Real ONVIF cameras answer on 80, but the mock
+# only listens on 8080, so each Service aliases port 80 → containerPort 8080.
+# Without it, PTZ status/preset/move calls fail to connect even though the
+# RTSP stream works.
+#
+# WS-Discovery multicast doesn't cross the pod network; onboarding is by
+# explicit address anyway. All four report the same ONVIF identity (serial
+# MOCK-PTZ-001 is hardcoded upstream), so tools that key cameras by serial —
+# the onvif-console's run history — lump them together. The render/encode
+# pipeline is on-demand: an unwatched camera costs ~no CPU.
+#
+# Only camera 1's web UI is public (Ingress in care-teleicu.yaml; admin/admin,
+# no Access gate, since it's a synthetic feed). The others are in-cluster:
+#   kubectl -n care-teleicu port-forward svc/mock-ptz-camera-2 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mock-ptz-camera
+  namespace: care-teleicu
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: mock-ptz-camera }
+  template:
+    metadata:
+      labels: { app: mock-ptz-camera }
+    spec:
+      containers:
+        - name: camera
+          image: mock-ptz-camera:local
+          imagePullPolicy: Never
+          env:
+            # Mock creds — synthetic feed, not worth a Secret.
+            - name: CAMERA_USER
+              value: admin
+            - name: CAMERA_PASS
+              value: admin
+            # = this camera's Service clusterIP (see header).
+            - name: HOST_IP
+              value: 10.43.0.101
+            # Plain HTTP/RTSP in-cluster; TLS here would only add self-signed
+            # cert friction for the gateway's ONVIF client.
+            - name: TLS_ENABLED
+              value: "false"
+            # Perspective view into a 360° equirectangular pano (the image's
+            # bundled default) — looks like a real ICU room feed, unlike the
+            # synthetic test pattern.
+            - name: RENDERER
+              value: pano
+          ports:
+            - containerPort: 8080
+            - containerPort: 8554
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mock-ptz-camera
+  namespace: care-teleicu
+spec:
+  clusterIP: 10.43.0.101
+  selector: { app: mock-ptz-camera }
+  ports:
+    - name: http
+      port: 8080
+    - name: onvif-compat # port-80 alias, see header
+      port: 80
+      targetPort: 8080
+    - name: rtsp
+      port: 8554
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mock-ptz-camera-2
+  namespace: care-teleicu
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: mock-ptz-camera-2 }
+  template:
+    metadata:
+      labels: { app: mock-ptz-camera-2 }
+    spec:
+      containers:
+        - name: camera
+          image: mock-ptz-camera:local
+          imagePullPolicy: Never
+          env: # same as camera 1, bar HOST_IP
+            - { name: CAMERA_USER, value: admin }
+            - { name: CAMERA_PASS, value: admin }
+            - { name: HOST_IP, value: 10.43.0.102 }
+            - { name: TLS_ENABLED, value: "false" }
+            - { name: RENDERER, value: pano }
+          ports:
+            - containerPort: 8080
+            - containerPort: 8554
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mock-ptz-camera-2
+  namespace: care-teleicu
+spec:
+  clusterIP: 10.43.0.102
+  selector: { app: mock-ptz-camera-2 }
+  ports:
+    - { name: http, port: 8080 }
+    - { name: onvif-compat, port: 80, targetPort: 8080 }
+    - { name: rtsp, port: 8554 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mock-ptz-camera-3
+  namespace: care-teleicu
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: mock-ptz-camera-3 }
+  template:
+    metadata:
+      labels: { app: mock-ptz-camera-3 }
+    spec:
+      containers:
+        - name: camera
+          image: mock-ptz-camera:local
+          imagePullPolicy: Never
+          env: # same as camera 1, bar HOST_IP
+            - { name: CAMERA_USER, value: admin }
+            - { name: CAMERA_PASS, value: admin }
+            - { name: HOST_IP, value: 10.43.0.103 }
+            - { name: TLS_ENABLED, value: "false" }
+            - { name: RENDERER, value: pano }
+          ports:
+            - containerPort: 8080
+            - containerPort: 8554
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mock-ptz-camera-3
+  namespace: care-teleicu
+spec:
+  clusterIP: 10.43.0.103
+  selector: { app: mock-ptz-camera-3 }
+  ports:
+    - { name: http, port: 8080 }
+    - { name: onvif-compat, port: 80, targetPort: 8080 }
+    - { name: rtsp, port: 8554 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mock-ptz-camera-4
+  namespace: care-teleicu
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: mock-ptz-camera-4 }
+  template:
+    metadata:
+      labels: { app: mock-ptz-camera-4 }
+    spec:
+      containers:
+        - name: camera
+          image: mock-ptz-camera:local
+          imagePullPolicy: Never
+          env: # same as camera 1, bar HOST_IP
+            - { name: CAMERA_USER, value: admin }
+            - { name: CAMERA_PASS, value: admin }
+            - { name: HOST_IP, value: 10.43.0.104 }
+            - { name: TLS_ENABLED, value: "false" }
+            - { name: RENDERER, value: pano }
+          ports:
+            - containerPort: 8080
+            - containerPort: 8554
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mock-ptz-camera-4
+  namespace: care-teleicu
+spec:
+  clusterIP: 10.43.0.104
+  selector: { app: mock-ptz-camera-4 }
+  ports:
+    - { name: http, port: 8080 }
+    - { name: onvif-compat, port: 80, targetPort: 8080 }
+    - { name: rtsp, port: 8554 }

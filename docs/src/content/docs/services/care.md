@@ -35,7 +35,7 @@ subdomains would fail TLS at the edge.
 | `care-api.rithviknishad.dev` | Django API (gunicorn `:9000`) — kept for the TeleICU gateway's `CARE_API`, the JWKS trust, and Django admin |
 | `care-teleicu-gateway.rithviknishad.dev` | TeleICU gateway (nginx `:8001`) |
 | `care-teleicu-devices.rithviknishad.dev` | devices micro-frontend (module-federation remote) |
-| `mock-ptz-camera.rithviknishad.dev` | mock PTZ camera web UI (`:8080`, `admin`/`admin`) |
+| `mock-ptz-camera.rithviknishad.dev` | mock PTZ camera 1's web UI (`:8080`, `admin`/`admin`); cameras 2–4 have no public host (see [Mock PTZ cameras](#mock-ptz-cameras)) |
 
 ### One origin, path-routed
 
@@ -84,7 +84,7 @@ flowchart TB
         rtsp[stream-server RTSPtoWeb :8080]
         rp[reverse-proxy nginx :8001]
         mfe[teleicu-devices-fe nginx :80]
-        cam[mock-ptz-camera :8080/:8554]
+        cam["mock-ptz-camera ×4 :8080/:8554<br/>10.43.0.101–104"]
         vit[mock-vitals hl7]
         pg2[(postgres 17)]
         rds2[(redis 7.2)]
@@ -159,7 +159,7 @@ Five images can't be consumed from upstream registries as-is:
 | `care-fe:local` | the API URL (`REACT_CARE_API_URL` = the app origin) and the plug-overridable components (`REACT_MFE_REGISTERED_COMPONENTS=AddFacilitySheet`, care-abdm's) are compiled into the Vite bundle via `.env.local` |
 | `care-abdm-fe:local` | the ABDM MFE, built from `k8s/care/abdm-fe/` (Dockerfile + nginx.conf adapted from care_create's reference) at the **same commit** the backend pins |
 | `care-teleicu-devices-fe:local` | upstream publishes no image |
-| `mock-ptz-camera:local` | upstream publishes no image |
+| `mock-ptz-camera:local` | upstream publishes no image (one image, all four [mock cameras](#mock-ptz-cameras)) |
 
 The TeleICU gateway itself (middleware + celery, and its nginx reverse proxy)
 is **not** built here: it tracks the gateway repo's `develop` branch through
@@ -279,7 +279,7 @@ the one that applies migrations (see [Architecture](#architecture)).
 
 ```sh
 just care-images <be_ref> <fe_ref>   # build + import backend, SPA, ABDM MFE
-just care-teleicu-images    # build + import devices MFE + mock camera (gateway: ghcr :latest)
+just care-teleicu-images    # build + import devices MFE + mock camera image (gateway: ghcr :latest)
 just care-secrets           # create secrets/care.enc.yaml   (see k8s/care/secret.example.yaml)
 just care-teleicu-secrets   # create secrets/care-teleicu.enc.yaml
 just care-deploy            # namespace care: manifests + sops secret
@@ -328,9 +328,10 @@ sets (care and the gateway each need their **own**).
    host + creds come from its RTSP URL, so the declarative streams below keep
    working unchanged), and the **mock HL7 monitor** vitals device
    (`endpoint_address` = one of the mock's `device_id`s, `192.168.1.13`).
-   It also **places the mock camera on Ward A / Bed 3** (fixture locations)
-   with a "Bed View" PTZ preset, so that bed's TeleICU view shows a feed and
-   a preset out of the box (skipped if the facility has no such bed).
+   It also **places mock camera N on Ward A / Bed N** (N = 1–4, fixture
+   locations) with a "Bed View" PTZ preset, so those beds' TeleICU views show
+   a feed and a preset out of the box (skipped for a bed the facility
+   doesn't have).
    Idempotent by `registered_name` (existing devices are PUT); secrets are
    never printed. It prints the gateway device ID. This is what a DB
    reset/restore needs afterwards — devices live in the CARE DB.
@@ -363,8 +364,8 @@ sets (care and the gateway each need their **own**).
       ```sh
       # real camera: onvif_port 80 (default)
       just care-register-camera 192.168.1.50 admin 's3cr3t'
-      # mock camera: in-cluster address, ONVIF on 8080
-      just care-register-camera mock-ptz-camera.care-teleicu.svc.cluster.local admin admin 0 8080
+      # mock camera: its pinned ClusterIP, ONVIF on 8080
+      just care-register-camera 10.43.0.102 admin admin 0 8080
       ```
    2. **Persist the stream** in the sops seed config — see
       [Declarative camera streams](#declarative-camera-streams) below.
@@ -433,9 +434,9 @@ sets (care and the gateway each need their **own**).
    > it never reads a port from device metadata. Real ONVIF cameras answer on
    > 80 by default, so this is invisible for them, but the **mock** camera's
    > ONVIF/API server only listens on `:8080`. The fix lives in the k8s layer:
-   > the `mock-ptz-camera` Service has an `onvif-compat` port aliasing Service
-   > `80 → containerPort 8080`, so the hardcoded port 80 still lands on the
-   > mock's real listener. If a future real camera's ONVIF is ever on a
+   > each [mock camera](#mock-ptz-cameras)'s Service has an `onvif-compat`
+   > port aliasing Service `80 → containerPort 8080`, so the hardcoded port 80
+   > still lands on the mock's real listener. If a future real camera's ONVIF is ever on a
    > non-80 port, it needs the same Service-level alias (or an upstream fix).
 
    > **An offline camera used to stall the whole gateway** (fixed by
@@ -476,14 +477,84 @@ kubectl -n care-teleicu rollout restart deploy/stream-server
 ```
 
 The stream keys are stored **only in sops** (each channel URL embeds the
-camera's `username:password`), never in a plaintext ConfigMap. The four
-cameras onboarded on avocado (mock, MATRIX, PRAMA, CP Plus) are already baked
+camera's `username:password`), never in a plaintext ConfigMap. Streams for
+the seven cameras onboarded on avocado (the four
+[mock cameras](#mock-ptz-cameras), MATRIX, PRAMA, CP Plus) are already baked
 in, so they come back automatically after a reboot.
 
 > **Every vendor's RTSP path differs** — the three physical cameras resolve to
 > `/unicaststream/1` (MATRIX), `/Streaming/Channels/101` (PRAMA) and
 > `/video/live?channel=1&…` (CP Plus). Never hand-write the path; always let
 > `care-resolve-camera` ask the camera over ONVIF.
+
+## Mock PTZ cameras
+
+Four instances of the [mock-ptz-camera](https://github.com/10bedicu/mock-ptz-camera)
+simulator (ONVIF PTZ + RTSP + a web UI with live preview, `admin`/`admin`)
+stand in for a ward's worth of cameras, in
+`k8s/care-teleicu/mock-ptz-cameras.yaml`. Each one has its own Service pinned
+to a fixed ClusterIP, so it's addressed the way a real camera is: by IP.
+
+| Camera | Service / Deployment | IP | Web UI | In CARE ("FACILITY WITH PATIENTS") |
+|---|---|---|---|---|
+| 1 | `mock-ptz-camera` | `10.43.0.101` | public: `mock-ptz-camera.rithviknishad.dev` | Mock PTZ Camera, Ward A / Bed 1 |
+| 2 | `mock-ptz-camera-2` | `10.43.0.102` | in-cluster only | Mock PTZ Camera 2, Ward A / Bed 2 |
+| 3 | `mock-ptz-camera-3` | `10.43.0.103` | in-cluster only | Mock PTZ Camera 3, Ward A / Bed 3 |
+| 4 | `mock-ptz-camera-4` | `10.43.0.104` | in-cluster only | Mock PTZ Camera 4, Ward A / Bed 4 |
+
+Each IP serves ONVIF and the web UI on `:8080` (and on `:80`, the
+[port-80 alias](#post-deploy-wiring-one-time) CARE's PTZ calls need) and RTSP
+on `:8554` (`rtsp://admin:admin@10.43.0.10N:8554/stream`). Each camera
+advertises its own IP (`HOST_IP`) in its ONVIF responses and RTSP URLs, like a
+real camera.
+
+- **Why these IPs.** `10.43.0.0/24` is the static sub-range of k3s's default
+  service CIDR (`10.43.0.0/16`): Kubernetes only allocates dynamic ClusterIPs
+  there once the rest of the range is used up, so hand-picked addresses don't
+  collide. Only `kubernetes` (`.1`) and `kube-dns` (`.10`) live there.
+- **Reachable from inside the cluster only.** Every pod and node reaches them:
+  the gateway, RTSPtoWeb, the [ONVIF console](/services/onvif-console/), a
+  shell on avocado. Nothing advertises the service CIDR to the LAN or the
+  tailnet, so a laptop can't. For cameras 2–4's web UI, port-forward:
+  `kubectl -n care-teleicu port-forward svc/mock-ptz-camera-2 8080`, then
+  `http://localhost:8080`.
+- **`clusterIP` is immutable.** Changing a camera's IP means deleting its
+  Service and re-applying (`kubectl -n care-teleicu delete svc <name>`, then
+  `just care-teleicu-deploy`); `kubectl apply` alone fails with `may not change
+  once set`.
+- **One identity, four PTZ states.** All four render the same bundled 360°
+  panorama and report the same ONVIF identity (serial `MOCK-PTZ-001`,
+  hardcoded upstream), but each tracks its own pan/tilt/zoom and presets. The
+  ONVIF console keys its run history by serial, so it files runs from all four
+  under one camera.
+- **Cost.** Rendering and encoding are on demand: an unwatched camera uses
+  almost no CPU, and each watched one runs its own ffmpeg encoder
+  (1280×720 at 30 fps).
+
+### In CARE
+
+All four are full CARE camera devices on the TeleICU gateway, each on its
+own bed (table above) with a "Bed View" preset, so PTZ control and the live
+feed work from the bed and device pages. Their streams are in the sops seed
+like any other camera's, and `just care-wire-devices` re-creates the devices
+and bed placements after a DB reset. Camera 1's device is the one onboarded
+before the pin, so its `endpoint_address` is still the Service DNS name
+(`mock-ptz-camera.care-teleicu.svc.cluster.local`), which resolves to
+`10.43.0.101`.
+
+### Adding another mock camera
+
+1. Copy a camera's Deployment + Service in `mock-ptz-cameras.yaml` with the
+   next number and IP (`mock-ptz-camera-5`, `10.43.0.105`: Service
+   `clusterIP` and `HOST_IP`), add it to `MOCK_CAMERAS` in
+   `k8s/care-teleicu/scripts/wire-devices.py` and to Gatus, then
+   `just care-teleicu-deploy`.
+2. Persist its stream: `just care-resolve-camera 10.43.0.105 admin admin '' 0 8080`
+   (`''` mints a stream id), merge the fragment under `"streams"` via
+   `just care-teleicu-secrets`, `just care-teleicu-deploy`, and
+   `kubectl -n care-teleicu rollout restart deploy/stream-server`.
+3. Create the device: `just care-wire-devices <facility-uuid>` (it places
+   camera N on Ward A / Bed N if that bed exists).
 
 ## Plugs
 
@@ -745,8 +816,9 @@ app origin, which also proves the `/api` path route and that the plug loaded;
 `care-abdm-fe` = the ABDM MFE's `remoteEntry.js`) and the in-cluster
 components (VersityGW `/health`, middleware, RTSPtoWeb). Cameras live in their own
 **`ohcnetwork/teleicu/cameras`** subgroup (mock + physical), kept separate so
-camera flakiness doesn't dilute the main rollup. The mock camera is probed
-both in-cluster (liveness) and at its public edge
+camera flakiness doesn't dilute the main rollup. The four mock cameras are
+probed at their pinned IPs on port 80 (`http://10.43.0.101/` … `104`), the
+address and port CARE's PTZ calls use, and camera 1 also at its public edge
 `mock-ptz-camera.rithviknishad.dev` (+ TLS-expiry); physical ONVIF cameras are
 probed with a raw **TCP connect to their RTSP port (554)**, since a
 power/network drop is the failure that matters and the on-demand token-gated

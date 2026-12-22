@@ -1,5 +1,6 @@
 # TeleICU stack for CARE on k3s: gateway middleware + RTSPtoWeb stream server
-# + devices micro-frontend + mock devices for testing.
+# + devices micro-frontend + mock vitals devices for testing. The four mock PTZ
+# cameras are in mock-ptz-cameras.yaml.
 #
 # Deploy:   just care-teleicu-deploy      (manifests + sops secret)
 # Images:   just care-teleicu-images      (care-teleicu-devices-fe:local,
@@ -7,7 +8,7 @@
 #           published upstream at ghcr.io/10bedicu)
 # Visit:    https://care-teleicu-gateway.rithviknishad.dev  (gateway, via nginx)
 #           https://care-teleicu-devices.rithviknishad.dev  (MFE remote)
-#           https://mock-ptz-camera.rithviknishad.dev        (mock camera web UI)
+#           https://mock-ptz-camera.rithviknishad.dev        (mock camera 1 web UI)
 #
 # Wiring (see docs/src/content/docs/services/care.md for the post-deploy manual steps):
 #   mock devices --> gateway (daphne :8090) --> CARE API (JWT signed with the
@@ -351,78 +352,9 @@ spec:
   ports: [{ port: 80 }]
 ---
 # --- Mock devices (testing fixtures) --------------------------------------------
-# ONVIF PTZ camera simulator: ONVIF+web UI on :8080, RTSP on :8554. The
-# gateway is configured against it manually in the CARE UI using the
-# in-cluster address (see docs/src/content/docs/services/care.md). WS-Discovery multicast doesn't cross
-# the pod network, but device onboarding in CARE is by explicit address
-# anyway. The web UI is also exposed publicly (Ingress below) at
-# mock-ptz-camera.rithviknishad.dev — admin/admin, no Access gate, since it's
-# a synthetic feed. The mock *vitals* devices further down stay unexposed
-# (outbound-only, no ports).
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: mock-ptz-camera
-  namespace: care-teleicu
-spec:
-  replicas: 1
-  selector:
-    matchLabels: { app: mock-ptz-camera }
-  template:
-    metadata:
-      labels: { app: mock-ptz-camera }
-    spec:
-      containers:
-        - name: camera
-          image: mock-ptz-camera:local
-          imagePullPolicy: Never
-          env:
-            # Mock creds — internal-only service, not worth a Secret.
-            - name: CAMERA_USER
-              value: admin
-            - name: CAMERA_PASS
-              value: admin
-            # Advertised in ONVIF responses / RTSP URLs; must be resolvable
-            # by RTSPtoWeb and the gateway (both in-cluster).
-            - name: HOST_IP
-              value: mock-ptz-camera.care-teleicu.svc.cluster.local
-            # Plain HTTP/RTSP in-cluster; TLS here would only add self-signed
-            # cert friction for the gateway's ONVIF client.
-            - name: TLS_ENABLED
-              value: "false"
-            # Perspective view into a 360° equirectangular pano (the
-            # image's bundled default) — looks like a real ICU room feed,
-            # unlike the synthetic test pattern.
-            - name: RENDERER
-              value: pano
-          ports:
-            - containerPort: 8080
-            - containerPort: 8554
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: mock-ptz-camera
-  namespace: care-teleicu
-spec:
-  selector: { app: mock-ptz-camera }
-  ports:
-    - name: http
-      port: 8080
-    # CARE's care_teleicu_devices camera_device plug hardcodes port 80 for
-    # every PTZ call (get_gateway_request_data() in camera_device/viewsets/
-    # actions.py sends {"port": 80} unconditionally — it doesn't read a port
-    # from device metadata). Real ONVIF cameras answer on 80 by default, but
-    # the mock only listens on 8080, so alias Service port 80 → the same
-    # containerPort. Without this, PTZ status/preset/move calls for the mock
-    # camera fail to connect even though its RTSP stream (registered with an
-    # explicit onvif_port=8080) works fine.
-    - name: onvif-compat
-      port: 80
-      targetPort: 8080
-    - name: rtsp
-      port: 8554
----
+# The four mock PTZ cameras (ONVIF/RTSP simulators, each on its own pinned
+# ClusterIP) live in mock-ptz-cameras.yaml.
+#
 # Mock vitals sources: POST observations to the middleware every few seconds
 # (outbound-only, no ports). One HL7 monitor + one ventilator, mirroring
 # upstream's compose. They hit the middleware Service directly — the public
@@ -514,9 +446,10 @@ spec:
               service:
                 name: teleicu-devices-fe
                 port: { number: 80 }
-    # Mock PTZ camera web UI (public, admin/admin) — the ONVIF HTTP server and
-    # the browser preview share :8080, so route the whole host at it. RTSP
-    # (:8554) is in-cluster only and not fronted here.
+    # Mock PTZ camera 1's web UI (public, admin/admin) — the ONVIF HTTP server
+    # and the browser preview share :8080, so route the whole host at it. RTSP
+    # (:8554) is in-cluster only and not fronted here. Cameras 2-4 have no
+    # public host (mock-ptz-cameras.yaml).
     - host: mock-ptz-camera.rithviknishad.dev
       http:
         paths:

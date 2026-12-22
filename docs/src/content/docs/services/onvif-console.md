@@ -78,6 +78,10 @@ above once. To use it: open <https://onvif-console.rithviknishad.dev>, enter a
 camera's IP and credentials, and press **Connect** — device info, profiles, and
 PTZ capabilities are discovered automatically, then run the tests.
 
+No hardware to hand? The four [mock PTZ cameras](/services/care/#mock-ptz-cameras)
+answer at `10.43.0.101`–`104`, port `8080`, `admin`/`admin`. They share one
+serial number, so the console files their runs under a single camera.
+
 ## Live video (go2rtc) — deliberately omitted
 
 Upstream's compose bundles [go2rtc](https://github.com/AlexxIT/go2rtc) for

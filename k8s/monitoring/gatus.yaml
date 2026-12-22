@@ -564,14 +564,17 @@ data:
       # site-specific, and physically fragile — kept out of the main
       # ohcnetwork/care rollup so camera flakiness doesn't dilute it). ------
 
-      # Mock PTZ camera (test fixture) — the web UI answers 401 without
+      # Mock PTZ cameras 1-4 (test fixtures, k8s/care-teleicu/mock-ptz-cameras.yaml)
+      # — probed at their pinned ClusterIPs on port 80, the address + port
+      # CARE's PTZ calls use (the Service aliases 80 -> the mock's :8080), so
+      # a lost pin or alias shows up here too. The web UI answers 401 without
       # camera credentials, which still proves the ONVIF/RTSP sim is alive,
       # so assert reachable + non-5xx. The mock vitals devices are
       # outbound-only (no port to probe); their failures surface as missing
       # observations instead.
       - name: mock-ptz-camera
         group: ohcnetwork/teleicu/cameras
-        url: "http://mock-ptz-camera.care-teleicu.svc:8080/"
+        url: "http://10.43.0.101/"
         interval: 5m
         conditions:
           - "[CONNECTED] == true"
@@ -579,7 +582,37 @@ data:
         alerts:
           - type: ntfy
 
-      # Mock PTZ camera public edge — same UI exposed at the tunnel host
+      - name: mock-ptz-camera-2
+        group: ohcnetwork/teleicu/cameras
+        url: "http://10.43.0.102/"
+        interval: 5m
+        conditions:
+          - "[CONNECTED] == true"
+          - "[STATUS] < 500"
+        alerts:
+          - type: ntfy
+
+      - name: mock-ptz-camera-3
+        group: ohcnetwork/teleicu/cameras
+        url: "http://10.43.0.103/"
+        interval: 5m
+        conditions:
+          - "[CONNECTED] == true"
+          - "[STATUS] < 500"
+        alerts:
+          - type: ntfy
+
+      - name: mock-ptz-camera-4
+        group: ohcnetwork/teleicu/cameras
+        url: "http://10.43.0.104/"
+        interval: 5m
+        conditions:
+          - "[CONNECTED] == true"
+          - "[STATUS] < 500"
+        alerts:
+          - type: ntfy
+
+      # Mock PTZ camera 1's public edge — same UI exposed at the tunnel host
       # (admin/admin, no Access gate). 401 without creds still proves the
       # full edge->tunnel->Traefik->pod path is alive; + cert expiry.
       - name: mock-ptz-camera.rithviknishad.dev
@@ -746,7 +779,7 @@ spec:
         app.kubernetes.io/name: gatus
       annotations:
         # Bump to roll the pod when the config changes.
-        checksum/config: config-v44
+        checksum/config: config-v45
     spec:
       securityContext:
         runAsNonRoot: true

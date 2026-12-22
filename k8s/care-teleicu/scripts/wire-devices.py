@@ -10,8 +10,8 @@ Creates, on the given facility:
     id as the device's stream_id (so the declarative RTSPtoWeb seed keeps
     working unchanged) and the ONVIF host/creds embedded in its RTSP URL,
   - a vitals-observation device for the mock HL7 monitor,
-  - the mock camera placed on a demo bed (MOCK_CAMERA_BED, from load_fixtures)
-    with one PTZ preset there, so the bed's TeleICU view has a feed and a
+  - mock camera N placed on Ward A / Bed N (load_fixtures locations) with one
+    PTZ preset there, so each of those beds' TeleICU view has a feed and a
     preset out of the box. Skipped (with a note) if the facility has no such
     bed.
 Prints the gateway id, which goes into GATEWAY_DEVICE_ID
@@ -34,8 +34,18 @@ GATEWAY_HOST = "care-teleicu-gateway.rithviknishad.dev"
 # One of the device_ids the mock HL7 monitor emits (mock_data/hl7-monitor.json
 # covers 192.168.1.11-20); the middleware matches observations on it.
 VITALS_ADDR = "192.168.1.13"
-# (parent location, bed) — both names as load_fixtures creates them.
-MOCK_CAMERA_BED = ("Ward A", "Bed 3")
+# Mock PTZ cameras (k8s/care-teleicu/mock-ptz-cameras.yaml): the address their
+# stream URL carries -> camera number N. Camera 1 also by the Service DNS name
+# it was first onboarded with. Mock camera N goes on MOCK_CAMERA_WARD / Bed N
+# (names as load_fixtures creates them).
+MOCK_CAMERAS = {
+    "mock-ptz-camera.care-teleicu.svc.cluster.local": 1,
+    "10.43.0.101": 1,
+    "10.43.0.102": 2,
+    "10.43.0.103": 3,
+    "10.43.0.104": 4,
+}
+MOCK_CAMERA_WARD = "Ward A"
 MOCK_CAMERA_PRESET = {"name": "Bed View", "ptz": {"x": 0.9, "y": 0.5, "zoom": 0.0}, "sort_index": 1}
 
 facility, user, password = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -61,7 +71,7 @@ def call(method, path, body=None, token=None):
 def vendor(u):
     # RTSP paths are vendor-specific (see docs/src/content/docs/services/care.md); good enough to label.
     p = u.path + ("?" + u.query if u.query else "")
-    if u.hostname.startswith("mock-ptz-camera"):
+    if u.hostname in MOCK_CAMERAS:
         return "Mock PTZ"
     if "/unicaststream/" in p:
         return "MATRIX"
@@ -99,13 +109,20 @@ gateway = ensure(
     {"endpoint_address": GATEWAY_HOST, "insecure": False},
 )
 
-mock_camera = None
+mock_cameras = {}  # camera number -> device id
 for stream_id, stream in streams.items():
     u = urlsplit(stream["channels"]["0"]["url"])
     ven = vendor(u)
-    label = "mock" if ven == "Mock PTZ" else u.hostname
+    n = MOCK_CAMERAS.get(u.hostname)
+    # registered_name is the idempotency key, so it must be unique per camera.
+    # Mock camera 1 keeps the bare name its CARE device was created with.
+    if n:
+        suffix = "" if n == 1 else f" {n}"
+        names = {"registered_name": f"Mock PTZ camera{suffix}", "user_friendly_name": f"Mock PTZ Camera{suffix}"}
+    else:
+        names = {"registered_name": f"{ven} camera ({u.hostname})", "user_friendly_name": f"{ven} Camera"}
     did = ensure(
-        {"care_type": "camera", "manufacturer": ven, "registered_name": f"{ven} camera ({label})", "user_friendly_name": f"{ven} Camera"},
+        {"care_type": "camera", "manufacturer": ven, **names},
         {
             "type": "ONVIF",
             "gateway": gateway,
@@ -115,8 +132,8 @@ for stream_id, stream in streams.items():
             "stream_id": stream_id,
         },
     )
-    if ven == "Mock PTZ":
-        mock_camera = did
+    if n:
+        mock_cameras[n] = did
 
 ensure(
     {"care_type": "vitals-observation", "registered_name": "Mock HL7 Monitor", "user_friendly_name": "HL7 Monitor"},
@@ -131,15 +148,19 @@ def find_location(name, parent=""):
     return next((loc for loc in call("GET", q, token=token)["results"] if loc["name"] == name), None)
 
 
-ward = find_location(MOCK_CAMERA_BED[0])
-bed = ward and find_location(MOCK_CAMERA_BED[1], ward["id"])
-if mock_camera and bed:
+ward = find_location(MOCK_CAMERA_WARD)
+for n, camera in sorted(mock_cameras.items()):
+    where = f"{MOCK_CAMERA_WARD} / Bed {n}"
+    bed = ward and find_location(f"Bed {n}", ward["id"])
+    if not bed:
+        print(f"skipped mock camera {n} placement: no {where} on this facility")
+        continue
     # associate_location 400s when the device is already there, so check first.
-    current = call("GET", f"{dev_path}{mock_camera}/", token=token).get("current_location") or {}
+    current = call("GET", f"{dev_path}{camera}/", token=token).get("current_location") or {}
     if current.get("id") != bed["id"]:
-        call("POST", f"{dev_path}{mock_camera}/associate_location/", {"location": bed["id"]}, token)
-    print(f"placed    {mock_camera}  mock camera on {' / '.join(MOCK_CAMERA_BED)}")
-    presets_path = f"/api/camera_device/{mock_camera}/position_presets/"
+        call("POST", f"{dev_path}{camera}/associate_location/", {"location": bed["id"]}, token)
+    print(f"placed    {camera}  mock camera {n} on {where}")
+    presets_path = f"/api/camera_device/{camera}/position_presets/"
     presets = call("GET", f"{presets_path}?limit=100&location={bed['id']}", token=token)["results"]
     preset = next((p for p in presets if p["name"] == MOCK_CAMERA_PRESET["name"]), None)
     body = {**MOCK_CAMERA_PRESET, "location": bed["id"]}
@@ -148,8 +169,6 @@ if mock_camera and bed:
     else:
         preset = call("POST", presets_path, body, token)
     print(f"preset    {preset['id']}  {MOCK_CAMERA_PRESET['name']}")
-elif mock_camera:
-    print(f"skipped mock camera placement: no {' / '.join(MOCK_CAMERA_BED)} on this facility")
 
 print(f"\nGATEWAY_DEVICE_ID={gateway}")
 print("-> set it in k8s/care-teleicu/care-teleicu.yaml, `just care-teleicu-deploy`, then restart teleicu-middleware + teleicu-celery")

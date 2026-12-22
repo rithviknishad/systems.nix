@@ -75,7 +75,7 @@ export const layers = [
 export const services = [
   { name: "CARE", icon: "hospital", what: "The open-source EMR, tracking develop, with ABDM wired in.", url: `https://care.${d}`, doc: "/services/care/" },
   { name: "Mayfly", icon: "timer", what: "Throwaway CARE instances for agents and people, gone when their time runs out.", url: brand.mayfly, doc: "/mayfly/" },
-  { name: "TeleICU", icon: "camera", what: "Camera gateway, device frontends and a mock PTZ camera for CARE's TeleICU.", url: `https://care-teleicu-gateway.${d}`, doc: "/services/care/" },
+  { name: "TeleICU", icon: "camera", what: "Camera gateway, device frontends and four mock PTZ cameras for CARE's TeleICU.", url: `https://care-teleicu-gateway.${d}`, doc: "/services/care/" },
   { name: "CARE box", icon: "box", what: "CARE on a Raspberry Pi 5, backed up nightly to avocado.", url: `https://care-box.${d}`, doc: "/services/care-box/" },
   { name: "Care apps", icon: "blocks", what: "Frontend-only CARE plugs served for any CARE deployment to load.", url: `https://careapps.${d}`, doc: "/services/careapps/" },
   { name: "Immich", icon: "image", what: "Photos and videos, self-hosted.", url: `https://photos.${d}`, doc: "/platform/kubernetes/" },

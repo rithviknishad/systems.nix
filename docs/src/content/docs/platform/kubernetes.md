@@ -118,8 +118,8 @@ The example secret wires `postgres` and `immich-server` together
 
 [Open Healthcare Network](https://ohc.network) CARE (Django API + React SPA +
 VersityGW object storage + the care-abdm ABDM plug) plus the 10bedicu TeleICU layer (gateway middleware,
-RTSPtoWeb stream server, devices micro-frontend, mock ONVIF camera + vitals
-devices). Deployed with kustomize + sops secrets (`just care-deploy`,
+RTSPtoWeb stream server, devices micro-frontend, four mock ONVIF PTZ cameras on
+pinned ClusterIPs + mock vitals devices). Deployed with kustomize + sops secrets (`just care-deploy`,
 `just care-teleicu-deploy`); public at `https://care.rithviknishad.dev` (one
 origin, path-routed by Traefik to the API, the ABDM MFE, the S3 buckets and
 the SPA; + 4 sibling hosts). Five images are **built on the box with docker**

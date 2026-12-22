@@ -342,7 +342,7 @@ settle-up-mcp-secrets-rekey:
 #   https://care-api.rithviknishad.dev               Django API (TeleICU, admin)
 #   https://care-teleicu-gateway.rithviknishad.dev   TeleICU gateway
 #   https://care-teleicu-devices.rithviknishad.dev   devices micro-frontend
-#   https://mock-ptz-camera.rithviknishad.dev        mock camera web UI (admin/admin)
+#   https://mock-ptz-camera.rithviknishad.dev        mock camera 1 web UI (admin/admin)
 # Custom images are built ON the box with docker (modules/docker.nix) and
 # imported straight into k3s's containerd — no registry. See docs/src/content/docs/services/care.md.
 
@@ -412,7 +412,8 @@ care-abdm-fe-image:
 # k3s ctr needs root.
 care-images be_ref="develop" fe_ref="develop" be_repo="ohcnetwork/care" fe_repo="ohcnetwork/care_fe": (care-backend-image be_ref be_repo) (care-fe-image fe_ref fe_repo) care-abdm-fe-image
 
-# Build + import the TeleICU custom images (devices MFE, mock PTZ camera).
+# Build + import the TeleICU custom images (devices MFE, mock PTZ camera — one
+# image for all four mock cameras, k8s/care-teleicu/mock-ptz-cameras.yaml).
 # The gateway (middleware + celery) and its nginx reverse proxy track the
 # gateway repo's `develop` via the published ghcr :latest images — no build;
 # `kubectl -n care-teleicu rollout restart` picks up a newer develop build.
@@ -451,7 +452,8 @@ care-logs component="care-backend":
 
 # Tail a TeleICU component's logs (teleicu-middleware, teleicu-celery,
 # stream-server, reverse-proxy, teleicu-devices-fe, mock-ptz-camera,
-# mock-vitals-hl7, mock-vitals-ventilator, postgres, redis).
+# mock-ptz-camera-{2,3,4}, mock-vitals-hl7, mock-vitals-ventilator, postgres,
+# redis).
 care-teleicu-logs component="teleicu-middleware":
     KUBECONFIG={{kubeconfig_path}} kubectl -n care-teleicu logs -f deploy/{{component}}
 
