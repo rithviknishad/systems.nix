@@ -1272,6 +1272,41 @@ mailpit-secrets-rekey:
 mailpit-dns:
     cloudflared tunnel route dns avocado mailpit.rithviknishad.dev
 
+# --- restic rest-server: off-box backup target on g8way (k8s/restic) ---------
+# The first backup target on a DIFFERENT disk than avocado's stripe. One
+# htpasswd user per client (--private-repos), 150 GiB cap (--max-size).
+# Clients reach it in-cluster only; a NetworkPolicy admits just their backup
+# Job pods.
+#   http://rest-server.restic.svc.cluster.local:8000/<user>/
+# See docs/src/content/docs/platform/storage.md ("Off-box backups").
+
+# Applies the manifests, then pipes the sops-encrypted htpasswd Secret
+# straight into kubectl (plaintext never touches disk). rest-server re-reads
+# the htpasswd file on change, so no restart.
+# Deploy/upgrade the restic rest-server on g8way (manifests + htpasswd)
+restic-deploy:
+    KUBECONFIG={{kubeconfig_path}} kubectl apply -k k8s/restic
+    sops --decrypt secrets/restic.enc.yaml \
+        | KUBECONFIG={{kubeconfig_path}} kubectl apply -f -
+
+# Show the rest-server pod (and which node it's on) and its volume.
+restic-status:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n restic get pods,svc,pvc -o wide
+
+# Tail the rest-server logs.
+restic-logs:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n restic logs -f deploy/rest-server
+
+# Add a client: `mkpasswd -m bcrypt -s` for the hash, one `<user>:<hash>`
+# line per client (k8s/restic/secret.example.yaml). Redeploy after.
+# Edit the sops-encrypted rest-server htpasswd
+restic-secrets:
+    sops secrets/restic.enc.yaml
+
+# Re-encrypt the rest-server htpasswd after changing recipients in .sops.yaml.
+restic-secrets-rekey:
+    sops updatekeys secrets/restic.enc.yaml
+
 # --- App gallery (Homepage launcher) ------------------------------------------
 # Public launcher listing every exposed app, with cluster/host stats:
 #   https://apps.rithviknishad.dev   public (tunnel, no auth by design)

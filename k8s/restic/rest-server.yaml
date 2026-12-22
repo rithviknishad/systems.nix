@@ -1,0 +1,193 @@
+# restic rest-server — the off-box backup target, on g8way.
+#
+# Deploy:  just restic-deploy        (manifests + the sops htpasswd Secret)
+# Clients: rest:http://<user>:<password>@rest-server.restic.svc.cluster.local:8000/<user>/
+#          one htpasswd user per client; today only `moments` (k8s/moments/backup.yaml).
+#
+# Why g8way: every PVC on avocado sits on one striped, non-redundant pool, so
+# a backup that stays on avocado survives an operator mistake but not a disk
+# failure. g8way has its own disk (240 GB SATA SSD), so this is the first copy
+# of anything that lives on a DIFFERENT machine. It's the "to start with"
+# target the user picked on 2026-12-22. Moving to object storage later means
+# changing RESTIC_REPOSITORY in the client's Secret (and `restic copy` for
+# history); nothing here needs to survive that move.
+#
+# This is the one stateful workload on an agent. fleet.md's rule is
+# "stateless only on the agents", and a backup target is the deliberate
+# exception: the point is that the data is NOT on avocado.
+#
+# Choices:
+#   - rest-server, not SFTP to the g8way host: it needs no host deploy, no
+#     SSH key in the cluster and no g8way-side sops secret. The repo password
+#     (encryption key) never reaches this side: restic encrypts client-side,
+#     so g8way only ever holds ciphertext.
+#   - NOT --append-only. Append-only would stop a compromised avocado from
+#     deleting backups, but avocado is the k3s control plane: anything that
+#     owns it can delete this Deployment and its PVC anyway. All it would buy
+#     is a second retention job with its own credentials. Revisit when the
+#     target moves off-cluster (object storage with object lock).
+#   - --private-repos: each htpasswd user only sees /<user>/, so a later
+#     second client can't read or delete moments' repository.
+#   - --max-size caps the repository at 150 GiB. g8way's pool also holds its
+#     OS, and a full pool breaks the node. Once the cap is hit, backups fail
+#     loudly (BackupCronJobStale) instead of filling the disk. That alert is
+#     the signal to move the target, not to raise the cap.
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: restic
+---
+# local-path-retain + WaitForFirstConsumer: the volume is created on the node
+# the pod lands on (g8way, pinned below) and survives `kubectl delete ns
+# restic`. Size is informational for local-path; --max-size is the real cap.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: rest-server-data
+  namespace: restic
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path-retain
+  resources:
+    requests:
+      storage: 150Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rest-server
+  namespace: restic
+  labels:
+    app.kubernetes.io/name: rest-server
+spec:
+  replicas: 1
+  # RWO volume: never two pods on it.
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: rest-server }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: rest-server }
+    spec:
+      # Opt in to g8way (agents are tainted, see docs/src/content/docs/platform/fleet.md).
+      nodeSelector:
+        kubernetes.io/hostname: g8way
+      tolerations:
+        - key: rithviknishad.dev/opt-in
+          operator: Exists
+          effect: NoSchedule
+      # local-path creates the volume dir 0777, so an unprivileged UID can
+      # write to it (fsGroup doesn't apply to hostPath-backed volumes).
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: rest-server
+          # Pinned by multi-arch index digest; the tag is for humans.
+          image: docker.io/restic/rest-server:0.15.0@sha256:5922067eb6f1ed8a632bc56101677ab4968a3b88a28806423e95ebb5eeecdebb
+          # Bypass the image's entrypoint.sh: it would fall back to --no-auth
+          # when the htpasswd file is missing. Here a missing file fails closed.
+          command: ["rest-server"]
+          args:
+            - --path=/data
+            - --htpasswd-file=/etc/rest-server/htpasswd
+            - --private-repos
+            - --max-size=161061273600 # 150 GiB
+            - --listen=:8000
+          ports:
+            - name: http
+              containerPort: 8000
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: htpasswd
+              mountPath: /etc/rest-server
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+          # Every HTTP path needs auth, so probe the socket.
+          readinessProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: { port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "1000m"
+              memory: "512Mi"
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: rest-server-data }
+        # From secrets/restic.enc.yaml (`just restic-deploy`); rest-server
+        # re-reads the file when it changes, so adding a user needs no restart.
+        - name: htpasswd
+          secret:
+            secretName: rest-server-htpasswd
+            defaultMode: 0440
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rest-server
+  namespace: restic
+  labels:
+    app.kubernetes.io/name: rest-server
+spec:
+  selector: { app.kubernetes.io/name: rest-server }
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+---
+# Default-deny ingress, then exactly one door: the backup Job pods of each
+# client namespace. Nothing else in the cluster can even open a connection,
+# on top of rest-server's own auth. Egress stays open (k3s enforces
+# NetworkPolicy via kube-router, on whichever node hosts the pod).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: restic
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-backup-clients
+  namespace: restic
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: rest-server }
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: moments
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: moments-backup
+      ports:
+        - protocol: TCP
+          port: 8000

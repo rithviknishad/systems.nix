@@ -84,8 +84,10 @@ Mitigations baked into the system:
 - **care-box** (CARE on the Pi lumine) is pulled to avocado nightly into
   `/var/lib/care-box-backups` (7 days kept), so its only off-Pi copy lives
   here. See [CARE in a box](/services/care-box/#backups).
-- **Off-box backups** via `zfs send` are the intended safety net (set these up —
-  see the post-install checklist in [Deployment](/platform/deployment/)).
+- **Off-box backups**: a restic repository on g8way's own disk
+  ([below](#off-box-backups-restic-to-g8way)) for the services wired to it.
+  `zfs send` of the whole pool is still the intended general safety net (see
+  the post-install checklist in [Deployment](/platform/deployment/)).
 - **Weekly scrubs** catch silent corruption early (`modules/zfs.nix`).
 - The [monitoring stack](/platform/monitoring/) treats ZFS pool state and SMART health
   as the highest-priority alerts: `ZFSPoolNotOnline`, `ZFSPoolFaulted`, and
@@ -228,6 +230,54 @@ just backups-protect    # idempotent; patches *-db-backups PVs to Retain
 > move too and each would need a **copy of its database credentials** in the
 > new namespace. That duplication drifts the moment a password is rotated.
 > `Retain` fixes the actual failure mode without that ongoing cost.
+
+## Off-box backups (restic to g8way)
+
+Everything above stays on avocado's stripe, so it survives a mistake but not
+a dead disk. The first copy on a **different machine** is a
+[restic](https://restic.net) repository on **g8way**'s own SSD, served by
+`rest-server` (`k8s/restic/`, namespace `restic`).
+
+```mermaid
+flowchart LR
+    subgraph avocado
+        job[client backup CronJob<br/>restic, encrypts]
+        pvc[(client PVC, read-only)]
+        pvc --> job
+    end
+    subgraph g8way
+        rs[rest-server :8000<br/>--private-repos, --max-size 150 GiB]
+        vol[(rest-server-data<br/>local-path-retain)]
+        rs --> vol
+    end
+    job -->|rest:http://user:pw@rest-server.restic.svc:8000/user/| rs
+```
+
+- **Client-side encryption.** restic encrypts before sending. g8way only
+  ever holds ciphertext; each client's repo password lives in that client's
+  sops secret, so the admin key can always recover it from git.
+- **One htpasswd user per client**, in `secrets/restic.enc.yaml`. With
+  `--private-repos` a user can only reach `/<user>/`, and a NetworkPolicy
+  admits only pods labelled as that client's backup Job.
+- **150 GiB cap** (`--max-size`). g8way's pool also holds its OS, and a
+  full pool breaks the node. At the cap, backups fail and
+  `BackupCronJobStale` fires. That's the signal to move the target, not to
+  raise the cap.
+- **Not append-only.** avocado is the k3s control plane, so whatever owns it
+  can delete this Deployment and its volume anyway. Append-only would only
+  add a second retention job. Revisit once the target moves off-cluster.
+- **It's a stopgap**, by choice. Moving to object storage (S3, B2, R2) later
+  means changing each client's `RESTIC_REPOSITORY` and, to keep history,
+  `restic copy`.
+
+It's also the one stateful workload on an agent: see
+[The fleet](/platform/fleet/#how-scheduling-works).
+
+```sh
+just restic-deploy     # manifests + the sops htpasswd Secret
+just restic-status     # pod (on g8way), service, volume
+just restic-secrets    # add a client: one `<user>:<bcrypt>` line
+```
 
 ## Metrics
 

@@ -79,7 +79,7 @@ spec:
             # own. Pods anywhere else are counted as "other". Add a new
             # workload's namespace here when adding it to k8s/.
             - name: PULSE_PUBLIC_NAMESPACES
-              value: "default,kube-system,monitoring,pulse,mayfly,attic,care,careapps,care-passkey,care-plugs-test,care-teleicu,homepage,immich,kite,mailpit,onvif-console,settle-up-mcp,storage,suchi,zerodha-kite"
+              value: "default,kube-system,monitoring,pulse,mayfly,attic,care,careapps,care-passkey,care-plugs-test,care-teleicu,homepage,immich,kite,mailpit,onvif-console,restic,settle-up-mcp,storage,suchi,zerodha-kite"
           securityContext:
             runAsUser: 65534
             runAsGroup: 65534

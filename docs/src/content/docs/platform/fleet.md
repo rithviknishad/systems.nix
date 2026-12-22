@@ -1,14 +1,15 @@
 ---
 title: "Cluster nodes"
-description: "The flake now defines three NixOS hosts. avocado is still the whole show: the only k3s server and the home of every workload and PVC. g8way and headless are k3s agents (workers), brought up one layer…"
+description: "The flake now defines three NixOS hosts. avocado is still the whole show: the only k3s server and the home of every workload and PVC but one. g8way and headless are k3s agents (workers), brought up one layer…"
 sidebar:
   label: "The fleet"
   order: 2
 ---
 
 The flake now defines **three NixOS hosts**. `avocado` is still the whole
-show: the only k3s server and the home of every workload and PVC. `g8way` and
-`headless` are k3s **agents** (workers), brought up one layer at a time.
+show: the only k3s server and the home of every workload and PVC, except the
+off-box backup target on g8way. `g8way` and `headless` are k3s **agents**
+(workers), brought up one layer at a time.
 
 :::note[Where things stand]
 Both g8way and headless now run NixOS (installed
@@ -23,7 +24,7 @@ tailnet. Details per phase [below](#phased-rollout).
 
 | | `avocado` | `g8way` | `headless` |
 |---|---|---|---|
-| Role | k3s **server** (control plane, embedded etcd), all workloads + PVCs, kiosk | k3s **agent** + **jumpbox** (Cinnamon desktop, cluster tools) | k3s **agent**, **disposable** (no state, no display) |
+| Role | k3s **server** (control plane, embedded etcd), all workloads + PVCs (but the backup target's), kiosk | k3s **agent** + **jumpbox** (Cinnamon desktop, cluster tools) + restic **backup target** ([Storage](/platform/storage/#off-box-backups-restic-to-g8way)) | k3s **agent**, **disposable** (no state, no display) |
 | Hardware | Intel i7-8550U, UEFI | Intel NUC5i3RYB (i3-5010U 2C/4T), 16 GB | HP 348 G7 laptop (i3-8130U 2C/4T), 16 GB |
 | Disk(s) | WD 120 GB + Crucial 250 GB SATA, ZFS **stripe** | Gigabyte GP-GSTFS31240GNTD 240 GB SATA SSD, single-disk ZFS | Samsung PM951 256 GB NVMe, single-disk ZFS, **SMART FAILED** |
 | LAN NIC | `enp2s0` | `enp0s25` (Intel I218-V) | `enp1s0` (Realtek RTL8111) |
@@ -321,6 +322,12 @@ spec:
 Only stateless workloads with registry-pulled images belong there, and on
 headless, only things that are fine to lose along with its disk.
 
+**The one exception is the backup target.** g8way runs restic's
+`rest-server` (`k8s/restic/`) with a `local-path-retain` volume on its own
+SSD, because the whole point is that the copy is *not* on avocado's stripe.
+Losing g8way loses only that copy, never the data it protects. See
+[Storage](/platform/storage/#off-box-backups-restic-to-g8way).
+
 What that means for the system pods:
 
 - **ServiceLB stays on avocado.** The `svclb-*` DaemonSets only tolerate the
@@ -404,7 +411,8 @@ applies to each recipe.
   headless each have one disk; avocado's pool is a stripe across two. Any
   disk failure loses that host's whole pool, OS included.
 - **avocado is still a single point of failure.** It's the only k3s server
-  (embedded etcd with one member) and holds every PVC. The agents add compute,
-  not resilience. If avocado is down, the cluster is down.
+  (embedded etcd with one member) and holds every PVC but the backup
+  target's. The agents add compute and one backup copy, not resilience. If
+  avocado is down, the cluster is down.
 - **Tailnet dependency (after phase 3).** Node traffic and flannel ride
   Tailscale, so a Tailscale outage on a node takes it out of the cluster.

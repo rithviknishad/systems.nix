@@ -47,8 +47,10 @@ Everything uses the built-in **local-path** provisioner, which carves
 PersistentVolumes out of the host filesystem under `/var` — i.e. on the ZFS
 `rpool`. Consequences worth repeating:
 
-- PVCs are **ReadWriteOnce** and node-local (fine — there's one node).
-- All PVC data sits on the **no-redundancy** [ZFS stripe](/platform/storage/). Capacity
+- PVCs are **ReadWriteOnce** and node-local: a local-path volume is pinned
+  to the node it was created on. Every PVC is on avocado except the backup
+  target's, on g8way ([below](#restic-rest-server-off-box-backup-target--k8srestic)).
+- All PVC data on avocado sits on the **no-redundancy** [ZFS stripe](/platform/storage/). Capacity
   and disk health are alerted on by the [monitoring stack](/platform/monitoring/).
 
 ## Ingress model
@@ -249,6 +251,18 @@ from the logs. Public at `https://suchi.rithviknishad.dev` with its own auth
 and **no** Cloudflare Access gate (the mobile app needs direct API access);
 in-cluster at `http://suchi.suchi.svc:8000`. `just suchi-deploy`. Documented on
 its own [suchi](/services/suchi/) page.
+
+### restic rest-server (off-box backup target) — `k8s/restic/`
+
+[rest-server](https://github.com/restic/rest-server) in namespace `restic`,
+**pinned to g8way** (toleration + nodeSelector) with a `local-path-retain`
+volume on g8way's own SSD: the first backup copy that isn't on avocado's
+stripe. Upstream image pinned by digest. One htpasswd user per client
+(`--private-repos`), capped at 150 GiB (`--max-size`), and a NetworkPolicy
+that admits only the clients' backup Job pods. Clients encrypt with restic
+before sending, so g8way holds only ciphertext. The htpasswd comes from
+`secrets/restic.enc.yaml` (`just restic-deploy`). Details and trade-offs:
+[Storage](/platform/storage/#off-box-backups-restic-to-g8way).
 
 ### Mailpit (SMTP sink) — `k8s/mailpit/`
 

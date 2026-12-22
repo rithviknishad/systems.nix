@@ -135,6 +135,16 @@ creation_rules:
           - *admin
           - *avocado
 
+  # restic rest-server (k8s/restic, on g8way) k8s Secret: the htpasswd file,
+  # one bcrypt line per backup client. Decrypted at deploy time
+  # (`just restic-deploy`) on the admin machine; g8way never needs a key for
+  # it (the Secret reaches its pod through the API server).
+  - path_regex: secrets/restic\.enc\.yaml$
+    key_groups:
+      - age:
+          - *admin
+          - *avocado
+
   # lumine (Raspberry Pi, CARE in a box at care-box.rithviknishad.dev; see
   # docs/src/content/docs/services/care-box.md). Its env file and its own cloudflared tunnel credentials.
   # Deliberately NOT encrypted to lumine: avocado/the Mac are its control

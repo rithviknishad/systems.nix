@@ -1,0 +1,7 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - rest-server.yaml
+# The htpasswd Secret is NOT listed here: it lives sops-encrypted in
+# secrets/restic.enc.yaml and `just restic-deploy` pipes it straight into
+# kubectl (plaintext never touches disk). Its shape: secret.example.yaml.

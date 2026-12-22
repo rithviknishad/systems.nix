@@ -40,6 +40,7 @@ k8s/
   care/  care-teleicu/    CARE with ABDM, and the TeleICU stack
   mayfly/                 throwaway instances: server, reaper, shared Postgres, fence
   pulse/                  the live summary for the landing page: writer + nginx
+  restic/                 rest-server on g8way: the off-box backup target
   immich/  kite/  suchi/  mailpit/  attic/  homepage/  …   one directory per workload
 
 secrets/                  sops-encrypted secrets
