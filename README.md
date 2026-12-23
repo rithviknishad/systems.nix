@@ -11,7 +11,7 @@ tools + kubeconfig). Since 2026-11-04 both are **joined to k3s** over the
 tailnet, tainted so that nothing schedules there unless it opts in.
 A third agent, **mars** (Dell laptop), joined the same way on 2026-12-23;
 unlike headless, workloads pinned to it may keep their volumes there.
-avocado stays the only k3s server and keeps every workload.
+avocado stays the only k3s server and keeps nearly every workload.
 See [The fleet](https://systems.rithviknishad.dev/platform/fleet/).
 
 ## Layout

@@ -15,7 +15,7 @@ repo is the source of truth, and the docs you're reading live in it too.
 
 | Machine | Role | Hardware | Notes |
 |---|---|---|---|
-| `avocado` | k3s **server** and home of every workload and volume | Intel i7-8550U (4C/8T), 32 GB, two SATA SSDs | ZFS stripe (no redundancy); its screen is a btop kiosk |
+| `avocado` | k3s **server** and home of nearly every workload and volume | Intel i7-8550U (4C/8T), 32 GB, two SATA SSDs | ZFS stripe (no redundancy); its screen is a btop kiosk |
 | `g8way` | k3s **agent** and jumpbox | Intel NUC5i3RYB (2C/4T), 16 GB | Cinnamon desktop with the cluster tools |
 | `headless` | k3s **agent**, disposable | HP 348 G7 laptop (2C/4T), 16 GB | Its NVMe reports SMART FAILED, so it holds nothing |
 | `mars` | k3s **agent** | Dell Latitude 5520 laptop (4C/8T), 16 GB | Healthy disk, so workloads pinned to it may keep their volumes there |
@@ -45,6 +45,8 @@ together.
   [Kite](/services/kite/), [Suchi](/services/suchi/),
   [Mailpit](/services/mailpit/), MCP servers, an [Attic](/services/attic/)
   Nix cache and an [app gallery](/services/apps/).
+- [ps5-watch](/services/ps5-watch/), an experiment that checks by camera
+  whether the PS5 is in its place.
 - **[Pulse](/platform/pulse/)**, the read-only live summary behind this
   site's front page.
 

@@ -760,6 +760,24 @@ data:
         alerts:
           - type: ntfy
 
+      # --- Home --------------------------------------------------------------
+      # Is the PS5 in its place? (k8s/ps5-watch, a camera check.) Not a health
+      # probe: "up" means the PS5 is seen where it belongs. "unknown" (camera
+      # offline, moved or blocked) fails too, since nobody can vouch for it
+      # then; the condition on the status page shows which one it is. The
+      # service only changes its answer after 3 equal readings (~90 s), so
+      # someone at the desk doesn't trip this.
+      - name: ps5
+        group: home
+        url: "http://ps5-watch.ps5-watch.svc:8080/ps5"
+        interval: 1m
+        conditions:
+          - "[STATUS] == 200"
+          - "[BODY].state == present"
+        alerts:
+          - type: ntfy
+            description: "The PS5 isn't seen in its place"
+
       # --- ABDM sandbox (third-party, not ours) ------------------------------
       # External ABDM APIs we don't control. "Up" = the host is REACHABLE and
       # not returning a server error: [CONNECTED] guards the unreachable case
@@ -848,7 +866,7 @@ spec:
         app.kubernetes.io/name: gatus
       annotations:
         # Bump to roll the pod when the config changes.
-        checksum/config: config-v49
+        checksum/config: config-v50
     spec:
       securityContext:
         runAsNonRoot: true

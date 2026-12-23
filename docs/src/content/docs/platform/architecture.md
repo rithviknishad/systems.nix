@@ -10,7 +10,7 @@ detail on one of these layers.
 
 :::note[The flake now holds four hosts]
 `avocado` (below) is still the only k3s
-server and runs every workload. `g8way` (NUC jumpbox) and `headless`
+server and runs nearly every workload. `g8way` (NUC jumpbox) and `headless`
 (disposable laptop) are k3s agents. Both run NixOS with sops and Tailscale,
 and g8way has a Cinnamon jumpbox desktop. Since 2026-11-04 they've been
 joined to k3s over the tailnet, tainted opt-in only. `mars` (a Dell laptop)

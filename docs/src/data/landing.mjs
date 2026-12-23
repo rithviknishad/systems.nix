@@ -16,7 +16,7 @@ export const fleet = [
       ["Disks", "120 + 250 GB SATA, ZFS stripe"],
       ["OS", "NixOS unstable"],
     ],
-    line: "Runs every workload and holds every volume. Its own screen is a btop kiosk that never sleeps.",
+    line: "Runs nearly every workload and holds nearly every volume. Its own screen is a btop kiosk that never sleeps.",
     doc: "/platform/fleet/",
   },
   {

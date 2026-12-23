@@ -336,6 +336,7 @@ group (`ui.default-sort-by: group`):
 | `ohcnetwork/careapps` | [careapps](/services/careapps/) plug hosts: each plug's public `remoteEntry.js` (`care_dental_fe`, `care_io_balance_fe`, `care_pressure_sore_fe`) | 200 + TLS-expiry | `avocado-alerts` |
 | `ohcnetwork/teleicu/cameras` | The four [mock PTZ cameras](/services/care/#mock-ptz-cameras) at their pinned IPs (`10.43.0.101`–`104`, port 80) + camera 1's public edge, and the physical ONVIF cameras (`matrix-cctv`, `prama-cctv`, `cpplus-cctv`) as raw TCP connects to RTSP `:554` | mock: reachable + non-5xx; physical: `[CONNECTED] == true` | `avocado-alerts` |
 | `nodes` | The k3s agents [g8way, headless and mars](/platform/fleet/): node-exporter's `http://<host>.orthrus-bass.ts.net:9100/`, every 1m | `[STATUS] == 200` (host + tailnet up) | `avocado-alerts` |
+| `home` | `ps5`: is the PS5 in its place, by camera ([ps5-watch](/services/ps5-watch/) `/ps5`) | `[BODY].state == present`; not a health check | `avocado-alerts` |
 | `ABDM-SBX` | ABDM **sandbox**: NHPR (`/v4/`) / ABHA / HIECM | reachable + non-5xx | `avocado-abdm` (prio 4) |
 | `ABDM-LIVE` | ABDM **live**: NHPR (`/v4/`) / ABHA / HIECM | reachable + non-5xx | `avocado-abdm` (prio 5) |
 
@@ -363,7 +364,7 @@ Two independent pipelines push to ntfy across two topics:
 
 | Topic | Fed by |
 |---|---|
-| `avocado-alerts` | Alertmanager bridge + Gatus `internal`/`public`/`ohcnetwork/*`/`nodes` groups |
+| `avocado-alerts` | Alertmanager bridge + Gatus `internal`/`public`/`ohcnetwork/*`/`nodes`/`home` groups |
 | `avocado-abdm` | Gatus `ABDM-SBX`/`ABDM-LIVE` groups (third-party, kept separate) |
 
 > Topic names are set in `ntfy-alertmanager.yaml` and `gatus.yaml` (top-level

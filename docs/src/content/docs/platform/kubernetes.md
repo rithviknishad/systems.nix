@@ -1,13 +1,13 @@
 ---
 title: "Kubernetes (k3s)"
-description: "avocado runs the k3s control plane (modules/k3s.nix) and every workload. g8way, headless and mars join as tainted agents (modules/k3s-agent.nix) over the tailnet; see Cluster nodes for how scheduling works…"
+description: "avocado runs the k3s control plane (modules/k3s.nix) and nearly every workload. g8way, headless and mars join as tainted agents (modules/k3s-agent.nix) over the tailnet; see Cluster nodes for how scheduling works…"
 sidebar:
   label: "Kubernetes"
   order: 8
 ---
 
 `avocado` runs the [k3s](https://k3s.io) control plane (`modules/k3s.nix`)
-and every workload. g8way, headless and mars join as tainted **agents**
+and nearly every workload. g8way, headless and mars join as tainted **agents**
 (`modules/k3s-agent.nix`) over the tailnet; see
 [Cluster nodes](/platform/fleet/) for how scheduling works across them. Workloads
 live under `k8s/`.
@@ -49,9 +49,8 @@ PersistentVolumes out of the host filesystem under `/var` — i.e. on the ZFS
 
 - PVCs are **ReadWriteOnce** and node-local: a local-path volume is pinned
   to the node it was created on. Every PVC is on avocado except the backup
-  target's, on g8way ([below](#restic-rest-server-off-box-backup-target--k8srestic)).
-  A workload pinned to mars would keep its PVC there, on a healthy but
-  single disk ([How scheduling works](/platform/fleet/#how-scheduling-works)).
+  target's, on g8way ([below](#restic-rest-server-off-box-backup-target--k8srestic)),
+  and [ps5-watch](/services/ps5-watch/)'s, on mars: a healthy but single disk ([How scheduling works](/platform/fleet/#how-scheduling-works)).
 - All PVC data on avocado sits on the **no-redundancy** [ZFS stripe](/platform/storage/). Capacity
   and disk health are alerted on by the [monitoring stack](/platform/monitoring/).
 
@@ -326,6 +325,16 @@ Postgres app database (`local-path-retain`). It reads CARE as `metabase_ro`
 (`just metabase-setup`). The role is kept by an hourly CronJob in
 `k8s/care-analytics/` (namespace `care`). Secrets:
 `secrets/{care-analytics,metabase}.enc.yaml`.
+
+### ps5-watch (is the PS5 in its place?) — `k8s/ps5-watch/`
+
+[ps5-watch](/services/ps5-watch/) is an experiment, and the first workload on
+**mars**: it checks one spot through the physical TeleICU camera with a small
+vision model (CPU only) and answers `GET /ps5`, in-cluster only. Gatus turns
+that into the `home/ps5` entry on the status page. Stock `python:3.13-slim`;
+an init container puts hash-pinned packages and the model on its volume, so
+there is no image to build or import. Secret: `secrets/ps5-watch.enc.yaml`
+(`just ps5-deploy`).
 
 ### Mayfly (throwaway CARE instances) — `k8s/mayfly/`
 

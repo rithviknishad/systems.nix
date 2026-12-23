@@ -180,6 +180,15 @@ creation_rules:
           - *admin
           - *avocado
 
+  # ps5-watch (k8s/ps5-watch) k8s Secret: the ID of the camera stream it
+  # reads. A full k8s Secret manifest, decrypted at deploy time
+  # (`just ps5-deploy`); encrypted to avocado too for consistency.
+  - path_regex: secrets/ps5-watch\.enc\.yaml$
+    key_groups:
+      - age:
+          - *admin
+          - *avocado
+
   # lumine (Raspberry Pi, CARE in a box at care-box.rithviknishad.dev; see
   # docs/src/content/docs/services/care-box.md). Its env file and its own cloudflared tunnel credentials.
   # Deliberately NOT encrypted to lumine: avocado/the Mac are its control

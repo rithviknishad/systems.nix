@@ -1,0 +1,156 @@
+# ps5-watch: is the PS5 in its place? An experiment on the physical TeleICU
+# camera. See docs: services/ps5-watch.
+#
+# One pod reads a frame every 30 s through RTSPtoWeb (care-teleicu), compares
+# the PS5's spot with a reference frame (DINOv2-small, CPU only) and answers
+# GET /ps5. Gatus asserts on that, which puts it on status.rithviknishad.dev.
+#
+# No Ingress on purpose: the answer is public through Gatus, the pictures are
+# not served anywhere.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ps5-watch
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+# Holds the Python packages and the model (both re-downloadable) and the
+# reference frames (photos of a private room; `just ps5-calibrate` makes new
+# ones). Nothing here needs a backup.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ps5-watch-data
+  namespace: ps5-watch
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests: { storage: 2Gi }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ps5-watch
+  namespace: ps5-watch
+spec:
+  replicas: 1
+  # RWO volume: never two pods on it.
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: ps5-watch }
+  template:
+    metadata:
+      labels: { app: ps5-watch }
+    spec:
+      # On mars: it's idle, has a healthy disk for the volume, and has the
+      # newest CPU here. Agents are tainted (docs: platform/fleet).
+      nodeSelector: { kubernetes.io/hostname: mars }
+      tolerations:
+        - { key: rithviknishad.dev/opt-in, operator: Exists, effect: NoSchedule }
+      automountServiceAccountToken: false
+      # local-path creates the volume dir 0777, so an unprivileged UID can
+      # write to it.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      initContainers:
+        - name: setup
+          image: &image docker.io/library/python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+          command: [sh, /app/setup.sh]
+          env: &env
+            - { name: HOME, value: /tmp }
+            - { name: PYTHONDONTWRITEBYTECODE, value: "1" }
+            - { name: PYTHONPATH, value: /data/env }
+            - { name: PS5_WATCH_MODEL, value: /data/dinov2-small.onnx }
+            - { name: PS5_WATCH_REFERENCES, value: /data/references }
+            - name: PS5_WATCH_STREAM_ID
+              valueFrom: { secretKeyRef: { name: ps5-watch-secret, key: STREAM_ID } }
+          securityContext: &locked
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: "2", memory: 512Mi }
+          volumeMounts: &mounts
+            - { name: data, mountPath: /data }
+            - { name: app, mountPath: /app, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+      containers:
+        - name: ps5-watch
+          image: *image
+          command: [python3, -u, /app/ps5watch.py, serve]
+          env: *env
+          ports: [{ name: http, containerPort: 8080 }]
+          securityContext: *locked
+          # /healthz fails when no reading has finished for 3 minutes. An
+          # offline camera still finishes readings (as "unknown"), so it
+          # doesn't restart the pod.
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 30
+          # The limit leaves room for a second copy of the model: `just
+          # ps5-check` and `ps5-selftest` run next to the server (~400 MB each).
+          resources:
+            requests: { cpu: 100m, memory: 400Mi }
+            limits: { cpu: "2", memory: 1Gi }
+          volumeMounts: *mounts
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: ps5-watch-data }
+        - name: app
+          configMap: { name: ps5-watch }
+        - name: tmp
+          emptyDir: { sizeLimit: 256Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ps5-watch
+  namespace: ps5-watch
+spec:
+  selector: { app: ps5-watch }
+  ports: [{ name: http, port: 8080, targetPort: http }]
+---
+# In: Gatus only. Out: DNS, the stream server, and HTTPS to the internet for
+# the first start's downloads (not to anything on the LAN or tailnet).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ps5-watch
+  namespace: ps5-watch
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: monitoring }
+      ports:
+        - { protocol: TCP, port: 8080 }
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: care-teleicu }
+          podSelector:
+            matchLabels: { app: stream-server }
+      ports:
+        - { protocol: TCP, port: 8080 }
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10]
+      ports:
+        - { protocol: TCP, port: 443 }

@@ -44,6 +44,7 @@ k8s/
   restic/                 rest-server on g8way: the off-box backup target
   moments/                Immich v4 + its settings + nightly restic backup
   metabase/               BI over CARE (and any Postgres), behind its own login
+  ps5-watch/              is the PS5 in its place? camera + small vision model, on mars
   care-analytics/         (namespace care) the read-only DB role Metabase uses
   immich/  kite/  suchi/  mailpit/  attic/  homepage/  …   one directory per workload
 

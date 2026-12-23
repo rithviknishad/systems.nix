@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ps5-watch.yaml
+# The code ships as a ConfigMap whose name gets a content hash, so editing any
+# of these rolls the pod on the next `just ps5-deploy`.
+configMapGenerator:
+  - name: ps5-watch
+    namespace: ps5-watch
+    files:
+      - ps5watch.py
+      - selftest.py
+      - config.toml
+      - requirements.txt
+      - setup.sh
+# The ps5-watch-secret Secret is NOT here: it lives sops-encrypted in
+# secrets/ps5-watch.enc.yaml and is applied by `just ps5-deploy`.

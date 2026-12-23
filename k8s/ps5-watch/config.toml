@@ -1,0 +1,29 @@
+# ps5-watch settings. The camera's stream ID comes from the ps5-watch-secret
+# Secret; the camera's password never leaves RTSPtoWeb.
+
+[stream]
+server = "http://stream-server.care-teleicu.svc:8080"
+
+[watch]
+every = 30  # seconds between readings
+confirm = 3 # equal readings before a change counts
+
+[place]
+frame = [1280, 720]
+# The part of the frame the model sees: the PS5 plus some desk around it.
+roi = [300, 270, 868, 676]
+# The PS5's outline, in frame pixels. Redraw it if the camera or the PS5's
+# usual spot changes, deploy, then `just ps5-calibrate --replace`.
+outline = [
+  [398, 368], [368, 402], [368, 445], [520, 530], [715, 628],
+  [765, 582], [806, 520], [772, 496], [600, 450],
+]
+
+[detector]
+threads = 2
+grid = [42, 30] # patches of 14 px; keep the roi's aspect ratio
+# Median patch similarity to the reference, 0..1. On the test pictures the PS5
+# scored 0.91+ in place and 0.67 or less when gone; the surroundings scored
+# 0.92+ normally and 0.43 or less with the camera moved or blocked.
+ps5_min = 0.80
+around_min = 0.70

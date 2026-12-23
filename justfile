@@ -988,6 +988,38 @@ onvif-console-status:
 onvif-console-logs:
     KUBECONFIG={{kubeconfig_path}} kubectl -n onvif-console logs -f deploy/onvif-console
 
+# --- ps5-watch: is the PS5 in its place? (k8s/ps5-watch) ---------------------
+# An experiment on the physical TeleICU camera; its answer is the `home/ps5`
+# entry on status.rithviknishad.dev. See docs/src/content/docs/services/ps5-watch.md.
+
+# Apply the manifests, then the sops-encrypted Secret (the camera's stream ID).
+# Editing the code or config.toml changes the ConfigMap's hash, so this alone
+# rolls the pod. The first start downloads ~300 MB of packages and the model.
+ps5-deploy:
+    KUBECONFIG={{kubeconfig_path}} kubectl apply -k k8s/ps5-watch
+    sops --decrypt secrets/ps5-watch.enc.yaml \
+        | KUBECONFIG={{kubeconfig_path}} kubectl apply -f -
+    KUBECONFIG={{kubeconfig_path}} kubectl -n ps5-watch rollout status deploy/ps5-watch --timeout=600s
+
+# Pod state, the state changes it logged, and the current answer.
+ps5-status:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n ps5-watch get pods,pvc
+    KUBECONFIG={{kubeconfig_path}} kubectl -n ps5-watch logs deploy/ps5-watch -c ps5-watch --tail=20
+    KUBECONFIG={{kubeconfig_path}} kubectl -n ps5-watch exec deploy/ps5-watch -c ps5-watch -- python3 -c 'import urllib.request as r; print(r.urlopen("http://localhost:8080/ps5").read().decode())'
+
+# One fresh reading, without waiting for the loop (exit 1 = absent, 2 = unknown).
+ps5-check:
+    -KUBECONFIG={{kubeconfig_path}} kubectl -n ps5-watch exec deploy/ps5-watch -c ps5-watch -- python3 /app/ps5watch.py check
+
+# Save the current frame as a reference. The PS5 must be in place! References
+# add up (day, night, ...); `just ps5-calibrate --replace` drops the old ones.
+ps5-calibrate *args:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n ps5-watch exec deploy/ps5-watch -c ps5-watch -- python3 /app/ps5watch.py calibrate {{args}}
+
+# Run the detector on edited copies of the reference (gone, dark, blocked, ...).
+ps5-selftest:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n ps5-watch exec deploy/ps5-watch -c ps5-watch -- python3 /app/ps5watch.py selftest
+
 # --- Attic (self-hostable Nix binary cache) ----------------------------------
 # A single `atticd` (API + GC) backed by SQLite + a local NAR/chunk store on one
 # PVC. Public image (ghcr.io/zhaofengli/attic), so no build-on-box step. Gated
