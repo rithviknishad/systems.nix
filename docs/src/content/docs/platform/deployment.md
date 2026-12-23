@@ -34,7 +34,7 @@ nix run github:nix-community/nixos-anywhere -- \
 
 ### Installing from avocado (`--build-on local`)
 
-[g8way and headless](/platform/fleet/) were installed by running nixos-anywhere
+[g8way, headless and mars](/platform/fleet/) were installed by running nixos-anywhere
 **on avocado** and building there, rather than on the target:
 
 ```sh
@@ -51,12 +51,15 @@ nix run github:nix-community/nixos-anywhere -- \
   nothing has to build inside the target's RAM-only installer. This only
   works from an x86_64 Linux machine, not the arm64 Mac.
 - The cost is the copy. The ~2.3 GiB closure took about 23 minutes to upload
-  over the LAN, so a long, quiet copy step is normal.
+  over the LAN, so a long, quiet copy step is normal. mars's (2026-12-23)
+  took about 13 minutes all told: the installer fetched ~700 paths from
+  cache.nixos.org itself, and only ~70 crossed the LAN.
 - `--ssh-option ControlPath=none` works around the
   [ControlMaster bug](#ssh-controlmaster-bug-on-avocado) when running from
   avocado.
 - `--kexec-extra-flags "--kexec-syscall"` is only needed on hardware that
-  hangs at kexec (below). headless installed without it.
+  hangs at kexec (below). headless installed without it. mars used it from
+  the start, since its Ubuntu live USB ran the same 7.0 kernel.
 
 ### Install pitfalls
 
@@ -68,18 +71,31 @@ nix run github:nix-community/nixos-anywhere -- \
   `kexec_load` syscall instead of the auto-picked `kexec_file_load`. If a
   target goes silent right after the kexec step, power-cycle it and retry
   with that flag.
+- **The firmware may not boot the new install.** systemd-boot registers its
+  EFI entry, but mars's Dell firmware left it at the *end* of `BootOrder`,
+  behind stale entries from earlier installs and the network/HTTPS boot
+  options. On reboot it booted the USB stick, and without the stick it sat in
+  HTTPS boot. Boot once from the firmware's one-time menu (F12 on Dell), then
+  put the new entry first, with the firmware's own entry for the disk as a
+  fallback:
+  ```sh
+  efibootmgr                      # find the new "Linux Boot Manager" on the new ESP
+  efibootmgr -o <new>,<disk>,...  # the rest in their old order
+  ```
+  NixOS doesn't touch `BootOrder` again after the install, so this sticks.
 - **A reinstall changes the SSH host key**, and therefore the age recipient of
-  hosts that decrypt with it (g8way/headless). Update `.sops.yaml` and rekey
+  hosts that decrypt with it (g8way/headless/mars). Update `.sops.yaml` and rekey
   before deploying the sops layer again (see
   [Secrets](/platform/secrets/#per-host-recipients-and-files)).
 
 ### Post-install checklist
 
 - [ ] SSH back in as `rithviknishad`.
-- [ ] Set the UEFI boot order to the new pool's disk (the `sda` ESP).
+- [ ] Check the UEFI boot order: the new ESP's entry first (see the pitfall
+      above; some firmware appends it last).
 - [ ] `sudo tailscale up` to (re)join the tailnet.
 - [ ] Provision the host **age key** at `/var/lib/sops-nix/key.txt` so
-      [secrets](/platform/secrets/) decrypt. (avocado only. g8way/headless decrypt
+      [secrets](/platform/secrets/) decrypt. (avocado only. The agents decrypt
       with their SSH host key: add its recipient to `.sops.yaml` and rekey
       instead.)
 - [ ] Set up **off-box `zfs send` backups** — the pool has no redundancy.
@@ -121,7 +137,7 @@ The `justfile` defaults to avocado, but its `host` and `addr` variables can be
 overridden on the command line. `host` picks the flake output
 (`.#<host>`); `addr` is where SSH connects (as `root@<addr>`, or
 `rithviknishad@<addr>` for `just ssh`). This is how
-[g8way and headless](/platform/fleet/) are handled:
+[the agents](/platform/fleet/) are handled:
 
 ```sh
 just host=g8way eval                                    # evaluate .#g8way locally
@@ -139,7 +155,7 @@ just host=g8way  addr=192.168.165.36 ssh-root
   to `kubeconfig`: it reads `/etc/rancher/k3s/k3s.yaml` from `<addr>`, and
   only avocado has one.
 
-### Deploying to g8way and headless
+### Deploying to the agents
 
 `just deploy` builds **on the target** (`--build-host`). For the new hosts we
 build on avocado instead and push the result, the same trade as the install.
@@ -151,6 +167,10 @@ it from avocado, with no `--build-host`:
 NIX_SSHOPTS="-o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -o ControlPath=none" \
   nixos-rebuild switch --flake .#headless --target-host root@192.168.165.200
 ```
+
+The same for g8way (`192.168.165.36`) and mars (`192.168.165.77`). Their
+MagicDNS names (`root@headless`, ...) work too, now that every agent is on the
+tailnet.
 
 This is plain `nixos-rebuild`, not a just recipe, so `NIX_SSHOPTS` from the
 shell *does* apply here. Swap `switch` for `boot` or `dry-activate` as with

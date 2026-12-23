@@ -2,7 +2,7 @@
 # k3s server — the control plane (avocado).
 #
 # Runs as a k3s *server* with embedded etcd (clusterInit) and is the only
-# server: g8way and headless join as agents (modules/k3s-agent.nix). Shared
+# server: g8way, headless and mars join as agents (modules/k3s-agent.nix). Shared
 # settings (token, tailnet node-ip, flannel over tailscale0) live in
 # ./k3s-common.nix. Bundled add-ons (Traefik ingress, local-path storage,
 # ServiceLB) are left on.

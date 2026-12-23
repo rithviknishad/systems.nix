@@ -92,6 +92,6 @@ instances don't count); reaper every 5 minutes. A CARE instance needs about
 Instances run on avocado: the agent nodes are tainted opt-in (see
 [Cluster nodes](/platform/fleet/#how-scheduling-works)) and Mayfly adds no
 toleration. Every image an instance uses is registry-pulled, so they could
-run on headless and g8way by adding the toleration under
+run on the agents (g8way, headless, mars) by adding the toleration under
 `scheduling.tolerations` in the config, which is also when the cap should
 rise.

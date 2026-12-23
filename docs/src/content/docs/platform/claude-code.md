@@ -1,13 +1,13 @@
 ---
 title: "Claude Code"
-description: "Claude Code (Anthropic's terminal coding agent, unfree) is installed on all three nodes: avocado, g8way and headless. One host-agnostic module does it: modules/claude-code.nix, imported by each host."
+description: "Claude Code (Anthropic's terminal coding agent, unfree) is installed on all four nodes: avocado, g8way, headless and mars. One host-agnostic module does it: modules/claude-code.nix, imported by each host."
 sidebar:
   order: 12
 ---
 
 [Claude Code](https://docs.anthropic.com/en/docs/claude-code) (Anthropic's
-terminal coding agent, unfree) is installed on **all three nodes**: avocado,
-g8way and headless. One host-agnostic module does it:
+terminal coding agent, unfree) is installed on **all four nodes**: avocado,
+g8way, headless and mars. One host-agnostic module does it:
 `modules/claude-code.nix`, imported by each host.
 
 ## Why a NixOS module, not Home Manager
@@ -15,9 +15,9 @@ g8way and headless. One host-agnostic module does it:
 It used to be a Home Manager app (`home/rithviknishad/apps/claude-code`), which
 only reached avocado and g8way. It moved to the system level because:
 
-- **headless runs no Home Manager.** `modules/home-manager.nix` pulls in the
-  personal SSH key, which headless can't (and shouldn't) decrypt, plus the GUI
-  apps.
+- **headless and mars run no Home Manager.** `modules/home-manager.nix` pulls
+  in the personal SSH key, which they can't (and shouldn't) decrypt, plus the
+  GUI apps.
 - **Settings stay writable.** Home Manager's `programs.claude-code` turns
   `~/.claude/settings.json` into a read-only store symlink, which breaks
   `/model`, `/permissions` "always allow", and so on. The module uses Claude
@@ -85,7 +85,7 @@ To update (no `flake.lock` change, nothing else on the boxes moves):
 
 ```sh
 just claude-code-update            # `latest` channel; or `stable`, or e.g. 2.1.331
-just eval                          # + host=g8way / host=headless
+just eval                          # + host=g8way / headless / mars
 just deploy                        # avocado; workers as in Deployment
 ```
 
@@ -100,7 +100,7 @@ Authentication is **not declarative**. Each host needs one interactive login,
 and the credentials land in `~/.claude/` on that host:
 
 ```sh
-ssh rithviknishad@<host>    # avocado / g8way / headless
+ssh rithviknishad@<host>    # avocado / g8way / headless / mars
 claude                      # first run: pick a theme, then /login
 ```
 

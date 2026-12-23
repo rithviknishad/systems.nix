@@ -25,7 +25,7 @@
 # Delete) so destroying the namespace takes the data with it.
 #
 # All pods pin to avocado: the :local images are only imported into
-# avocado's containerd (the cluster also has the headless/g8way workers).
+# avocado's containerd (the cluster also has the g8way/headless/mars workers).
 ---
 apiVersion: v1
 kind: Namespace

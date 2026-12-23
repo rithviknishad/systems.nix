@@ -1,6 +1,6 @@
 ---
 title: "Overview"
-description: "What {{brand.name}} is: three NixOS machines and a Raspberry Pi, declared in one repo, running a k3s cluster, its workloads and the monitoring around them."
+description: "What {{brand.name}} is: four NixOS machines and a Raspberry Pi, declared in one repo, running a k3s cluster, its workloads and the monitoring around them."
 sidebar:
   order: 1
 ---
@@ -18,6 +18,7 @@ repo is the source of truth, and the docs you're reading live in it too.
 | `avocado` | k3s **server** and home of every workload and volume | Intel i7-8550U (4C/8T), 32 GB, two SATA SSDs | ZFS stripe (no redundancy); its screen is a btop kiosk |
 | `g8way` | k3s **agent** and jumpbox | Intel NUC5i3RYB (2C/4T), 16 GB | Cinnamon desktop with the cluster tools |
 | `headless` | k3s **agent**, disposable | HP 348 G7 laptop (2C/4T), 16 GB | Its NVMe reports SMART FAILED, so it holds nothing |
+| `mars` | k3s **agent** | Dell Latitude 5520 laptop (4C/8T), 16 GB | Healthy disk, so workloads pinned to it may keep their volumes there |
 | `lumine` | CARE in a box | Raspberry Pi 5, 2 GB, NVMe over USB | Raspberry Pi OS, operated from avocado with `just box-*` |
 
 The three x86 machines run **NixOS** on **ZFS**, installed remotely with
@@ -62,8 +63,8 @@ together.
 |---|---|
 | OS | NixOS `nixos-unstable`, `stateVersion = 26.11` |
 | Root filesystems | ZFS on every NixOS host; avocado's `rpool` stripes two disks with no redundancy |
-| Orchestrator | k3s: avocado is the server (embedded etcd, Traefik); g8way and headless are tainted agents |
-| Private access | Tailscale MagicDNS (`avocado`, `g8way`, `headless`, `lumine`) |
+| Orchestrator | k3s: avocado is the server (embedded etcd, Traefik); g8way, headless and mars are tainted agents |
+| Private access | Tailscale MagicDNS (`avocado`, `g8way`, `headless`, `mars`, `lumine`) |
 | Public access | Cloudflare Tunnel to Traefik, under `*.rithviknishad.dev` |
 | Secrets | sops-nix with age keys |
 | Operations | Everything routine is a `just` recipe; see [the full list](/reference/recipes/) |

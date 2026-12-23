@@ -73,10 +73,11 @@ in
     # Host: ${hostName}
 
     This machine is NixOS, managed declaratively by the `systems.nix` flake
-    (checked out at `~/systems.nix` where present). The cluster has three
-    nodes: `avocado` (k3s server, runs every workload, holds all PVCs),
-    `g8way` (k3s agent + Cinnamon jumpbox) and `headless` (disposable k3s
-    agent on a worn-out SSD).
+    (checked out at `~/systems.nix` where present). The cluster has four
+    nodes: `avocado` (k3s server, runs every workload, holds nearly all
+    PVCs), `g8way` (k3s agent + Cinnamon jumpbox), `headless` (disposable
+    k3s agent on a worn-out SSD) and `mars` (k3s agent that may hold the
+    volumes of workloads pinned to it).
 
     - The repo is the source of truth. Don't make imperative changes
       (`nix-env -i`, editing `/etc`, `kubectl edit`, ad-hoc systemd units);

@@ -22,6 +22,7 @@ recipients**:
 | `avocado` | `/var/lib/sops-nix/key.txt` (the box) | decrypt at activation/boot |
 | `headless` | derived from `/etc/ssh/ssh_host_ed25519_key` on headless | decrypt `secrets/headless.yaml` only |
 | `g8way` | derived from `/etc/ssh/ssh_host_ed25519_key` on g8way | decrypt `secrets/g8way.yaml` + `secrets/ssh_id_ed25519` |
+| `mars` | derived from `/etc/ssh/ssh_host_ed25519_key` on mars | decrypt `secrets/mars.yaml` only |
 
 avocado's key is provisioned **out-of-band**, and it is never in the repo.
 That's the whole point: the encrypted files are safe to commit because only the
@@ -37,6 +38,7 @@ key instead (see [Per-host recipients and files](#per-host-recipients-and-files)
 | `secrets/avocado.yaml` | admin + avocado | user password hash, Tailscale auth key, k3s token |
 | `secrets/headless.yaml` | admin + headless | user password hash, Tailscale auth key, k3s join token |
 | `secrets/g8way.yaml` | admin + g8way | user password hash, Tailscale auth key, k3s join token, `kubeconfig` (cluster admin kubeconfig for the [jumpbox](/platform/fleet/#g8way-desktop-and-jumpbox)) |
+| `secrets/mars.yaml` | admin + mars | user password hash, Tailscale auth key, k3s join token |
 | `secrets/ssh_id_ed25519` | admin + avocado + g8way | user's SSH private key (binary) |
 | `secrets/cloudflared_credentials.json` | admin + avocado | tunnel credentials (binary) |
 | `secrets/monitoring.enc.yaml` | admin + avocado | Grafana admin password, ntfy token |
@@ -100,7 +102,7 @@ The user's SSH private key, **`rithviknishad/ssh_id_ed25519`**, is declared in
 [ssh module](/platform/home-manager/#ssh-client-ssh). It's its own binary sops file,
 decrypted to `/run/secrets/...` owned by the user (mode `0600`). A host only
 needs to be a recipient of `secrets/ssh_id_ed25519` once it runs Home Manager:
-today that's avocado and g8way, not headless.
+today that's avocado and g8way, not headless or mars.
 
 :::caution[The personal SSH key lives on g8way too]
 Home Manager on the jumpbox
@@ -154,7 +156,18 @@ nothing to provision, but adding a host takes a few steps:
 3. **Create the file** with just what the node needs: password hash, Tailscale
    auth key, k3s join token. headless's was seeded from `secrets/avocado.yaml`
    by decrypting into a tmpfs and re-encrypting, so no plaintext touched the
-   repo tree.
+   repo tree. mars's (2026-12-23) went through a pipe instead, so the
+   plaintext never touched a disk at all. Run it on avocado, whose host key
+   can read `secrets/avocado.yaml`, inside the dev shell (that's where
+   `sops` is), after `sudo -v` so the password prompt doesn't land
+   mid-pipe. `--filename-override` picks the new file's creation rule, so the
+   result is encrypted to admin + the new host only:
+   ```sh
+   sudo env SOPS_AGE_KEY_FILE=/var/lib/sops-nix/key.txt "$(command -v sops)" decrypt --output-type json secrets/avocado.yaml \
+     | python3 -c 'import json,sys; d=json.load(sys.stdin); json.dump({"users":{"rithviknishad":{"hashed-password":d["users"]["rithviknishad"]["hashed-password"]}},"tailscale":{"auth-key":d["tailscale"]["auth-key"]},"k3s":{"token":d["k3s"]["token"]}},sys.stdout)' \
+     | sops encrypt --filename-override secrets/<host>.yaml --input-type json --output-type yaml /dev/stdin > secrets/<host>.yaml.tmp \
+     && mv secrets/<host>.yaml.tmp secrets/<host>.yaml
+   ```
 4. Rekey existing files with `sops updatekeys secrets/<hostname>.yaml` when a
    recipient changes. `just secrets-rekey` only covers `secrets/avocado.yaml`.
 
@@ -175,10 +188,11 @@ Current state:
 | avocado | `avocado` (dedicated `key.txt`) | `secrets/avocado.yaml` |
 | headless | `headless` (`age1c7p5g050...`) | `secrets/headless.yaml` |
 | g8way | `g8way` (`age180mjswuz...`) | `secrets/g8way.yaml`, plus `secrets/ssh_id_ed25519` (Home Manager) |
+| mars | `mars` (`age149a0qdgl...`) | `secrets/mars.yaml` |
 
 ### Tailscale auth keys
 
-All three files carry the **same tagged, reusable** `tailscale/auth-key`
+All four files carry the **same tagged, reusable** `tailscale/auth-key`
 (tagged nodes' keys don't expire; see `modules/tailscale.nix`). The key is
 only used to (re-)join, e.g. after a reinstall or if a node is removed from
 the tailnet, so a revoked key is harmless until then. That's exactly when it

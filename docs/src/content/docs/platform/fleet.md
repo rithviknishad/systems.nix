@@ -16,9 +16,10 @@ Both g8way and headless now run NixOS (installed
 with nixos-anywhere), with the sops (password) and Tailscale layers, and
 both are on the tailnet. g8way also has its desktop/jumpbox layer (Cinnamon,
 Home Manager, cluster tools + admin kubeconfig). Since 2026-11-04 both are
-**k3s agents** (tainted, opt-in only), and all three nodes talk over the
-tailnet. **mars** (a Dell laptop) was added to the flake on 2026-12-23 and
-is being brought up the same way; it's not installed yet. Details per phase
+**k3s agents** (tainted, opt-in only), and every node talks over the
+tailnet. **mars** (a Dell laptop) followed on 2026-12-23: installed, on the
+tailnet and joined as a third tainted agent the same day (see
+[mars rollout](#mars-rollout-2026-12-23)). Details per phase
 [below](#phased-rollout).
 :::
 
@@ -26,15 +27,15 @@ is being brought up the same way; it's not installed yet. Details per phase
 
 | | `avocado` | `g8way` | `headless` | `mars` |
 |---|---|---|---|---|
-| Role | k3s **server** (control plane, embedded etcd), all workloads + PVCs (but the backup target's), kiosk | k3s **agent** + **jumpbox** (Cinnamon desktop, cluster tools) + restic **backup target** ([Storage](/platform/storage/#off-box-backups-restic-to-g8way)) | k3s **agent**, **disposable** (no state, no display) | k3s **agent** (planned), no display; may hold **state** for workloads pinned to it |
+| Role | k3s **server** (control plane, embedded etcd), all workloads + PVCs (but the backup target's), kiosk | k3s **agent** + **jumpbox** (Cinnamon desktop, cluster tools) + restic **backup target** ([Storage](/platform/storage/#off-box-backups-restic-to-g8way)) | k3s **agent**, **disposable** (no state, no display) | k3s **agent**, no display; may hold **state** for workloads pinned to it |
 | Hardware | Intel i7-8550U, UEFI | Intel NUC5i3RYB (i3-5010U 2C/4T), 16 GB | HP 348 G7 laptop (i3-8130U 2C/4T), 16 GB | Dell Latitude 5520 laptop (i3-1125G4 4C/8T), 16 GB DDR4-3200 |
 | Disk(s) | WD 120 GB + Crucial 250 GB SATA, ZFS **stripe** | Gigabyte GP-GSTFS31240GNTD 240 GB SATA SSD, single-disk ZFS | Samsung PM951 256 GB NVMe, single-disk ZFS, **SMART FAILED** | Samsung PM9A1 256 GB NVMe (behind Intel VMD), single-disk ZFS, SMART healthy |
 | LAN NIC | `enp2s0` | `enp0s25` (Intel I218-V) | `enp1s0` (Realtek RTL8111) | `enp0s31f6` (Intel I219-V) |
 | MAC | not recorded | `94:c6:91:14:ea:af` | `38:22:e2:ed:12:21` | `00:be:43:02:dd:8f` |
 | LAN IP (DHCP) | `192.168.165.202` | `192.168.165.36` | `192.168.165.200` | `192.168.165.77` |
-| mDNS | `avocado-2.local` today (see [Networking](/platform/networking/#mdns-avocadolocal)) | `g8way.local` (was `nuc.local` under Mint) | `headless.local` (was `minty.local` under Mint) | `mars.local` (once installed) |
-| Tailnet | `avocado`, `100.123.72.40` | `g8way`, `100.67.66.5` (tagged). Mint's old `nuc` node (`100.91.248.99`) is stale; remove it from the admin console | `headless`, `100.82.118.4` (tagged) | not joined yet |
-| sops | own age key at `/var/lib/sops-nix/key.txt`, `secrets/avocado.yaml` | SSH host key, `secrets/g8way.yaml` | SSH host key, `secrets/headless.yaml` | SSH host key, `secrets/mars.yaml` (after install) |
+| mDNS | `avocado-2.local` today (see [Networking](/platform/networking/#mdns-avocadolocal)) | `g8way.local` (was `nuc.local` under Mint) | `headless.local` (was `minty.local` under Mint) | `mars.local` |
+| Tailnet | `avocado`, `100.123.72.40` | `g8way`, `100.67.66.5` (tagged). Mint's old `nuc` node (`100.91.248.99`) is stale; remove it from the admin console | `headless`, `100.82.118.4` (tagged) | `mars`, `100.96.81.3` (tagged) |
+| sops | own age key at `/var/lib/sops-nix/key.txt`, `secrets/avocado.yaml` | SSH host key, `secrets/g8way.yaml` | SSH host key, `secrets/headless.yaml` | SSH host key, `secrets/mars.yaml` |
 | Previously | Ubuntu | Linux Mint, hostname `nuc` | Linux Mint, hostname `minty` | NixOS, hostname `teleicu-poc` |
 
 Per-host details (BIOS, kernel modules, SMART numbers) live as comments in
@@ -157,9 +158,9 @@ reinstall.
 
 | Phase | What | g8way + headless | mars |
 |---|---|---|---|
-| 1 | Minimal NixOS via nixos-anywhere: SSH, ZFS, user, mDNS (mars: plus lid, sleep and battery cap) | **Done** on both | config ready (2026-12-23), not installed |
-| 2 | Layers: sops, password, Tailscale, (g8way) desktop + Home Manager + jumpbox tools | **Done** on both (g8way's desktop/jumpbox deployed 2026-11-04) | to do |
-| 3 | Join as k3s agents over the tailnet (tainted, opt-in only) | **Done** 2026-11-04 (avocado needed a one-off `--cluster-reset`, see below) | to do |
+| 1 | Minimal NixOS via nixos-anywhere: SSH, ZFS, user, mDNS (mars: plus lid, sleep and battery cap) | **Done** on both | **Done** 2026-12-23 |
+| 2 | Layers: sops, password, Tailscale, (g8way) desktop + Home Manager + jumpbox tools | **Done** on both (g8way's desktop/jumpbox deployed 2026-11-04) | **Done** 2026-12-23 (no desktop, no Home Manager) |
+| 3 | Join as k3s agents over the tailnet (tainted, opt-in only) | **Done** 2026-11-04 (avocado needed a one-off `--cluster-reset`, see below) | **Done** 2026-12-23 |
 | 4 | Monitoring for the new nodes: host ZFS/SMART metrics, Vector logs, Gatus probes | **Done** 2026-11-04 | to do |
 
 ### Phase 1: minimal install (done)
@@ -209,7 +210,7 @@ why the user's `hashedPasswordFile` is wired in `modules/sops.nix` rather than
 ### Phase 3: join k3s over the tailnet
 
 Configured in `modules/k3s-common.nix` (shared), `modules/k3s.nix` (server,
-avocado) and `modules/k3s-agent.nix` (g8way, headless):
+avocado) and `modules/k3s-agent.nix` (g8way, headless, mars):
 
 - **Every node advertises its Tailscale IPv4 as its node-ip** and runs
   flannel's VXLAN over **`tailscale0`** (`--flannel-iface`). Node addresses
@@ -308,13 +309,42 @@ flowchart TB
         avocado[avocado - k3s server, embedded etcd, all workloads + PVCs, ServiceLB]
         g8way[g8way - k3s agent + Cinnamon jumpbox]
         headless[headless - k3s agent, tainted, disposable]
+        mars[mars - k3s agent, tainted, may hold pinned state]
     end
     g8way -->|joins https://avocado:6443| avocado
     headless -->|joins https://avocado:6443| avocado
+    mars -->|joins https://avocado:6443| avocado
     cf[Cloudflare Tunnel] --> avocado
 ```
 
-*(Current state, since phase 3 on 2026-11-04.)*
+*(Current state, since mars joined on 2026-12-23.)*
+
+### mars rollout (2026-12-23)
+
+mars went through the same phases in one day, starting from an Ubuntu 26.04
+live USB:
+
+1. **Probe and install.** Probed over root SSH (see
+   [mars notes](#mars-notes)), then installed from avocado with
+   `--build-on local` and `--kexec-syscall`, since the live USB ran the same
+   7.0 kernel that froze g8way. The kexec handover went through. The
+   installer fetched ~700 store paths from cache.nixos.org itself and only
+   ~70 crossed the LAN, so the whole install took about 13 minutes.
+2. **Firmware boot order.** The first reboot didn't reach NixOS. The Dell
+   firmware booted the Ventoy stick, and with the stick pulled it fell
+   through to HTTPS boot. systemd-boot had registered its EFI entry, but at
+   the *end* of `BootOrder`, behind five entries for partitions that no
+   longer exist. One boot via F12, then `efibootmgr -o` with the new entry
+   and the firmware's own NVMe entry first, fixed it (see
+   [Install pitfalls](/platform/deployment/#install-pitfalls)).
+3. **sops, Tailscale, k3s.** Its age recipient went into `.sops.yaml` and
+   `secrets/mars.yaml` was seeded from `secrets/avocado.yaml` in one pipe
+   (see [Secrets](/platform/secrets/#per-host-recipients-and-files)). One
+   deploy brought up Tailscale (`100.96.81.3`, tagged) and the k3s agent,
+   which registered `Ready` with the opt-in taint. node-exporter and Vector
+   started on it. A pod pinned to mars resolved cluster DNS and pulled a
+   2 MiB file intact from a pod on avocado, so the overlay and its MTU are
+   fine.
 
 ## How scheduling works
 
@@ -348,13 +378,20 @@ spec:
       operator: Exists
       effect: NoSchedule
   nodeSelector:
-    kubernetes.io/hostname: headless   # or g8way
+    kubernetes.io/hostname: headless   # or g8way, mars
 ```
 
-Only stateless workloads with registry-pulled images belong there, and on
-headless, only things that are fine to lose along with its disk.
+Only workloads with registry-pulled images belong there, since an agent
+can't see the images imported into avocado's containerd. On headless, only
+stateless things that are fine to lose along with its disk.
 
-**The one exception is the backup target.** g8way runs restic's
+**mars may hold state.** A `local-path` PVC is provisioned on the node its
+pod first lands on (`WaitForFirstConsumer`) and stays pinned there, so a
+workload pinned to mars keeps its volume on mars's `rpool/var`. That's one
+disk with no redundancy: anything that matters there needs its own off-box
+backup, like Moments' restic copy. None is there yet.
+
+**The one exception today is the backup target.** g8way runs restic's
 `rest-server` (`k8s/restic/`) with a `local-path-retain` volume on its own
 SSD, because the whole point is that the copy is *not* on avocado's stripe.
 Losing g8way loses only that copy, never the data it protects. See
@@ -399,7 +436,7 @@ just host=<host> addr=<lan-ip> install              # recipe form (builds on the
 - Prefer the LAN IP over `.local` names (find it by MAC, above).
 
 Day-2 deploys build on avocado and push the result. See
-[Deployment](/platform/deployment/#deploying-to-g8way-and-headless):
+[Deployment](/platform/deployment/#deploying-to-the-agents):
 
 ```sh
 # from avocado
@@ -429,6 +466,10 @@ applies to each recipe.
   (Home Manager's SSH key).
 - **g8way dies:** same, but its `/home` (jumpbox user data) is lost with the
   disk. Keep anything important elsewhere.
+- **mars dies:** same as headless, except that the volumes of any workloads
+  pinned to it die with the disk: restore those from their own off-box
+  backups. After a reinstall, check that the firmware boots the new systemd-boot
+  entry first ([Install pitfalls](/platform/deployment/#install-pitfalls)).
 - **Box unreachable by name:** find its IP by MAC, then use `addr=<ip>`.
 
 ## Risks
@@ -439,8 +480,8 @@ applies to each recipe.
   rotate both (see [Secrets](/platform/secrets/#how-the-box-consumes-secrets)).
 - **headless's SSD is worn out** (SMART FAILED). Expect it to die. That's why
   it runs nothing stateful.
-- **Every host has single-disk or striped storage, no redundancy.** g8way and
-  headless each have one disk; avocado's pool is a stripe across two. Any
+- **Every host has single-disk or striped storage, no redundancy.** g8way,
+  headless and mars each have one disk; avocado's pool is a stripe across two. Any
   disk failure loses that host's whole pool, OS included.
 - **avocado is still a single point of failure.** It's the only k3s server
   (embedded etcd with one member) and holds every PVC but the backup

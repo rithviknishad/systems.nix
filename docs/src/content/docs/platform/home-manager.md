@@ -33,8 +33,8 @@ It ships two ways (see [the flake](/platform/nix-modules/#the-flake-flakenix)):
 | `python` | installs `python3`; its bundled `python` symlink makes `python` resolve to python3 |
 
 > Claude Code used to be an app here. It's now system-level on every host
-> (`modules/claude-code.nix`), so it also reaches headless, which has no Home
-> Manager. See [Claude Code](/platform/claude-code/).
+> (`modules/claude-code.nix`), so it also reaches headless and mars, which have
+> no Home Manager. See [Claude Code](/platform/claude-code/).
 
 ## Notable details
 

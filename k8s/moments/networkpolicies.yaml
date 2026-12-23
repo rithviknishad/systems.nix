@@ -17,7 +17,7 @@ spec:
 # The server is the front door, with its own auth, so :2283 is open to any
 # source. Namespace selectors can't describe its real clients. Traefik and the
 # avocado svclb pod (which masquerades) would match kube-system, but a browser
-# on g8way or headless never reaches svclb: kube-proxy on that node sends the
+# on an agent (g8way, headless, mars) never reaches svclb: kube-proxy on that node sends the
 # LoadBalancer IP straight to the pod, with the node's own address as source.
 # kube-router REJECTs that, so the browser shows "connection refused" (found
 # on g8way's desktop, 2026-12-23). Postgres, Valkey and ML stay locked below.

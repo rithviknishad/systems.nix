@@ -14,6 +14,7 @@ the story is told in one place. Add new entries at the top of their table.
 
 | When | What happened | What changed |
 |---|---|---|
+| 2026-12-23 | After installing mars, its Dell firmware booted the USB stick, then HTTPS boot: systemd-boot's new EFI entry sat at the end of `BootOrder`. | Check `efibootmgr` after an install and put the new entry first. [Install pitfalls](/platform/deployment/#install-pitfalls) |
 | 2026-12-17 | A Mayfly instance's snapshot Job ran `psql` before the network policy admitted its pod, failed every attempt, and the instance was marked failed. | Everything an instance runs retries its first connection. [The fence](/mayfly/fence/) |
 | 2026-12-17 | Looking up a brand-new instance name a moment too early cached NXDOMAIN on avocado's resolver, so the instance was unreachable for a while. | Mayfly reports ready only once Cloudflare's own nameservers serve the name. [Mayfly troubleshooting](/mayfly/operating/#troubleshooting) |
 | 2026-11-04 | Moving the k3s server's node IP onto the tailnet needed a one-off `--cluster-reset`. | Documented with the rollout. [Joining k3s over the tailnet](/platform/fleet/#phase-3-join-k3s-over-the-tailnet) |

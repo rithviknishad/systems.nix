@@ -233,7 +233,7 @@ Valkey and Postgres pins follow upstream's compose file for the release.
   `BackupCronJobMissing` cover `moments-backup` ([Monitoring](/platform/monitoring/#backups-backup-vmrulesyaml)).
 - **NetworkPolicies**: default-deny ingress. The server's `:2283` is open to
   any source, since it's the front door with its own auth. A namespace rule
-  can't describe its clients: on g8way and headless, kube-proxy sends the
+  can't describe its clients: on an agent (g8way, headless, mars), kube-proxy sends the
   LoadBalancer IP straight to the pod with the node's own address, and
   kube-router rejected that, so the browser showed "connection refused". Only
   the server reaches Postgres, Valkey and ML.

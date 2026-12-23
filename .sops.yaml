@@ -7,11 +7,13 @@
 #   headless -> derived from its SSH host key (ssh-keyscan -t ed25519 <ip> |
 #               ssh-to-age); a reinstall changes it -> update + rekey.
 #   g8way    -> same mechanism as headless.
+#   mars     -> same mechanism as headless (host key from the 2026-12-23 install).
 keys:
   - &admin age1lfwpymp7pwv0tcgyrvmtamz6stzcrkazvvmvmpkknfl59h88d5uq7p5j0k
   - &avocado age1yhw9dwuqnjxlcuntvmd2ce2fnaenkfym2zvkj2caq4h6rscwys9qh0na3k
   - &headless age1c7p5g050d4k6xne7e57y8tuzsf4xrpwgstdxv9ws954a6v4cyqxq7c7pja
   - &g8way age180mjswuzvh7e92tajuz5m2v47zynyf2ajc6z9ejruhtt2lvzwpwq73nrs7
+  - &mars age149a0qdgllqradcan5ctl2q2muu6fdel4ze888c23cu5sy2qs5qkqaer84t
 
 creation_rules:
   - path_regex: secrets/avocado\.yaml$
@@ -32,6 +34,12 @@ creation_rules:
       - age:
           - *admin
           - *g8way
+  # mars's own file (same three secrets as headless's), same reasoning.
+  - path_regex: secrets/mars\.yaml$
+    key_groups:
+      - age:
+          - *admin
+          - *mars
   # rithviknishad's personal SSH key, for every host that runs Home Manager
   # (modules/home-manager.nix). g8way is the jumpbox, so it gets it too —
   # a deliberate tradeoff: the key is now on two machines' disks.

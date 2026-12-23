@@ -33,7 +33,7 @@ evaluated only for the `tailscale` attribute.
 |---|---|
 | `nixosConfigurations.avocado` | the full system (`x86_64-linux`), built for deploy/install |
 | `nixosConfigurations.g8way` / `.headless` | k3s agents (`hosts/g8way/`, `hosts/headless/`), joined 2026-11-04, see [Cluster nodes](/platform/fleet/) |
-| `nixosConfigurations.mars` | the third k3s agent (`hosts/mars/`), being brought up since 2026-12-23, see [Cluster nodes](/platform/fleet/) |
+| `nixosConfigurations.mars` | the third k3s agent (`hosts/mars/`), joined 2026-12-23, see [Cluster nodes](/platform/fleet/) |
 | `homeConfigurations."rithviknishad@avocado"` | standalone Home Manager profile for `nh home switch` |
 | `devShells.default` | the tool shell (`nix develop`) for all four common systems |
 | `formatter` | `nixfmt` (`nix fmt`) |
@@ -75,15 +75,15 @@ imports = [
 `hosts/g8way/`, `hosts/headless/` and `hosts/mars/` follow the same shape
 (`default.nix`, `hardware.nix`, `disko.nix`) but start from a minimal set:
 `base`, `ssh`, `zfs`, `avahi` and the user (mars adds lid, sleep and
-battery-charge handling for a laptop on AC). g8way and headless have since
-added `sops` and `tailscale`; mars gets the same layers next.
+battery-charge handling for a laptop on AC). All three have since added
+`sops` and `tailscale`.
 g8way also imports [`desktop-cinnamon`](#desktop-cinnamonnix--cinnamon-desktop),
 [`jumpbox`](#jumpboxnix--cluster-tools--kubeconfig),
 [`home-manager`](#home-managernix--home-manager-as-a-nixos-module) and
 [`nh`](#nhnix--the-nix-helper-workflow), and its `hardware.nix` sets up Intel
-VA-API (iHD) for the HD 5500. Both also import
-[`k3s-agent`](#k3snix--k3s-agentnix--k3s-commonnix--kubernetes) and joined
-the cluster on 2026-11-04, plus
+VA-API (iHD) for the HD 5500. All three also import
+[`k3s-agent`](#k3snix--k3s-agentnix--k3s-commonnix--kubernetes) (g8way and
+headless joined the cluster on 2026-11-04, mars on 2026-12-23), plus
 [`monitoring`](#monitoringnix--host-side-metrics-glue) for host ZFS/SMART
 metrics. See [Cluster nodes](/platform/fleet/).
 
@@ -138,7 +138,7 @@ Imported by avocado and g8way. The clone itself is a one-time manual step
 (done on both). Without it, `/etc/nixos` dangles and `nh os` just errors.
 On g8way, `nh` builds whatever was last pulled into its clone, so `git pull`
 first. Day-2 deploys to g8way usually still go from avocado (see
-[Deployment](/platform/deployment/#deploying-to-g8way-and-headless)).
+[Deployment](/platform/deployment/#deploying-to-the-agents)).
 
 ### `sops.nix` — secrets wiring
 
@@ -173,7 +173,7 @@ Full model on the [Secrets](/platform/secrets/) page.
 ### `avahi.nix` — mDNS (`<hostname>.local`)
 
 Runs **Avahi** so each host answers multicast queries for **`<hostname>.local`**
-(`avocado.local`, `g8way.local`, `headless.local`) on the LAN. Before this, the box had no LAN-resolvable name at all — `avocado` is
+(`avocado.local`, `g8way.local`, `headless.local`, `mars.local`) on the LAN. Before this, the box had no LAN-resolvable name at all — `avocado` is
 a Tailscale MagicDNS name that only works inside the tailnet, and the LAN has
 no DNS record for it.
 
@@ -181,7 +181,7 @@ no DNS record for it.
   `workstation`/`userServices` chatter).
 - `allowInterfaces` — LAN NIC only, set **per host** in
   `hosts/<host>/default.nix` because NIC names differ (avocado `enp2s0`,
-  g8way `enp0s25`, headless `enp1s0`). Multicast never crosses Tailscale, and
+  g8way `enp0s25`, headless `enp1s0`, mars `enp0s31f6`). Multicast never crosses Tailscale, and
   publishing on `cni0`/`flannel.1`/`docker0` would advertise unreachable
   `10.42.x`/`172.17.x` addresses.
 - `openFirewall` — UDP 5353.
@@ -296,7 +296,7 @@ newer of nixpkgs' and the `nixpkgs-tailscale` input's (a security bridge to
   Bundled Traefik / local-path / ServiceLB left on. Opens `6443` (API),
   `2379`/`2380` (etcd), `10250` (kubelet), and UDP `8472` (flannel VXLAN).
   Installs `kubectl`, `helm`, and `k9s` on the box.
-- **`k3s-agent.nix`** (g8way, headless): k3s as an **agent** joining
+- **`k3s-agent.nix`** (g8way, headless, mars): k3s as an **agent** joining
   `https://avocado:6443`, registered with the taint
   `rithviknishad.dev/opt-in=true:NoSchedule`, so workloads only land there
   by opting in.
@@ -367,7 +367,7 @@ collector never reads a partial file. The SMART script probes several
 `smartctl -d` access types to handle SATA drives behind the AHCI controller.
 This is the host half of the [Monitoring](/platform/monitoring/) stack.
 
-Every k3s node imports it (avocado, g8way, headless), since node-exporter runs
+Every k3s node imports it (avocado, g8way, headless, mars), since node-exporter runs
 on all of them. It is the repo's only module with its own option:
 
 ```nix
@@ -382,7 +382,7 @@ its worn-out NVMe.
 
 ### `claude-code.nix` — Claude Code on every host
 
-Installs Claude Code system-wide on all three hosts and writes Claude
+Installs Claude Code system-wide on all four hosts and writes Claude
 Code's **managed** policy files. The package is the newer of nixpkgs' and our
 own upstream-manifest pin in `pkgs/claude-code` (bumped with
 `just claude-code-update`):
@@ -394,8 +394,8 @@ own upstream-manifest pin in `pkgs/claude-code` (bumped with
 - `/etc/claude-code/CLAUDE.md`: per-host memory with the hostname, the
   cluster roles and the repo's ground rules.
 
-It's system-level rather than Home Manager so it reaches headless (which has
-no Home Manager) and leaves `~/.claude/settings.json` writable. Login is
+It's system-level rather than Home Manager so it reaches headless and mars
+(which have no Home Manager) and leaves `~/.claude/settings.json` writable. Login is
 per-host and interactive. See [Claude Code](/platform/claude-code/).
 
 ## The system user (`users/rithviknishad.nix`)

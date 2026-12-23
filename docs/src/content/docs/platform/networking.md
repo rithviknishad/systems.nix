@@ -26,7 +26,7 @@ each module opens only the ports it needs:
 
 The k3s ports are opened on avocado only. Node-to-node cluster traffic (node
 IPs, flannel VXLAN) runs over `tailscale0`, a trusted interface, so the
-agents (g8way, headless) open nothing for k3s.
+agents (g8way, headless, mars) open nothing for k3s.
 
 Tailscale adds `tailscale0` as a **trusted interface** and sets reverse-path
 filtering to `loose`, so tailnet traffic bypasses these rules.
@@ -77,6 +77,7 @@ The same module runs on every host, each publishing on its own LAN NIC (set in
 |---|---|---|---|
 | `g8way.local` | NUC jumpbox / k3s agent | `enp0s25` | published since the NixOS install (was Mint `nuc.local`) |
 | `headless.local` | disposable laptop k3s agent | `enp1s0` | published since the NixOS install (was Mint `minty.local`) |
+| `mars.local` | laptop k3s agent | `enp0s31f6` | published since the NixOS install (2026-12-23) |
 
 The LAN has no DHCP reservations. If a name stops resolving, find the host by
 its MAC (see [Cluster nodes](/platform/fleet/#finding-a-host-on-the-lan)).

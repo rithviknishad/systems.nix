@@ -9,8 +9,8 @@ The flake also defines two k3s agents, **g8way** (Intel NUC jumpbox) and
 and g8way also has its desktop/jumpbox layer (Cinnamon, Home Manager, cluster
 tools + kubeconfig). Since 2026-11-04 both are **joined to k3s** over the
 tailnet, tainted so that nothing schedules there unless it opts in.
-A third agent, **mars** (Dell laptop), joined the flake on 2026-12-23 and
-is being brought up the same way.
+A third agent, **mars** (Dell laptop), joined the same way on 2026-12-23;
+unlike headless, workloads pinned to it may keep their volumes there.
 avocado stays the only k3s server and keeps every workload.
 See [The fleet](https://systems.rithviknishad.dev/platform/fleet/).
 
@@ -31,7 +31,7 @@ modules/
   zfs.nix                     scrub / trim / auto-snapshot
   tailscale.nix               tailscale service
   k3s.nix                     k3s server (avocado, control plane)
-  k3s-agent.nix               k3s agent, tainted opt-in only (g8way, headless)
+  k3s-agent.nix               k3s agent, tainted opt-in only (g8way, headless, mars)
   k3s-common.nix              shared: token, node-ip + flannel over tailscale0
   desktop-cinnamon.nix        Cinnamon + LightDM, PipeWire, Bluetooth (g8way)
   jumpbox.nix                 cluster tools + sops-delivered admin kubeconfig (g8way)
@@ -104,7 +104,7 @@ Recipes default to avocado. Target another host with overrides, e.g.
 [Deployment](https://systems.rithviknishad.dev/platform/deployment/#targeting-another-host)).
 
 Secrets are stored encrypted per host in `secrets/<hostname>.yaml`
-(`secrets/avocado.yaml`, `secrets/headless.yaml`, `secrets/g8way.yaml`), keyed by age recipients
+(`secrets/avocado.yaml`, `secrets/headless.yaml`, `secrets/g8way.yaml`, `secrets/mars.yaml`), keyed by age recipients
 in `.sops.yaml`:
 
 - **admin** key: `~/.config/sops/age/keys.txt` (this Mac) — edit secrets

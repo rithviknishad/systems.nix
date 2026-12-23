@@ -237,6 +237,12 @@ After kexec, confirm the node is still up on the tailnet before disko runs:
   is untouched if disko hadn't started. Retry with
   `--kexec-extra-flags "--kexec-syscall"` (uses `kexec_load` instead of
   `kexec_file_load`).
+- **The firmware may not boot the new install.** systemd-boot registers its
+  EFI entry, but some firmware (a Dell Latitude 5520) leaves it at the *end*
+  of `BootOrder`, behind stale entries and network/HTTPS boot, so the box
+  boots the USB stick or hangs in HTTPS boot. Boot once from the one-time
+  menu (F12 on Dell), then `efibootmgr -o <new>,<rest>`. Check `efibootmgr`
+  right after the install, before walking away.
 - `nixos-anywhere` has **no build `--sudo`** semantics for kexec — it wants root;
   use `--sudo` only for the privilege-escalation path, and prefer a root key.
 - macOS controller: `TMPDIR=/tmp`, and clear stale `known_hosts` entries when a

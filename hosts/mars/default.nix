@@ -8,7 +8,12 @@
 # Role: k3s *agent* (worker), no display. Built up in layers like the other
 # agents (see docs/src/content/docs/platform/fleet.md).
 # Layers so far: minimal base (SSH, ZFS, user, mDNS) + laptop-as-server bits
-# (lid, sleep, battery charge cap).
+# (lid, sleep, battery charge cap), installed 2026-12-23. Then sops
+# (secrets/mars.yaml, decrypted via the SSH host key) + tailscale + k3s agent
+# (modules/k3s-agent.nix: joins avocado over the tailnet, tainted so
+# workloads only land here by opting in; unlike headless, pinned workloads
+# may keep local-path volumes here) + host ZFS/SMART metrics
+# (modules/monitoring.nix) + Claude Code (modules/claude-code.nix).
 #
 # LAN NIC: enp0s31f6 (Intel I219-V, MAC 00:be:43:02:dd:8f). DHCP with no
 # router reservation — if the address moves, find it again by MAC:
@@ -23,6 +28,13 @@
     ../../modules/ssh.nix
     ../../modules/zfs.nix
     ../../modules/avahi.nix
+    ../../modules/sops.nix
+    ../../modules/tailscale.nix
+    ../../modules/k3s-agent.nix
+    # Host ZFS + SMART textfile metrics for node-exporter (docs/src/content/docs/platform/monitoring.md).
+    ../../modules/monitoring.nix
+    # Claude Code + its managed settings/memory (docs/src/content/docs/platform/claude-code.md).
+    ../../modules/claude-code.nix
     ../../users/rithviknishad.nix
   ];
 
