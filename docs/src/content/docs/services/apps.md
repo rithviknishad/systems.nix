@@ -47,7 +47,6 @@ flowchart TB
 | Infrastructure | Status (+ Gatus up/down widget) | `status.rithviknishad.dev` | `k8s/monitoring/gatus.yaml` Ingress |
 | Infrastructure | Mayfly | `mayfly.rithviknishad.dev` | `k8s/mayfly/mayfly.yaml` Ingress |
 | Dev Tools | Mailpit | `mailpit.rithviknishad.dev` | `k8s/mailpit/mailpit.yaml` Ingress |
-| Dev Tools | hello | `hello.rithviknishad.dev` | `k8s/sample.yaml` Ingress |
 | TeleICU | TeleICU Gateway | `care-teleicu-gateway.rithviknishad.dev` | `k8s/care-teleicu/care-teleicu.yaml` Ingress |
 | TeleICU | TeleICU Devices | `care-teleicu-devices.rithviknishad.dev` | static, `services.yaml` |
 | TeleICU | Mock PTZ Camera | `mock-ptz-camera.rithviknishad.dev` | static, `services.yaml` |

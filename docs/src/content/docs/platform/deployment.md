@@ -281,7 +281,6 @@ All of these accept `host=` / `addr=` overrides (see
 
 ```sh
 just kubeconfig                    # once
-kubectl apply -f k8s/sample.yaml   # smoke test
 kubectl apply -k k8s/immich        # after creating k8s/immich/secret.yaml
 just mon-deploy                    # monitoring stack (infra telemetry)
 just apps-deploy                   # app gallery (apps.rithviknishad.dev)

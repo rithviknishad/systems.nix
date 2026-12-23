@@ -69,17 +69,12 @@ an `Ingress` with its public host. Public Ingresses also carry
 > Retired workloads (ESPHome, Formance Ledger, Bingo, OTS, self-hosted ntfy,
 > Onam Pookalam, SigNoz) were removed in Oct 2026; see git history.
 
-### Sample smoke test — `k8s/sample.yaml`
+### Smoke test
 
-A 2-replica `nginxdemos/hello` Deployment + Service + Ingress
-(`hello.avocado.local`, `hello.rithviknishad.dev`) to confirm the cluster and
-ingress path work end-to-end.
-
-```sh
-kubectl apply -f k8s/sample.yaml
-curl -H 'Host: hello.avocado.local' http://avocado/
-kubectl delete -f k8s/sample.yaml
-```
+The always-on `hello` sample (`k8s/sample.yaml`, at `hello.rithviknishad.dev`)
+was retired in Dec 2026. To check the cluster and the public ingress path
+end-to-end, run `just mayfly-smoke`: it creates a [Mayfly](/mayfly/overview/)
+`hello` instance (one whoami pod), fetches its public URL and destroys it.
 
 ### Moments (Immich v4) — `k8s/moments/`
 

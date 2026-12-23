@@ -26,7 +26,6 @@ in
       default = "http_status:404";
       ingress = {
         # Each public host -> Traefik. Add more lines as you add services.
-        "hello.rithviknishad.dev" = "http://localhost:80";
         # Original Immich 2.x (k8s/immich), frozen on v2.7.5 and being phased
         # out in favour of moments.* below; remove this line when it's retired.
         "photos.rithviknishad.dev" = "http://localhost:80";

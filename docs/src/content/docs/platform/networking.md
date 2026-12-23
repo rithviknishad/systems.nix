@@ -166,7 +166,6 @@ flowchart LR
         cd[cloudflared]
         traefik[Traefik :80]
         subgraph k8s[k3s services]
-            hello[hello]
             immich[immich-server]
             moments[immich-server - moments]
             grafana[grafana]
@@ -182,7 +181,6 @@ flowchart LR
 
     user -->|https| tls --> cd
     cd -->|http localhost:80 + Host header| traefik
-    traefik -->|hello.rithviknishad.dev| hello
     traefik -->|photos.rithviknishad.dev| immich
     traefik -->|moments.rithviknishad.dev| moments
     traefik -->|grafana.rithviknishad.dev| grafana
@@ -207,7 +205,6 @@ claims. Anything outside the zone returns `http_status:404`.
 
 | Hostname | Ingress → Service | Page |
 |---|---|---|
-| `hello.rithviknishad.dev` | sample `hello` | [Kubernetes](/platform/kubernetes/) |
 | `photos.rithviknishad.dev` | Immich `immich-server` (2.x, being replaced by Moments) | [Kubernetes](/platform/kubernetes/) |
 | `moments.rithviknishad.dev` | Moments `immich-server` (Immich v4, own accounts + passkeys) | [Moments](/services/moments/) |
 | `grafana.rithviknishad.dev` | `grafana` | [Monitoring](/platform/monitoring/) |
