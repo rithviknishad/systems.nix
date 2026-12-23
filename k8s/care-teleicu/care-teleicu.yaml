@@ -41,12 +41,12 @@ data:
   CSRF_TRUSTED_ORIGINS: https://care-teleicu-gateway.rithviknishad.dev
   # Browser origins allowed to call the gateway's APIs (comma-separated). The
   # MFE runs inside the care SPA's origin, so this is the SPA's origin, not the
-  # gateway's. http://care.localhost is a local care_fe dev server pointed at
+  # gateway's. https://care.localhost is a local care_fe dev server pointed at
   # this gateway (device form's "Test connection", the MFE). Requests from an
   # unlisted origin still reach the gateway, but get no
   # Access-Control-Allow-Origin header, so the browser hides the response.
   # Stream paths (/stream, /start, ...) go to RTSPtoWeb, which allows "*".
-  CORS_ALLOWED_ORIGINS: https://care.rithviknishad.dev,http://care.localhost
+  CORS_ALLOWED_ORIGINS: https://care.rithviknishad.dev,https://care.localhost
   REDIS_URL: redis://redis:6379
   # Snapshots bucket on the shared VersityGW in the care namespace (creds in
   # the secret; bucket created by the versitygw-buckets Job over there).
