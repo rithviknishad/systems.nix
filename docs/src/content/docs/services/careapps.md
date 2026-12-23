@@ -87,7 +87,7 @@ broken plug.
   relative to `remoteEntry.js`: chunks import `./x.js`, and the federation
   CSS injector resolves the stylesheet against `import.meta.url`. That
   works under any mount path and from any host origin. An absolute
-  `--base=/plugs/<name>/` (the [care-plugs-test](/services/care/#throwaway-care-plugs-test)
+  `--base=/plugs/<name>/` (the [care-passkey](/services/care/#throwaway-care-passkey)
   pattern) also works, but it has to track the Ingress path.
 - **`npm run guard` gates the build.** It checks that no chunk bundles its own
   React and that every CSS rule is scoped to the plug. A plug that would break

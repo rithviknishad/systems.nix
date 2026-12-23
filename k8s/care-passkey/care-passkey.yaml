@@ -19,7 +19,7 @@
 # works over HTTPS — Cloudflare terminates TLS, so the browser sees https://.
 # Renaming the host invalidates every registered passkey.
 #
-# Same deliberate cut corners as k8s/care-plugs-test: no object storage
+# Deliberately minimal (it is disposable): no object storage
 # (uploads fail), no backups, no stable JWKS (a backend restart logs everyone
 # out), no Gatus probe / gallery tile, Postgres on `local-path` (reclaim
 # Delete) so destroying the namespace takes the data with it.

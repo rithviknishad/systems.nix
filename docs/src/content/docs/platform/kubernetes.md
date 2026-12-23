@@ -173,10 +173,8 @@ containerd — upstream either publishes no image or bakes config/plugins in at
 build time. Nightly `pg_dump` CronJobs back up both databases. Documented on
 its own [CARE](/services/care/) page.
 
-A throwaway single-origin CARE for plug testing lives in
-`k8s/care-plugs-test/` — see [CARE → Throwaway: care-plugs-test](/services/care/#throwaway-care-plugs-test).
-Another, for passkey sign-in (care_passkeys + care_passkeys_fe), lives in
-`k8s/care-passkey/` — see [CARE → Throwaway: care-passkey](/services/care/#throwaway-care-passkey).
+A throwaway single-origin CARE for passkey sign-in (care_passkeys +
+care_passkeys_fe) lives in `k8s/care-passkey/` — see [CARE → Throwaway: care-passkey](/services/care/#throwaway-care-passkey).
 
 ### careapps (CARE plug host) — `k8s/careapps/`
 

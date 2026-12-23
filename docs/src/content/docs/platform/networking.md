@@ -218,7 +218,6 @@ claims. Anything outside the zone returns `http_status:404`.
 | `care-teleicu-gateway.rithviknishad.dev` | TeleICU `reverse-proxy` | [CARE](/services/care/) |
 | `care-teleicu-devices.rithviknishad.dev` | TeleICU `teleicu-devices-fe` | [CARE](/services/care/) |
 | `mock-ptz-camera.rithviknishad.dev` | TeleICU `mock-ptz-camera` (mock camera 1's UI, `admin`/`admin`) | [CARE](/services/care/#mock-ptz-cameras) |
-| `care-plugs-relative-remote-entry.rithviknishad.dev` | THROWAWAY `care-plugs-test`: `/api` -> `care-backend`, `/plugs/care_flappy_filly` -> `care-flappy-filly-fe`, `/` -> `care-fe` | [CARE](/services/care/#throwaway-care-plugs-test) |
 | `care-passkey.rithviknishad.dev` | THROWAWAY `care-passkey`: `/api` -> `care-backend`, `/plugs/care_passkeys_fe` -> `care-passkeys-fe`, `/` -> `care-fe` | [CARE](/services/care/#throwaway-care-passkey) |
 | `careapps.rithviknishad.dev` | careapps `careapps-plugs` on `/plugs` only: static frontend-only CARE plugs, CORS `*`, no auth | [careapps](/services/careapps/) |
 | `suchi.rithviknishad.dev` | suchi `suchi` (own account auth) | [suchi](/services/suchi/) |

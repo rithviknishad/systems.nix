@@ -139,10 +139,12 @@ flowchart TB
 - **Browsers can call the gateway's API only from allowed origins.**
   `CORS_ALLOWED_ORIGINS` in the `teleicu-env` ConfigMap lists them:
   `https://care.rithviknishad.dev` (the SPA, where the devices MFE runs) and
-  `http://care.localhost` (a local care_fe dev server). A page on any other
-  origin still reaches the gateway, but the response carries no
-  `Access-Control-Allow-Origin`, so the browser hides it and the device
-  form's **Test connection** reports the gateway as unreachable. Check an
+  `https://care.localhost` (a local care_fe dev server, served over HTTPS).
+  The scheme is part of the origin, so `http://care.localhost` would not
+  match. A page on any other origin still reaches the gateway, but the
+  response carries no `Access-Control-Allow-Origin`, so the browser hides it
+  and the device form's **Test connection** reports the gateway as
+  unreachable. Check an
   origin with
   `curl -sI -H 'Origin: <origin>' https://care-teleicu-gateway.rithviknishad.dev/health/status | grep -i access-control`.
   `ALLOWED_HOSTS: "*"` is unrelated (it checks the `Host` header, wildcarded
@@ -841,49 +843,12 @@ you onboard. The mock vitals devices are outbound-only and unprobeable; their
 failure shows up as stale observations. Alerts go to the usual
 `avocado-alerts` ntfy topic ([Monitoring](/platform/monitoring/)).
 
-## Throwaway: care-plugs-test
+## Throwaway: care-passkey
 
 :::note
 New throwaway stacks should be [Mayfly](/mayfly/overview/) instances instead of
-hand-built namespaces like this one and care-passkey below.
+hand-built namespaces like this one.
 :::
-
-A **temporary**, minimal CARE in `k8s/care-plugs-test/` (namespace
-`care-plugs-test`) for testing relative plug URLs in care_fe
-([ohcnetwork/care_fe#17184](https://github.com/ohcnetwork/care_fe/pull/17184))
-with the [care_flappy_filly](https://github.com/rithviknishad/care_flappy_filly) MFE.
-Public at `https://care-plugs-relative-remote-entry.rithviknishad.dev`, one
-origin with **nothing absolute baked in**:
-
-| Path | Backend |
-|---|---|
-| `/api/*` | `care-backend` (stock `ghcr.io/ohcnetwork/care:latest`) |
-| `/plugs/care_flappy_filly/*` | `care-flappy-filly-fe` (built with `--base=/plugs/care_flappy_filly/`) |
-| `/*` | `care-fe` built from the PR branch with an **empty** `REACT_CARE_API_URL` |
-
-The plug is registered with a **relative** `meta.url`
-(`/plugs/care_flappy_filly/assets/remoteEntry.js`) plus
-`localPath: /plugs/care_flappy_filly` for its translations.
-
-```sh
-just care-plugs-test-images [fe_ref] [fe_repo] [plug_ref]   # build + import into k3s
-just care-plugs-test-deploy     # manifests + random in-cluster Secret
-just care-plugs-test-seed       # load_fixtures + register the plug (once, empty DB)
-just care-plugs-test-register   # (re)register the plug (relative url)
-just care-plugs-test-status
-```
-
-Deliberately cut corners (it's disposable): no object storage (uploads
-fail; flappy filly only keeps its high score in user preferences), no backups,
-no stable JWKS (a backend restart logs everyone out), DB on `local-path`
-(dies with the namespace), the Secret is generated in-cluster rather than
-sops-managed, demo creds (`admin`/`admin`, `care-doctor`/`Ohcn@123`), and no
-Gatus probe or gallery tile. **Remove when done:** `just
-care-plugs-test-destroy`, drop its host from `modules/cloudflared.nix` (+ `just
-deploy`), delete the CNAME in Cloudflare, and delete `k8s/care-plugs-test/`,
-its recipes and this section.
-
-## Throwaway: care-passkey
 
 A **temporary**, minimal CARE 3.1 in `k8s/care-passkey/` (namespace
 `care-passkey`) for testing passkey (WebAuthn) sign-in. Public at
@@ -953,7 +918,7 @@ To try it: sign in as `care-doctor`/`Ohcn@123`, open your own profile, add a
 passkey (asks for your password again), sign out, then use **Sign in with a
 passkey** on the login page.
 
-Same cut corners as care-plugs-test: no object storage (uploads fail), no
+Deliberately cut corners (it's disposable): no object storage (uploads fail), no
 backups, no stable JWKS (a backend restart logs everyone out), DB on
 `local-path` (dies with the namespace), Secret generated in-cluster rather
 than sops-managed, demo creds (`admin`/`admin`, `care-doctor`/`Ohcn@123`),

@@ -53,9 +53,6 @@ in
         "care-api.rithviknishad.dev" = "http://localhost:80";
         "care-teleicu-gateway.rithviknishad.dev" = "http://localhost:80";
         "care-teleicu-devices.rithviknishad.dev" = "http://localhost:80";
-        # THROWAWAY single-origin CARE for testing relative plug URLs
-        # (k8s/care-plugs-test, care_fe#17184). Remove with the stack.
-        "care-plugs-relative-remote-entry.rithviknishad.dev" = "http://localhost:80";
         # THROWAWAY single-origin CARE for testing passkey sign-in
         # (k8s/care-passkey). WebAuthn needs HTTPS, which Cloudflare's edge
         # provides. Remove with the stack.
