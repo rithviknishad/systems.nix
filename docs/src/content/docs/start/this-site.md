@@ -129,3 +129,12 @@ group.
 The site used to be Jekyll on GitHub Pages. The same workflow now publishes
 a page there for each old URL that redirects to its new home, so old links
 keep working.
+
+:::caution[Keep the Pages source on "GitHub Actions"]
+The repo's **Settings → Pages → Source** must stay on **GitHub Actions**. On
+"Deploy from a branch", GitHub also runs its own *pages build and
+deployment* on every push to `main`, which tries to build the repo with
+Jekyll and fails. That's how it was until 2026-12-23, with a red ✗ on every
+commit. The redirects never depended on that build: they're deployed by the
+workflow's own job.
+:::

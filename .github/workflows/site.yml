@@ -168,7 +168,9 @@ jobs:
 
   # The docs used to be a Jekyll site on GitHub Pages. Publish a redirect stub
   # there for every old page (the list is docs/public/_redirects), so old links
-  # land on the new site.
+  # land on the new site. Needs the repo's Pages source set to "GitHub
+  # Actions": on "Deploy from a branch", GitHub also runs its own Jekyll build
+  # of the repo on every push, which fails.
   github-pages-redirects:
     name: Redirect the old GitHub Pages site
     if: github.ref == 'refs/heads/main' && github.event_name != 'schedule'
