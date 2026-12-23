@@ -331,7 +331,9 @@ instances (CARE first) for agents over MCP and people through a portal at
 namespace with its own database on a shared Postgres (`mayfly-postgres`,
 cloned in seconds from a migrated + seeded "golden" template), a public
 `mf-*.rithviknishad.dev` name (a Cloudflare CNAME Mayfly creates) and an
-expiry; a reaper CronJob deletes it.
+expiry; a reaper CronJob deletes it. Who asked for what is kept forever in
+an audit log on the same Postgres (the `mayfly` database), dumped nightly by
+`mayfly-db-backup` to a `local-path-retain` volume.
 Its ServiceAccount is fenced by a **ValidatingAdmissionPolicy** to managed
 `mf-*` namespaces, and instance pods run under the `mayfly-low`
 PriorityClass, so they're evicted before any real workload. Image

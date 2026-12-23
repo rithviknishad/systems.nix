@@ -12,7 +12,7 @@ Mayfly runs arbitrary branches for agents, so its own reach is small:
 | RBAC | Cluster-wide: namespaces + creating RoleBindings to `mayfly-instance`. Inside each instance: workload kinds, logs, events; it can create Secrets but never read them. Its own namespace: token Secrets. | `k8s/mayfly/rbac.yaml` |
 | Admission | A ValidatingAdmissionPolicy limits every write by the mayfly ServiceAccount to managed `mf-*` namespaces (checked before *and* after, so it can't adopt a namespace by labelling it), Pod Security `baseline`/`restricted`, and RoleBindings to `mayfly-instance` for itself only. | `k8s/mayfly/fence-policy.yaml` |
 | Per instance | ResourceQuota, LimitRange, default-deny NetworkPolicy (in: Traefik only; out: the internet and the shared Postgres, not the rest of the cluster, the LAN or the tailnet), `automountServiceAccountToken: false`, PriorityClass `mayfly-low` | created by the engine |
-| Shared Postgres | Instance roles aren't superusers; `CONNECT` is revoked from `PUBLIC` on every database, so an instance can't reach another's database or a golden. Its NetworkPolicy admits only Mayfly and `mf-*` namespaces. | `k8s/mayfly/postgres.yaml` + the engine |
+| Shared Postgres | Instance roles aren't superusers; `CONNECT` is revoked from `PUBLIC` on every database, so an instance can't reach another's database, a golden or Mayfly's own `mayfly` database (the audit log). Its NetworkPolicy admits only Mayfly and `mf-*` namespaces. | `k8s/mayfly/postgres.yaml` + the engine |
 | Templates | Only workload kinds; image allowlist; no host access; instance Ingresses never get `gethomepage.dev/*` tiles | the engine's policy pass |
 
 The admission policy exists because of the
@@ -42,4 +42,9 @@ snapshot Job didn't (it ran `psql` immediately), so every attempt failed
 and the instance was marked failed (2026-12-17). Every Job now waits for
 its database first. kind's network-policy engine doesn't have this delay,
 so it only shows up on the real cluster.
+
+It applies to Mayfly's own namespace too: the audit log's first backup run
+was refused the same way and reported "nothing to dump" with success
+(2026-12-23). `mayfly-db-backup` now waits for Postgres and fails if it
+can't reach it.
 :::

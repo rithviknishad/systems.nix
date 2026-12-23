@@ -916,6 +916,25 @@ mayfly-goldens:
     KUBECONFIG={{kubeconfig_path}} kubectl -n mayfly exec statefulset/mayfly-postgres -- \
         psql -U postgres -tAc "SELECT datname, shobj_description(oid, 'pg_database') FROM pg_database WHERE datname LIKE 'golden\_%' ORDER BY 1"
 
+# The portal's /history is the full view; this reads the `mayfly` database
+# over the Postgres pod's local socket, for when the portal is down.
+# Mayfly's audit log, newest first: who asked for what, via where, result
+mayfly-history rows="30":
+    KUBECONFIG={{kubeconfig_path}} kubectl -n mayfly exec statefulset/mayfly-postgres -- \
+        psql -U postgres -d mayfly -c "SELECT id, to_char(at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') AS at_utc, actor, coalesce(token_creator, '') AS minted_by, via, action, coalesce(instance, '') AS instance, CASE WHEN ok THEN 'ok' ELSE coalesce(message, 'failed') END AS result FROM events ORDER BY id DESC LIMIT {{rows}}"
+
+# E.g. right after the first deploy of k8s/mayfly/backup.yaml;
+# `just backups-status` lists the dumps on disk.
+# Dump Mayfly's audit log now instead of waiting for 03:15
+mayfly-backup-now:
+    #!/usr/bin/env sh
+    set -eu
+    k() { KUBECONFIG={{kubeconfig_path}} kubectl -n mayfly "$@"; }
+    job=mayfly-db-backup-$(date +%s)
+    k create job "$job" --from=cronjob/mayfly-db-backup
+    k wait --for=condition=complete "job/$job" --timeout=300s
+    k logs "job/$job"
+
 # Run the reaper now instead of waiting for the next 5-minute tick.
 mayfly-reap-now:
     #!/usr/bin/env sh

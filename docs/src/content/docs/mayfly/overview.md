@@ -42,7 +42,7 @@ flowchart LR
         srv[mayfly server<br/>/mcp /v1 / /health]
         reaper[mayfly-reaper CronJob<br/>every 5 min]
         warm[mayfly-warm CronJob<br/>every 6 h]
-        pg[(mayfly-postgres<br/>goldens + one DB per instance)]
+        pg[(mayfly-postgres<br/>goldens + one DB per instance<br/>+ the audit log)]
     end
     srv -->|create ns + RoleBinding| inst
     srv -->|CNAME mf-*| cf[Cloudflare DNS API]
@@ -60,9 +60,13 @@ flowchart LR
 ```
 
 - **State lives on each instance namespace** (labels, annotations, a
-  `mayfly-spec` ConfigMap). The server keeps no database of its own and can
-  restart at any time. `kubectl get ns -l mayfly.rithviknishad.dev/managed=true`
-  is the inventory.
+  `mayfly-spec` ConfigMap), so the server can restart at any time.
+  `kubectl get ns -l mayfly.rithviknishad.dev/managed=true` is the inventory.
+- **History outlives instances.** Every change (create, extend, reset,
+  destroy, tokens), who asked for it and through which door, lands in an
+  append-only table in the `mayfly` database on the shared Postgres, kept
+  forever and backed up nightly. See
+  [History: the audit log](/mayfly/operating/#history-the-audit-log).
 - **One shared Postgres** (`mayfly-postgres`, `k8s/mayfly/postgres.yaml`)
   holds a database and a login role per instance, plus **golden** template
   databases: migrated and seeded, keyed by everything that decides their

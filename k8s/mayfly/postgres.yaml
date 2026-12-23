@@ -4,14 +4,18 @@
 # minutes. Mayfly manages databases and roles over SQL; nothing here knows
 # about individual instances. See docs/src/content/docs/mayfly/overview.md.
 #
-# Everything in it is disposable: instance databases die with their instance
-# and goldens are rebuilt on demand (the next instance for a key pays one cold
-# build). So `local-path` (Delete) is fine, and losing the volume only costs
-# time. Durability settings still keep a crash from corrupting the cluster:
-# fsync stays on, only synchronous_commit is off.
+# Nearly everything in it is disposable: instance databases die with their
+# instance and goldens are rebuilt on demand (the next instance for a key
+# pays one cold build). The exception is the `mayfly` database, Mayfly's
+# audit log, which is kept forever and dumped nightly to a retained volume
+# (backup.yaml). So `local-path` (Delete) is still fine: losing the volume
+# costs time and at most a day of history. Durability settings keep a crash
+# from corrupting the cluster: fsync stays on, only synchronous_commit is off
+# (a crash can lose the last fraction of a second of writes).
 #
 # The superuser password is generated in-cluster by `just mayfly-deploy`
-# (Secret mayfly-postgres), like the other disposable stacks: nothing to keep.
+# (Secret mayfly-postgres), like the other disposable stacks: a dump restores
+# into a server with any password, so there's nothing to keep.
 apiVersion: v1
 kind: Service
 metadata:
