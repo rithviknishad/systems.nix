@@ -168,8 +168,9 @@ containerd — upstream either publishes no image or bakes config/plugins in at
 build time. Nightly `pg_dump` CronJobs back up both databases. Documented on
 its own [CARE](/services/care/) page.
 
-A throwaway single-origin CARE for passkey sign-in (care_passkeys +
-care_passkeys_fe) lives in `k8s/care-passkey/` — see [CARE → Throwaway: care-passkey](/services/care/#throwaway-care-passkey).
+Throwaway CARE stacks for plug testing (passkey sign-in, for one) are
+[Mayfly](/mayfly/overview/) instances, not namespaces here — see
+[Templates → Image variants](/mayfly/templates/#image-variants-care-with-plugs).
 
 ### careapps (CARE plug host) — `k8s/careapps/`
 

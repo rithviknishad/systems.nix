@@ -843,86 +843,12 @@ you onboard. The mock vitals devices are outbound-only and unprobeable; their
 failure shows up as stale observations. Alerts go to the usual
 `avocado-alerts` ntfy topic ([Monitoring](/platform/monitoring/)).
 
-## Throwaway: care-passkey
+## Passkey sign-in testing
 
-:::note
-New throwaway stacks should be [Mayfly](/mayfly/overview/) instances instead of
-hand-built namespaces like this one.
-:::
-
-A **temporary**, minimal CARE 3.1 in `k8s/care-passkey/` (namespace
-`care-passkey`) for testing passkey (WebAuthn) sign-in. Public at
-`https://care-passkey.rithviknishad.dev`, one origin:
-
-| Path | Backend |
-|---|---|
-| `/api/*` | `care-backend`: care `develop` + the [care_passkeys](https://github.com/jesbinjoseph/care_passkeys) backend plug (its API is `/api/care_passkeys/*`) |
-| `/plugs/care_passkeys_fe/*` | `care-passkeys-fe`: the [care_passkeys_fe](https://github.com/jesbinjoseph/care_passkeys_fe) MFE, built with `--base=/plugs/care_passkeys_fe/` |
-| `/*` | `care-fe`: stock care_fe `develop`, built with `REACT_MFE_REGISTERED_COMPONENTS=Login` |
-
-The plug overrides `Login` (the stock page plus a **Sign in with a passkey**
-button portalled in right after the staff form) and fills the
-`UserProfileSections` slot (a **Passkeys** card on your own profile to
-add/rename/remove them). The override only applies if `Login` was listed in
-`REACT_MFE_REGISTERED_COMPONENTS` when care_fe was **built**; otherwise the
-login page silently stays stock. It used to override `StaffLoginForm`, but
-that exists only on `develop` and an unknown name fails the care_fe build on
-`3.1/base`, so since 2026-12-08 (care_passkeys_fe `0c81b49`) it is `Login`,
-which both have — a care_fe still built with `StaffLoginForm` shows no
-button. Its plug_config row (`just
-care-passkey-register`) uses an absolute `meta.url`
-(`https://care-passkey.rithviknishad.dev/plugs/care_passkeys_fe/assets/remoteEntry.js`);
-`localPath: /plugs/care_passkeys_fe` serves its `locale/en.json` (without it,
-care_fe fetches from the *origin* of `meta.url`, dropping the path — here
-care_fe's own file). Since `68c1fc5` the plug also bundles its English
-strings into care_fe's i18next as a fallback for hosts without `localPath`.
-
-History: the plugs first targeted care 3.0, with care_fe from
-[jesbinjoseph/care_fe@feat/passkey-login-slot](https://github.com/jesbinjoseph/care_fe/tree/feat/passkey-login-slot)
-for a `LoginActions` slot. On 2026-12-08 both were rebuilt for 3.1 and no
-longer need the fork, so this stack moved to `develop` (its DB was migrated
-forward from 3.0).
-
-As in k8s/care, the ConfigMap must also carry `ADDITIONAL_PLUGS`: upstream's
-`prod.Dockerfile` only sets it in the builder stage, so without the runtime
-copy the plug is pip-installed but never added to `INSTALLED_APPS` (no
-`/api/care_passkeys`, no migrations). The backend plug is configured via env
-in the ConfigMap rather than `configs` in that JSON, so the image is
-host-agnostic:
-`PASSKEY_RP_ID=care-passkey.rithviknishad.dev` and
-`PASSKEY_ALLOWED_ORIGINS=https://care-passkey.rithviknishad.dev`. Both are
-required — the plug's system checks fail `migrate` (and so celery-beat)
-without them. Passkeys are bound to the RP ID: **renaming the host breaks
-every registered passkey**. WebAuthn needs HTTPS, which Cloudflare provides.
-
-```sh
-just care-passkey-images        # all three images (or one of the below)
-just care-passkey-backend-image [ref] [repo] [plug_ref] [plug_repo]   # care develop + care_passkeys
-just care-passkey-fe-image [ref] [repo]                               # care_fe develop
-just care-passkey-plug-fe-image [ref]                                 # the MFE
-just care-passkey-restart       # roll pods onto rebuilt :local images
-just care-passkey-deploy        # manifests + random in-cluster Secret
-just care-passkey-seed          # load_fixtures + register the plug (once, empty DB)
-just care-passkey-register      # (re)register the plug
-just care-passkey-status
-```
-
-`care-passkey-backend-image` resolves `plug_ref` to a commit SHA before
-building: a literal `@main` in the `ADDITIONAL_PLUGS` build-arg never
-changes, so Docker would keep the cached install layer and silently ship the
-old plug. The plug pins `webauthn==2.8.0` and `pyOpenSSL<26.3`, which fit
-care 3.1's `cryptography==48.0.1` pin (webauthn 3.x and pyOpenSSL 26.3+ need
-`cryptography>=49`, which pip would otherwise upgrade to).
-
-To try it: sign in as `care-doctor`/`Ohcn@123`, open your own profile, add a
-passkey (asks for your password again), sign out, then use **Sign in with a
-passkey** on the login page.
-
-Deliberately cut corners (it's disposable): no object storage (uploads fail), no
-backups, no stable JWKS (a backend restart logs everyone out), DB on
-`local-path` (dies with the namespace), Secret generated in-cluster rather
-than sops-managed, demo creds (`admin`/`admin`, `care-doctor`/`Ohcn@123`),
-and no Gatus probe or gallery tile. **Remove when done:** `just
-care-passkey-destroy`, drop its host from `modules/cloudflared.nix` (+ `just
-deploy`), delete the CNAME in Cloudflare, and delete `k8s/care-passkey/`, its
-recipes and this section.
+Passkey (WebAuthn) sign-in, from the
+[care_passkeys](https://github.com/jesbinjoseph/care_passkeys) and
+[care_passkeys_fe](https://github.com/jesbinjoseph/care_passkeys_fe) plugs, is
+tested on [Mayfly](/mayfly/overview/) instances with the `passkeys` profile, not
+on this deployment: see [Templates → passkeys](/mayfly/templates/#passkeys).
+The hand-built `k8s/care-passkey` stack (`care-passkey.rithviknishad.dev`) it
+replaced was removed on 2026-12-23.

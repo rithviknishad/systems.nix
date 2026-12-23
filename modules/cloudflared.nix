@@ -52,10 +52,6 @@ in
         "care-api.rithviknishad.dev" = "http://localhost:80";
         "care-teleicu-gateway.rithviknishad.dev" = "http://localhost:80";
         "care-teleicu-devices.rithviknishad.dev" = "http://localhost:80";
-        # THROWAWAY single-origin CARE for testing passkey sign-in
-        # (k8s/care-passkey). WebAuthn needs HTTPS, which Cloudflare's edge
-        # provides. Remove with the stack.
-        "care-passkey.rithviknishad.dev" = "http://localhost:80";
         # careapps (k8s/careapps) — public static host for frontend-only CARE
         # plugs at /plugs/<name>/, loaded cross-origin by any CARE deployment.
         # Public by design: it serves only open-source build output (no data,
