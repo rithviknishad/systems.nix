@@ -7,7 +7,7 @@
 # How the host decrypts is per host:
 #   avocado        -> a dedicated age key at /var/lib/sops-nix/key.txt,
 #                     provisioned out-of-band (set in hosts/avocado).
-#   g8way/headless -> sops-nix's default: the age identity derived from the
+#   g8way/headless/mars -> sops-nix's default: the age identity derived from the
 #                     SSH host key (/etc/ssh/ssh_host_ed25519_key). Nothing to
 #                     provision — after install, `ssh-keyscan -t ed25519 <ip> |
 #                     ssh-to-age` gives the recipient for .sops.yaml. A
