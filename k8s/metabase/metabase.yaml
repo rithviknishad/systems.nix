@@ -1,0 +1,236 @@
+# Metabase (open-source edition) — BI over any Postgres this cluster can
+# reach. Deliberately not tied to CARE: the care database on avocado is just
+# its first data source ("CARE (avocado)"); add others in Admin > Databases.
+#
+# Deploy:  just metabase-deploy   (manifests + sops secret)
+# Setup:   just metabase-setup    (one-shot API bootstrap Job, see setup/)
+# Visit:   https://metabase.rithviknishad.dev
+# Docs:    docs/src/content/docs/services/metabase.md
+#
+# Exposure: public via the Cloudflare tunnel, gated ONLY by Metabase's own
+# login (no Cloudflare Access) — by choice, so public dashboard links work.
+# That makes keeping the image current a security task: Metabase has had
+# pre-auth RCEs (CVE-2023-38646 abused a leaked setup token), so the first-run
+# setup is done over the in-cluster Service BEFORE the DNS route exists.
+#
+# Not declarative, by choice: settings that matter are env vars below (they
+# override the admin UI and aren't stored in the app db); everything else —
+# the admin user, data sources, questions, dashboards — lives in Metabase's
+# own Postgres, created once by `just metabase-setup` and then edited in the
+# UI. (config.yml, serialization and git sync are Pro/Enterprise-only.)
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: metabase
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: metabase-env
+  namespace: metabase
+data:
+  # Application database (Metabase's own state). H2 is for demos only.
+  MB_DB_TYPE: postgres
+  MB_DB_HOST: postgres
+  MB_DB_PORT: "5432"
+  MB_DB_DBNAME: metabase
+  MB_DB_USER: metabase
+  MB_JETTY_PORT: "3000"
+  # Must match the public URL exactly (scheme included): links in emails,
+  # public/embed URLs and redirects are built from it.
+  MB_SITE_URL: https://metabase.rithviknishad.dev
+  MB_SITE_NAME: Metabase
+  MB_SITE_LOCALE: en
+  # CARE (and most apps) store UTC; reports read in IST.
+  MB_REPORT_TIMEZONE: Asia/Kolkata
+  JAVA_TIMEZONE: Asia/Kolkata
+  # Public links are the point of public exposure (each one still has to be
+  # created by an admin, per dashboard/question).
+  MB_ENABLE_PUBLIC_SHARING: "true"
+  # The login is the only gate on a public host.
+  MB_PASSWORD_COMPLEXITY: strong
+  MB_ANON_TRACKING_ENABLED: "false"
+  MB_CHECK_FOR_UPDATES: "false"
+  MB_LOAD_SAMPLE_CONTENT: "false"
+  # Per data source; the care Postgres also caps metabase_ro at 10
+  # connections (k8s/care-analytics/roles.sql). The default is 15.
+  MB_JDBC_DATA_WAREHOUSE_MAX_CONNECTION_POOL_SIZE: "5"
+  MB_COLORIZE_LOGS: "false"
+  MB_EMOJI_IN_LOGS: "false"
+  # Heap from the container limit (2Gi -> ~1.5Gi heap).
+  JAVA_OPTS: "-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
+---
+# --- Postgres (Metabase's application database) ------------------------------
+# local-path-retain: dashboards and questions are hand-made work; deleting the
+# namespace must not delete them (the 2026-08-31 lesson, docs: platform/storage).
+# No backups beyond ZFS snapshots yet — by choice (2026-12-23).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: metabase-db
+  namespace: metabase
+spec:
+  storageClassName: local-path-retain
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  namespace: metabase
+  labels:
+    app.kubernetes.io/name: postgres
+    app.kubernetes.io/part-of: metabase
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: postgres }
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: postgres
+        app.kubernetes.io/part-of: metabase
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: postgres
+          image: postgres:17-alpine
+          env:
+            - { name: POSTGRES_USER, value: metabase }
+            - { name: POSTGRES_DB, value: metabase }
+            # Read ONLY by initdb on the first start; rotating it later means
+            # ALTER ROLE inside Postgres as well as editing the secret.
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: metabase-secret, key: DB_PASSWORD }
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+          ports: [{ containerPort: 5432 }]
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "metabase", "-d", "metabase"]
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 512Mi }
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: metabase-db }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: metabase
+spec:
+  selector: { app.kubernetes.io/name: postgres }
+  ports: [{ port: 5432 }]
+---
+# --- Metabase -------------------------------------------------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: metabase
+  namespace: metabase
+  labels:
+    app.kubernetes.io/name: metabase
+    app.kubernetes.io/part-of: metabase
+spec:
+  replicas: 1
+  # One instance: Metabase runs migrations on start and its scheduler (syncs,
+  # subscriptions) shouldn't overlap during a rollout.
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: metabase }
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: metabase
+        app.kubernetes.io/part-of: metabase
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: metabase
+          # LTS line. Upgrades migrate the app db one way only — snapshot or
+          # pg_dump it first (see docs). Check releases regularly: with no
+          # Cloudflare Access in front, staying patched is the main defence.
+          image: metabase/metabase:v0.64.14
+          envFrom:
+            - configMapRef: { name: metabase-env }
+          env:
+            - name: MB_DB_PASS
+              valueFrom:
+                secretKeyRef: { name: metabase-secret, key: DB_PASSWORD }
+            # Encrypts data-source credentials (e.g. metabase_ro's password)
+            # inside the app db. Losing it = re-entering every connection.
+            - name: MB_ENCRYPTION_SECRET_KEY
+              valueFrom:
+                secretKeyRef: { name: metabase-secret, key: ENCRYPTION_SECRET_KEY }
+          ports:
+            - name: http
+              containerPort: 3000
+          # First boot runs app-db migrations for a few minutes; the startup
+          # probe allows 10 minutes before liveness takes over.
+          startupProbe:
+            httpGet: { path: /api/health, port: http }
+            periodSeconds: 10
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /api/health, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /api/health, port: http }
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 5
+          resources:
+            requests: { cpu: 250m, memory: 1Gi }
+            limits: { memory: 2Gi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: metabase
+  namespace: metabase
+spec:
+  selector: { app.kubernetes.io/name: metabase }
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: metabase
+  namespace: metabase
+  # Tile on https://apps.rithviknishad.dev (k8s/homepage,
+  # docs/src/content/docs/services/apps.md).
+  annotations:
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/group: Analytics
+    gethomepage.dev/weight: "10"
+    gethomepage.dev/name: Metabase
+    gethomepage.dev/description: BI over CARE and any Postgres
+    gethomepage.dev/icon: mdi-chart-box-outline
+    gethomepage.dev/href: https://metabase.rithviknishad.dev
+    gethomepage.dev/pod-selector: app.kubernetes.io/name=metabase
+spec:
+  rules:
+    - host: metabase.rithviknishad.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: metabase
+                port: { number: 3000 }

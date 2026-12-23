@@ -1,0 +1,19 @@
+# Direct Postgres connector: every page query runs live against the care
+# database as evidence_ro. That role can ONLY execute the aggregate
+# functions in the `reporting` schema (k8s/care-analytics/reporting.sql) —
+# which matters, because the site is public and `evidence serve` relays
+# whatever SQL a browser sends. So pages call `reporting.<fn>()`; querying
+# CARE's tables directly would just fail with "permission denied".
+#
+# No secret here: ${CARE_DB_PASSWORD} is resolved from the environment
+# (evidence-secret, applied from sops by `just evidence-deploy`).
+type: postgres
+host: postgres.care.svc.cluster.local
+port: 5432
+user: evidence_ro
+password: ${CARE_DB_PASSWORD}
+database: care
+# In-cluster hop to a Postgres without TLS (the pod network is the boundary).
+sslmode: disable
+schema: reporting
+schemas: [reporting]

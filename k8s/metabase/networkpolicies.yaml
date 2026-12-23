@@ -1,0 +1,49 @@
+# NetworkPolicies for the metabase namespace: default-deny ingress, then only
+# what the stack needs (k3s enforces them via kube-router). Egress stays
+# open: Metabase must reach whatever databases it's pointed at (today the
+# care Postgres in another namespace), and the setup Job fetches
+# care_analytics_sql from GitHub.
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: metabase
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+# Metabase is the front door with its own login, so :3000 is open to any
+# source (Traefik, Gatus, the setup Job) — same reasoning as moments'
+# server policy: namespace selectors can't describe every real client.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ingress-to-metabase
+  namespace: metabase
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: metabase }
+  policyTypes: [Ingress]
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 3000
+---
+# Only Metabase talks to its application database.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-metabase-to-postgres
+  namespace: metabase
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: postgres }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: metabase }
+      ports:
+        - protocol: TCP
+          port: 5432

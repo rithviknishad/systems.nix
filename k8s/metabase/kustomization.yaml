@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - metabase.yaml
+  - networkpolicies.yaml
+# setup/job.yaml is NOT listed: Jobs are immutable, so `just metabase-setup`
+# applies it on demand. The `metabase-secret` Secret isn't either: `just
+# metabase-deploy` applies it straight from sops (secrets/metabase.enc.yaml;
+# shape in secret.example.yaml).
+configMapGenerator:
+  - name: metabase-setup
+    namespace: metabase
+    files:
+      - setup/setup.py
+    options:
+      # The Job (applied outside kustomize) refers to it by this fixed name.
+      disableNameSuffixHash: true

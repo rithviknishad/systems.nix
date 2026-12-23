@@ -1,0 +1,91 @@
+# Read access to the care database for the analytics tools: Metabase
+# (k8s/metabase) and Evidence (k8s/evidence). Lives in the `care` namespace
+# because it needs the care superuser (care-secret's DATABASE_URL), but in its
+# own kustomize dir so applying it never touches the CARE stack itself.
+#
+# Deploy:  just care-analytics-deploy   (manifests + sops secret)
+# Run now: just care-analytics-sync     (one Job from this CronJob)
+# Docs:    docs/src/content/docs/services/metabase.md / evidence.md
+#
+# Every 15 minutes, as the care superuser:
+#   1. roles.sql      (postgres db) — metabase_ro (pg_read_all_data),
+#                      evidence_ro (no table access), reporting_owner.
+#                      Passwords from the care-analytics Secret.
+#   2. reporting.sql  (care db, one transaction) — drops and rebuilds the
+#                      `reporting` schema of aggregate SECURITY DEFINER
+#                      functions, the only thing evidence_ro can read.
+# Idempotent, so it's also the self-healing path: `just care-db-reset` /
+# `care-db-restore` drop the care database and with it the reporting schema;
+# the next run puts it back. Roles are cluster-wide and survive both.
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: care-analytics-sync
+  namespace: care
+spec:
+  schedule: "*/15 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      # Finished Jobs from manual runs (`just care-analytics-sync`) clean up
+      # after an hour; scheduled ones are capped by the history limits above.
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata:
+          labels: { app: care-analytics-sync }
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          containers:
+            - name: psql
+              image: postgres:17-alpine
+              env:
+                # Only the superuser URL from care-secret (not envFrom: this
+                # Job has no business seeing Django/ABDM/S3 secrets).
+                - name: DATABASE_URL
+                  valueFrom:
+                    secretKeyRef: { name: care-secret, key: DATABASE_URL }
+                - name: METABASE_RO_PASSWORD
+                  valueFrom:
+                    secretKeyRef: { name: care-analytics, key: METABASE_RO_PASSWORD }
+                - name: EVIDENCE_RO_PASSWORD
+                  valueFrom:
+                    secretKeyRef: { name: care-analytics, key: EVIDENCE_RO_PASSWORD }
+              command:
+                - sh
+                - -c
+                # Roles go through the maintenance db: they're cluster-wide,
+                # and it exists even mid-reset when the care db doesn't.
+                # Passwords reach psql as variables (never echoed: no -e/-a),
+                # quoted by psql via :'var' in roles.sql.
+                # reporting.sql: --single-transaction, so Evidence sees either
+                # the old functions or the new ones, never an empty schema.
+                # If the care db is missing (reset in progress) step 2 fails
+                # and the Job is retried / the next run catches up.
+                - |
+                  set -eu
+                  admin_url=$(echo "$DATABASE_URL" | sed -E 's#/[^/?]+(\?|$)#/postgres\1#')
+                  psql "$admin_url" -X -q -v ON_ERROR_STOP=1 \
+                    -v metabase_pw="$METABASE_RO_PASSWORD" \
+                    -v evidence_pw="$EVIDENCE_RO_PASSWORD" \
+                    -f /sql/roles.sql
+                  psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 --single-transaction \
+                    -f /sql/reporting.sql
+                  echo "roles + reporting schema in sync:"
+                  psql "$DATABASE_URL" -X -At -c \
+                    "select count(*) || ' reporting functions' from pg_proc where pronamespace = 'reporting'::regnamespace"
+              volumeMounts:
+                - name: sql
+                  mountPath: /sql
+                  readOnly: true
+              resources:
+                requests: { cpu: 10m, memory: 32Mi }
+                limits: { memory: 128Mi }
+          volumes:
+            - name: sql
+              configMap:
+                name: care-analytics-sql

@@ -758,6 +758,7 @@ just care-seed-demo                    # then: demo fixtures on the empty DB
 just care-register-abdm && just care-register-mfe      # plug_configs live in the DB too
 just care-manage abdm_register_bridge_url              # re-assert ABDM bridge (idempotent)
 just care-wire-devices <facility-uuid>                 # TeleICU devices; new GATEWAY_DEVICE_ID
+just care-analytics-sync                               # Evidence's reporting schema (else back within 15 min)
 just care-db-restore pinned/care-pre-abdm-reset-2026-09-29.dump   # [confirm] pin, then restore
 ```
 
@@ -821,6 +822,25 @@ just backups-protect   # idempotent; patches *-db-backups PVs to Retain
 > 3. **An offsite copy** (restic/rclone to B2/R2, or `zfs send` to another
 >    box) — **still not wired**. This is the only layer that survives losing a
 >    disk, and it remains the biggest open gap.
+
+## Analytics
+
+Two tools read this database, set up in `k8s/care-analytics/` (namespace
+`care`, so it can use the superuser in `care-secret`) without touching the
+CARE stack itself:
+
+- [Metabase](/services/metabase/) as `metabase_ro`: `pg_read_all_data`,
+  read-only, 60 s statement timeout, at most 10 connections.
+- [Evidence](/services/evidence/) as `evidence_ro`: no table access, only
+  `EXECUTE` on the aggregate functions in the `reporting` schema, 15 s, at most
+  5 connections. Its site is public.
+
+The `care-analytics-sync` CronJob reapplies both every 15 minutes. The roles
+are cluster-wide and survive `care-db-reset` / `care-db-restore`. The
+`reporting` schema lives inside the care database, so it goes with a reset and
+comes back on the next run (or `just care-analytics-sync`). It is made of
+functions rather than views on purpose: a view would pin the columns it reads
+and could block a Django migration ([why](/services/evidence/#why-functions-and-not-views)).
 
 ## Monitoring
 

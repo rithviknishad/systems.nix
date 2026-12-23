@@ -155,6 +155,23 @@ creation_rules:
           - *admin
           - *avocado
 
+  # Analytics over the CARE database (k8s/care-analytics, k8s/metabase,
+  # k8s/evidence). Three full k8s Secret manifests, one per namespace:
+  #   care-analytics — the metabase_ro / evidence_ro role passwords the
+  #                    care-analytics-sync CronJob sets on the care Postgres
+  #   metabase       — Metabase's app-db password, MB_ENCRYPTION_SECRET_KEY,
+  #                    the first admin's login, metabase_ro's password
+  #   evidence       — evidence_ro's password
+  # The role passwords appear on both sides by design (Secrets are
+  # namespaced). Decrypted at deploy time (`just care-analytics-deploy`,
+  # `metabase-deploy`, `evidence-deploy`); encrypted to avocado too for
+  # consistency.
+  - path_regex: secrets/(care-analytics|metabase|evidence)\.enc\.yaml$
+    key_groups:
+      - age:
+          - *admin
+          - *avocado
+
   # restic rest-server (k8s/restic, on g8way) k8s Secret: the htpasswd file,
   # one bcrypt line per backup client. Decrypted at deploy time
   # (`just restic-deploy`) on the admin machine; g8way never needs a key for

@@ -41,7 +41,7 @@ flowchart TB
     end
 
     OS --- ZFS
-    k3s --> workloads[Workloads: Moments, Immich, CARE, monitoring stack, Mayfly + its throwaway instances]
+    k3s --> workloads[Workloads: Moments, Immich, CARE, Metabase + Evidence, monitoring stack, Mayfly + its throwaway instances]
 ```
 
 Each layer is defined by a NixOS module (see [NixOS & modules](/platform/nix-modules/))
@@ -128,7 +128,7 @@ flowchart TB
     pool --> homeds[home - user data]
 
     vards --> lp[k3s local-path provisioner]
-    lp --> pvcs[PVCs: Moments library/db, Immich library/db, CARE, VictoriaMetrics, VictoriaLogs, Mayfly's shared Postgres]
+    lp --> pvcs[PVCs: Moments library/db, Immich library/db, CARE, Metabase app db, VictoriaMetrics, VictoriaLogs, Mayfly's shared Postgres]
 ```
 
 k3s's built-in **local-path** provisioner carves PersistentVolumes out of the

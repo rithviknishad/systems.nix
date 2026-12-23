@@ -112,8 +112,9 @@ data:
     disableUpdateCheck: true
     # /app/config is a read-only ConfigMap; logs go to the emptyDir instead.
     logpath: /app/logs
-    # Four groups side by side, then TeleICU as a full-width row: it has the
-    # most tiles and would otherwise make one very tall column.
+    # Four groups side by side, then Analytics and TeleICU as full-width
+    # rows: TeleICU has the most tiles and would otherwise make one very tall
+    # column; Analytics (Metabase, Evidence) would be a fifth column.
     layout:
       Personal:
         icon: mdi-account-heart
@@ -123,6 +124,10 @@ data:
         icon: mdi-server
       Dev Tools:
         icon: mdi-tools
+      Analytics:
+        icon: mdi-chart-box-outline
+        style: row
+        columns: 4
       TeleICU:
         icon: mdi-heart-pulse
         style: row
@@ -255,7 +260,7 @@ spec:
       labels: { app.kubernetes.io/name: homepage }
       annotations:
         # Bump to roll the pod when homepage-config changes (read at startup).
-        checksum/config: config-v3
+        checksum/config: config-v4
     spec:
       serviceAccountName: homepage
       # The image's entrypoint only chowns and drops privileges when started as

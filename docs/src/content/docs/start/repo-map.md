@@ -43,6 +43,8 @@ k8s/
   pulse/                  the live summary for the landing page: writer + nginx
   restic/                 rest-server on g8way: the off-box backup target
   moments/                Immich v4 + its settings + nightly restic backup
+  metabase/  evidence/    analytics over CARE: BI behind a login, public reports as code
+  care-analytics/         (namespace care) DB roles + the reporting schema they read
   immich/  kite/  suchi/  mailpit/  attic/  homepage/  …   one directory per workload
 
 secrets/                  sops-encrypted secrets

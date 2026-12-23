@@ -1,0 +1,59 @@
+# One-shot API bootstrap (setup.py): admin user, the "CARE (avocado)" data
+# source, the care_analytics_sql import and the "CARE overview" dashboard.
+# Create-if-missing only — never overwrites UI edits.
+#
+# NOT part of the kustomization (Jobs are immutable): `just metabase-setup`
+# deletes any previous run and applies this file, then follows its logs.
+# Runs in-cluster so no one has to hand the admin/DB passwords to a laptop,
+# and against the Service, never the public host (first-run setup must not
+# happen on the internet — see metabase.yaml).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: metabase-setup
+  namespace: metabase
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: metabase-setup }
+    spec:
+      restartPolicy: Never
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+      containers:
+        - name: setup
+          image: python:3.13-alpine3.25
+          command: [python3, -I, /setup/setup.py]
+          env:
+            - { name: MB_URL, value: "http://metabase:3000" }
+            - { name: CARE_DB_LABEL, value: "CARE (avocado)" }
+            - { name: CARE_DB_HOST, value: postgres.care.svc.cluster.local }
+            - { name: CARE_DB_NAME, value: care }
+            - { name: CARE_DB_USER, value: metabase_ro }
+            # Pinned import source; bump to pull newer upstream queries
+            # (only new names are added on a re-run).
+            - { name: CAS_REPO, value: ohcnetwork/care_analytics_sql }
+            - { name: CAS_REF, value: a67e79a556639f21d315e1c20d10ab3e73fe82be }
+            - name: ADMIN_EMAIL
+              valueFrom: { secretKeyRef: { name: metabase-secret, key: ADMIN_EMAIL } }
+            - name: ADMIN_PASSWORD
+              valueFrom: { secretKeyRef: { name: metabase-secret, key: ADMIN_PASSWORD } }
+            - name: CARE_RO_PASSWORD
+              valueFrom: { secretKeyRef: { name: metabase-secret, key: CARE_RO_PASSWORD } }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - name: setup
+              mountPath: /setup
+              readOnly: true
+      volumes:
+        - name: setup
+          configMap:
+            name: metabase-setup

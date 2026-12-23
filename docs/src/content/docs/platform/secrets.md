@@ -48,6 +48,9 @@ key instead (see [Per-host recipients and files](#per-host-recipients-and-files)
 | `settle-up-mcp.enc.yaml` | admin + avocado | Settle Up MCP k8s Secret: account email + password, live Firebase Web API key, MCP bearer token |
 | `secrets/mailpit.enc.yaml` | admin + avocado | Mailpit k8s Secret: SMTP (`smtp-auth`) and web-inbox (`ui-auth`) password files |
 | `secrets/moments.enc.yaml` | admin + avocado | [Moments](/services/moments/) k8s Secret: Postgres password, plus the backup Job's `RESTIC_REPOSITORY` (rest-server credentials) and `RESTIC_PASSWORD`, the backups' encryption key |
+| `secrets/care-analytics.enc.yaml` | admin + avocado | `care-analytics` k8s Secret (namespace `care`): the `metabase_ro` / `evidence_ro` role passwords the sync CronJob sets on the care Postgres ([Evidence › schema](/services/evidence/#how-the-schema-stays-in-place)) |
+| `secrets/metabase.enc.yaml` | admin + avocado | [Metabase](/services/metabase/) k8s Secret: app-db password, `MB_ENCRYPTION_SECRET_KEY`, first admin's login, `metabase_ro`'s password |
+| `secrets/evidence.enc.yaml` | admin + avocado | [Evidence](/services/evidence/) k8s Secret: `evidence_ro`'s password |
 | `secrets/restic.enc.yaml` | admin + avocado | restic [rest-server](/platform/storage/#off-box-backups-restic-to-g8way) k8s Secret: the htpasswd file, one bcrypt line per backup client |
 | `secrets/mayfly.enc.yaml` | admin + avocado | [Mayfly](/mayfly/overview/) k8s Secret: bootstrap MCP token, portal session key, Cloudflare DNS token + zone ID, GitHub OAuth app id/secret |
 | `secrets/care-box.enc.env` | admin + avocado | [CARE in a box](/services/care-box/) on lumine (dotenv): Django key, JWKS, VersityGW root, ABDM client id/secret, Mailpit password, `BOX_ADMIN_PASSWORD` |
