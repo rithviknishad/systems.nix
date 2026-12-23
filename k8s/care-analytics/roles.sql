@@ -9,6 +9,10 @@
 -- psql variables (set by the CronJob from the care-analytics Secret, never
 -- echoed): metabase_pw, evidence_pw.
 
+-- Re-granting an existing membership NOTICEs on every run; keep the Job log
+-- to real problems.
+SET client_min_messages = warning;
+
 -- metabase_ro: Metabase (k8s/metabase) — reads EVERYTHING via
 -- pg_read_all_data, by the user's choice (2026-12-23). That includes
 -- users_user password hashes and plug tables, which is why raw SQL in
@@ -36,12 +40,15 @@ GRANT pg_read_all_data TO reporting_owner;
 -- evidence_ro: Evidence (k8s/evidence). `evidence serve` relays whatever SQL
 -- the browser sends (/api/query), and the site is public with no login, so
 -- this role gets NO table access at all — only EXECUTE on the aggregate
--- reporting.* functions (granted in reporting.sql). Few connections, short
--- queries: anyone on the internet can make it run something.
+-- reporting.* functions (granted in reporting.sql). Bounded connections,
+-- short queries: anyone on the internet can make it run something. The
+-- limit is 20 because `evidence serve` keeps a node-postgres pool of up to 10
+-- and a page fires all its queries at once (at 5, tiles on a 10-tile page
+-- failed with "too many connections"); x2 covers a rolling update's overlap.
 SELECT 'CREATE ROLE evidence_ro LOGIN'
 WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'evidence_ro') \gexec
 ALTER ROLE evidence_ro WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION
-  CONNECTION LIMIT 5 PASSWORD :'evidence_pw';
+  CONNECTION LIMIT 20 PASSWORD :'evidence_pw';
 ALTER ROLE evidence_ro SET default_transaction_read_only = on;
 ALTER ROLE evidence_ro SET statement_timeout = '15s';
 ALTER ROLE evidence_ro SET idle_in_transaction_session_timeout = '1min';

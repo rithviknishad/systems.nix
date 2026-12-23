@@ -13,11 +13,11 @@ select * from reporting.summary()
 ```
 
 {% row %}
-{% big_value data="summary" value="sum(patients)" title="Patients" /%}
-{% big_value data="summary" value="sum(encounters_in_progress)" title="Encounters in progress" /%}
-{% big_value data="summary" value="sum(beds_occupied)" title="Beds occupied" /%}
-{% big_value data="summary" value="sum(appointments)" title="Appointments booked" /%}
-{% big_value data="summary" value="sum(facilities)" title="Facilities" /%}
+{% big_value data="summary" value="sum(patients)" title="Patients" fmt="num0" /%}
+{% big_value data="summary" value="sum(encounters_in_progress)" title="Encounters in progress" fmt="num0" /%}
+{% big_value data="summary" value="sum(beds_occupied)" title="Beds occupied" fmt="num0" /%}
+{% big_value data="summary" value="sum(appointments)" title="Appointments booked" fmt="num0" /%}
+{% big_value data="summary" value="sum(facilities)" title="Facilities" fmt="num0" /%}
 {% /row %}
 
 ```sql gender
@@ -30,7 +30,7 @@ select * from reporting.patients_by_age_band()
 
 {% row %}
 {% pie_chart data="gender" category="gender" value="sum(patients)" title="Living patients by gender" pct=true legend=true /%}
-{% bar_chart data="age_bands" x="age_band" y="sum(patients)" series="gender" x_sort=["0-14", "15-29", "30-44", "45-59", "60-74", "75+", "unknown"] title="Living patients by age band" /%}
+{% bar_chart data="age_bands" x="age_band" y="sum(patients)" series="gender" x_sort=["0-14", "15-29", "30-44", "45-59", "60-74", "75+", "unknown"] title="Living patients by age band" y_fmt="num0" /%}
 {% /row %}
 
 ```sql beds
@@ -42,7 +42,7 @@ select * from reporting.encounters_by_facility()
 ```
 
 {% row %}
-{% bar_chart data="encounters" x="encounter_class" y="sum(encounters)" series="status" title="Encounters by class and status" /%}
+{% bar_chart data="encounters" x="encounter_class" y="sum(encounters)" series="status" title="Encounters by class and status" y_fmt="num0" /%}
 {% table data="beds" title="Bed occupancy by facility" /%}
 {% /row %}
 

@@ -72,7 +72,8 @@ the protection can't live in Evidence. It lives in the database role:
   pinned `search_path` and typed parameters, so callers can choose a date
   range but can't inject SQL.
 - **Budget for strangers**: read-only transactions, `statement_timeout =
-  15s`, at most 5 connections. The worst a visitor can do is spend those.
+  15s`, at most 20 connections (Evidence pools up to 10 per pod). The worst a
+  visitor can do is spend those.
 - `EVIDENCE_ALLOWED_HOSTS` makes it answer only `evidence.rithviknishad.dev`
   (and IPs, for the kubelet probes). Any other Host header gets 403.
 

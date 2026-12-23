@@ -13,7 +13,7 @@
 # upstream itself calls "an open SQL relay against the warehouse" when auth is
 # off — any visitor can send any SQL. evidence_ro can therefore execute ONLY
 # the aggregate reporting.* functions (k8s/care-analytics), read-only, 15 s,
-# 5 connections. Never point connection.yaml at a broader role while this
+# 20 connections. Never point connection.yaml at a broader role while this
 # stays public; for private reports run a second instance with
 # EVIDENCE_BASIC_USER/PASSWORD instead.
 #

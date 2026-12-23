@@ -833,7 +833,7 @@ CARE stack itself:
   read-only, 60 s statement timeout, at most 10 connections.
 - [Evidence](/services/evidence/) as `evidence_ro`: no table access, only
   `EXECUTE` on the aggregate functions in the `reporting` schema, 15 s, at most
-  5 connections. Its site is public.
+  20 connections. Its site is public.
 
 The `care-analytics-sync` CronJob reapplies both every 15 minutes. The roles
 are cluster-wide and survive `care-db-reset` / `care-db-restore`. The
