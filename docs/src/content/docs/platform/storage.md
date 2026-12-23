@@ -198,8 +198,8 @@ recoverable.
 
 | StorageClass | Reclaim | Use for |
 |---|---|---|
-| `local-path` (default) | `Delete` | ordinary service data — automatic cleanup is what you want; also disposable data such as [Mayfly](/mayfly/overview/)'s shared Postgres (throwaway instance databases + golden templates, rebuilt on demand) |
-| `local-path-retain` | `Retain` | anything not recoverable by redeploying — backup volumes above all, and CARE's uploaded files (`versitygw-data`) |
+| `local-path` (default) | `Delete` | ordinary service data — automatic cleanup is what you want; also disposable data such as [Mayfly](/mayfly/overview/)'s shared Postgres (throwaway instance databases + golden templates, rebuilt on demand; the one keeper in it, the audit log, is dumped nightly to a `local-path-retain` volume) |
+| `local-path-retain` | `Retain` | anything not recoverable by redeploying — backup volumes above all (`care-db-backups`, `teleicu-db-backups`, `mayfly-db-backups`), and CARE's uploaded files (`versitygw-data`) |
 
 Under `Retain` the PV is left behind in state `Released` when its PVC goes
 away and the data directory is untouched, so recovery is re-binding or copying

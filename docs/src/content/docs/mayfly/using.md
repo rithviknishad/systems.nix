@@ -36,6 +36,15 @@ Mayfly and sees every instance. The **Tokens** page mints personal bearer
 tokens for agents (stored as SHA-256 hashes, one Secret each in the `mayfly`
 namespace; revoke = delete).
 
+The **History** page answers "who asked for what": every create, extend,
+reset, destroy and token change, by whom (a GitHub login, or a token's name
+and who minted it), through which door (portal, MCP, API, CLI, reaper), with
+the request and how it went, refused requests included. Filter it by person
+(their tokens' changes included), change, door or instance. It's kept
+forever, so an instance that's long gone still has a page at `/i/<id>` with
+its request and timeline. Details in
+[History: the audit log](/mayfly/operating/#history-the-audit-log).
+
 To allow someone: add their GitHub login to the ConfigMap, bump
 `checksum/config` on the Deployment, `just mayfly-deploy`. Nothing changes
 on GitHub's side. If they get GitHub's 404 instead of Mayfly's portal, see

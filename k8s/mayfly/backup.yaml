@@ -1,0 +1,93 @@
+# Nightly dump of Mayfly's audit log: the `mayfly` database on the shared
+# Postgres (one `events` table: who asked for which change, through which
+# door, and how it went). Everything else in that Postgres is disposable; the
+# audit log is kept forever, so losing the Postgres volume must not lose it.
+# See docs/src/content/docs/mayfly/operating.md (History: the audit log).
+#
+# Each dump holds the whole log, so pruning dumps after 14 days loses no
+# history. The volume is local-path-retain: it outlives `kubectl delete -k
+# k8s/mayfly` and the namespace itself (the 2026-08-31 lesson, see
+# docs/src/content/docs/platform/storage.md). Same pattern as
+# k8s/care/backup.yaml; BackupCronJobStale (k8s/monitoring) covers it by name.
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mayfly-db-backups
+  namespace: mayfly
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path-retain
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: mayfly-db-backup
+  namespace: mayfly
+spec:
+  # After care (02:30) and teleicu (02:45), so no two dumps run at once.
+  schedule: "15 3 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 3
+      template:
+        spec:
+          restartPolicy: OnFailure
+          enableServiceLinks: false
+          automountServiceAccountToken: false
+          # The alpine image's postgres user: the namespace enforces Pod
+          # Security `restricted`. local-path makes volume directories 0777,
+          # so it can write without root.
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 70
+            runAsGroup: 70
+            seccompProfile: { type: RuntimeDefault }
+          containers:
+            - name: pg-dump
+              image: postgres:17-alpine
+              env:
+                - { name: PGHOST, value: mayfly-postgres }
+                - { name: PGUSER, value: postgres }
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef: { name: mayfly-postgres, key: MAYFLY_PG_PASSWORD }
+              command:
+                - sh
+                - -c
+                - |
+                  set -eu
+                  # The server creates the database on its first recorded
+                  # change; before that there is nothing to keep.
+                  if [ "$(psql -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = 'mayfly'")" != 1 ]; then
+                    echo "no mayfly database yet; nothing to dump"
+                    exit 0
+                  fi
+                  f="/backups/mayfly-$(date +%F).dump"
+                  # Write aside, then rename: a failed run never leaves a
+                  # truncated dump where a good one is expected.
+                  pg_dump -d mayfly -Fc -f "$f.part"
+                  mv "$f.part" "$f"
+                  find /backups -maxdepth 1 -name 'mayfly-*.dump' -mtime +14 -delete
+                  ls -lh /backups
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: { drop: [ALL] }
+              resources:
+                requests: { cpu: 10m, memory: 32Mi }
+                limits: { memory: 256Mi }
+              volumeMounts:
+                - { name: backups, mountPath: /backups }
+                - { name: tmp, mountPath: /tmp }
+          volumes:
+            - name: backups
+              persistentVolumeClaim: { claimName: mayfly-db-backups }
+            - name: tmp
+              emptyDir: {}

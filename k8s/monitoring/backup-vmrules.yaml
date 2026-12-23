@@ -32,8 +32,9 @@ spec:
     - name: backup-freshness
       rules:
         # All backup CronJobs on this box run daily (care 02:30, teleicu
-        # 02:45). 36h allows a single run to be late or skipped for a reboot
-        # without paging, while still catching two consecutive misses.
+        # 02:45, mayfly 03:15). 36h allows a single run to be late or
+        # skipped for a reboot without paging, while still catching two
+        # consecutive misses.
         - alert: BackupCronJobStale
           expr: |-
             (time() - kube_cronjob_status_last_successful_time{cronjob=~".*-db-backup"}) > 129600

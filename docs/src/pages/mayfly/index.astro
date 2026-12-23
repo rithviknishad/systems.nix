@@ -89,7 +89,7 @@ const fence = [
       eyebrow="Three ways in"
       titleId="ways-title"
       title="One engine, whoever is asking"
-      lead="The MCP tools, the REST API and the portal call the same core, so naming, limits and validation are identical however an instance is made. The server keeps no database: each instance's namespace carries its own spec, owner and expiry."
+      lead="The MCP tools, the REST API and the portal call the same core, so naming, limits and validation are identical however an instance is made. Each instance's namespace carries its own spec, owner and expiry, and a history kept forever records who asked for what."
     />
     <div class="three">
       <FeatureCard title="Agents, over MCP" icon="bot" href="#setup" linkLabel="Set it up with one prompt">
@@ -98,7 +98,7 @@ const fence = [
       </FeatureCard>
       <FeatureCard title="People, in the portal" icon="users" href="/mayfly/using/#people-the-portal" linkLabel="About the portal" external={brand.mayfly}>
         GitHub sign-in with an allowlist. Everyone on it shares one Mayfly and sees every instance; the Tokens page mints personal tokens for
-        agents.
+        agents, and the History page shows who asked for what, long after an instance is gone.
       </FeatureCard>
       <FeatureCard title="Scripts and CI, over REST" icon="terminal" href="/mayfly/using/#scripts-and-ci-the-cli" linkLabel="The CLI">
         The <code>mayfly</code> CLI and <code>/v1</code> for Playwright's globalSetup or any pipeline: create, wait, reset, logs, destroy.

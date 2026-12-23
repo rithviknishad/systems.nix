@@ -147,7 +147,7 @@ From `kube_cronjob_status_last_successful_time` / `kube_job_status_failed`
 
 | Alert | Severity | Fires when |
 |---|---|---|
-| `BackupCronJobStale` | critical | a `*-db-backup` CronJob hasn't succeeded in > 36h |
+| `BackupCronJobStale` | critical | a `*-db-backup` CronJob (care, teleicu, mayfly) hasn't succeeded in > 36h |
 | `BackupCronJobMissing` | warning | no successful-run series exists for `care-db-backup` for 6h |
 | `BackupJobFailed` | warning | a backup Job has a failed pod for 15m |
 | `CareBoxBackupStale` | critical | no complete [care-box](/services/care-box/#backups) snapshot on avocado newer than 36h |
