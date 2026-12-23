@@ -22,6 +22,8 @@
     ../../modules/docker.nix
     ../../modules/care-box.nix
     ../../modules/claude-code.nix
+    # Always-on `claude remote-control` in ~/systems.nix (docs/src/content/docs/platform/claude-code.md).
+    ../../modules/claude-remote-control.nix
 
     ../../modules/zerodha-kite.nix
     ../../modules/settle-up-mcp.nix

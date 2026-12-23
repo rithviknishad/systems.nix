@@ -37,6 +37,7 @@ modules/
   jumpbox.nix                 cluster tools + sops-delivered admin kubeconfig (g8way)
   care-box.nix                control plane for the Pi lumine: host key + nightly backup pull
   claude-code.nix             Claude Code + managed settings/memory, all hosts (docs: platform/claude-code)
+  claude-remote-control.nix   always-on `claude remote-control` in ~/systems.nix (avocado)
 pkgs/claude-code/             Claude Code pinned to an upstream release (`just claude-code-update`)
 users/rithviknishad.nix       user + authorized SSH key
 lumine/                       Raspberry Pi lumine (Raspberry Pi OS): CARE in a box at

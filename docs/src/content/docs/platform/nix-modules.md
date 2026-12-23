@@ -63,7 +63,7 @@ imports = [
   ../../modules/tailscale.nix ../../modules/k3s.nix
   ../../modules/monitoring.nix ../../modules/cloudflared.nix
   ../../modules/docker.nix ../../modules/care-box.nix
-  ../../modules/claude-code.nix
+  ../../modules/claude-code.nix ../../modules/claude-remote-control.nix
   ../../modules/zerodha-kite.nix ../../modules/settle-up-mcp.nix
   ../../users/rithviknishad.nix
 ];
@@ -397,6 +397,17 @@ own upstream-manifest pin in `pkgs/claude-code` (bumped with
 It's system-level rather than Home Manager so it reaches headless and mars
 (which have no Home Manager) and leaves `~/.claude/settings.json` writable. Login is
 per-host and interactive. See [Claude Code](/platform/claude-code/).
+
+### `claude-remote-control.nix` — always-on Remote Control (avocado)
+
+A system unit, `claude-remote-control.service`, that runs
+`claude remote-control` as `rithviknishad` in the repo checkout, inside its
+dev shell (`direnv exec`). claude.ai, the Claude app and Claude Desktop on the
+Mac can then drive sessions on avocado at any time. It sets
+`restartIfChanged = false`, so a deploy run from one of those sessions doesn't
+kill it. It asserts that `claude-code.nix` is imported too. Needs a one-time
+`claude` + `/login` and `direnv allow` in the checkout. See
+[Always-on Remote Control](/platform/claude-code/#always-on-remote-control).
 
 ## The system user (`users/rithviknishad.nix`)
 

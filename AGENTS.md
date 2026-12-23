@@ -166,3 +166,6 @@ The site is an Astro + Starlight project in `docs/`; content is Markdown in
   networkpolicies in k8s.
 - "Fix" a failing deploy by rolling back declarative config to match
   imperative state on the box — the repo is the source of truth.
+- Restart or stop `claude-remote-control.service` on avocado from inside a
+  session. Every Remote Control session, possibly yours, runs in it; ask the
+  user to restart it from outside.

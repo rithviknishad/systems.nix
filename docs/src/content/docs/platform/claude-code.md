@@ -144,6 +144,71 @@ user's shell and `~/.claude/settings.json`, so once a managed file sets one of
 them, a user can't unset it. If you see the error after a deploy, check that
 none of the three is in your shell (`env | grep -E 'TELEMETRY|DO_NOT_TRACK|NONESSENTIAL'`).
 
+### Always-on Remote Control
+
+On **avocado**, `modules/claude-remote-control.nix` keeps
+`claude remote-control` running as a systemd service in `{{brand.repoDir}}`.
+claude.ai, the Claude app and Claude Desktop on the Mac can then start and
+drive sessions on the box at any time, with no terminal left open. avocado
+is the natural home for it: it holds the repo, the cluster's admin
+kubeconfig, and the root SSH that deploys the agents (see
+[Deploying to the agents](/platform/deployment/#deploying-to-the-agents)).
+One agent there can manage the whole fleet. The other hosts don't run it,
+because two agents racing on one repo and one cluster is worse than one.
+
+What the unit does, and why:
+
+| Setting | Why |
+|---|---|
+| system unit, `User=rithviknishad` | starts at boot with no login and no linger. A Home Manager user unit would also land on g8way, which shares the profile |
+| `direnv exec {{brand.repoDir}} claude remote-control` | every session gets the repo's dev shell (`just`, `sops`, `kubectl`, `helmfile`, ...), as in a terminal `cd`'d into the checkout. nix-direnv falls back to the last good environment when the flake stops evaluating, so a broken commit doesn't take down the agent you'd fix it with |
+| `PATH`: `/run/wrappers`, the Home Manager profile, the system profile | what a login shell has. Each session's Bash tool also sources `~/.zshrc` |
+| `restartIfChanged = false` | sessions run **inside** the unit. A session running `just deploy` would otherwise kill itself mid-activation when the switch restarted the unit. A changed unit waits for a deliberate restart or the next reboot |
+| `claude` via `/run/current-system/sw/bin` | not a store path, so a restart after `just claude-code-update` and a deploy picks up the new binary |
+| `Restart=always`, every 30 s | also covers a lapsed login: it keeps retrying (visibly, in the journal) until someone runs `/login` again |
+
+Spawn mode is the default, `same-dir`: every session shares the one
+checkout. That suits one or two sessions at a time. Concurrent sessions can
+pick up each other's uncommitted edits, so commit each change on its own (as
+[AGENTS.md]({{brand.repo}}/blob/main/AGENTS.md) already asks).
+
+**One-time setup** (interactive, as the user, before the first deploy that
+enables it; both are already done on avocado):
+
+```sh
+ssh rithviknishad@avocado
+cd {{brand.repoDir}}
+direnv allow    # direnv refuses to load an .envrc it hasn't been allowed
+claude          # /login, and accept the folder trust prompt, then /exit
+```
+
+A terminal-less server can't ask either question itself. If `.envrc`
+changes, direnv blocks it again until it's re-allowed. The unit then
+crash-loops with `direnv: error ... is blocked`.
+
+**Operating it** (from the Mac):
+
+```sh
+just logs claude-remote-control                           # follow its journal
+ssh root@avocado systemctl status claude-remote-control
+ssh root@avocado systemctl restart claude-remote-control  # ends every live session
+```
+
+Restart after a Claude Code bump or a change to the module; a deploy alone
+won't do it. Do it from **outside** a session: every Remote Control session,
+including the one asking, runs in the unit and dies with it. Stop any
+`claude remote-control` you started by hand in a terminal, or the box
+registers twice.
+
+:::caution[What this exposes]
+Anyone signed in to the Claude account can run commands on avocado as
+`rithviknishad`, who has root SSH to every node and the cluster-admin
+kubeconfig. The guardrails are the [managed deny rules](#what-the-module-sets),
+the permission prompts, and AGENTS.md's "ask before live-impacting actions".
+Keep the account behind 2FA, and don't start the unit with
+`--permission-mode bypassPermissions`.
+:::
+
 ## MCP servers
 
 The cluster's own MCP servers ([Settle Up](/services/settle-up-mcp/),

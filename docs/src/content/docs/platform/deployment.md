@@ -118,6 +118,13 @@ just dry        # preview what activating would change
 just rollback   # revert the box to the previous generation
 ```
 
+**From a Claude session on avocado** (the always-on
+[Remote Control](/platform/claude-code/#always-on-remote-control) service):
+the same recipes, run on the box they deploy to, so mind the
+[ControlMaster bug](#ssh-controlmaster-bug-on-avocado). A switch never
+restarts `claude-remote-control.service`, so the session survives its own
+deploy. A change to that unit waits for a manual restart from outside.
+
 **On the box itself (via `nh`, pointed at `/etc/nixos`):**
 
 ```sh
