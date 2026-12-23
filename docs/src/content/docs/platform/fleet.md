@@ -349,6 +349,12 @@ live USB:
    pool reports online and SMART healthy (not acknowledged, so every SMART
    alert applies), Vector ships its pod logs, and Gatus probes its
    node-exporter in the `nodes` group like the other agents'.
+5. **Unattended reboot test.** With the seven stale entries deleted
+   (`efibootmgr -b <n> -B`), the boot list is just systemd-boot, the
+   firmware's own NVMe entry and network boot. A `systemctl reboot` came
+   back on its own through systemd-boot (`BootCurrent: 000C`, no F12) and
+   rejoined k3s, with its DaemonSet pods, `flannel.1` and the battery cap
+   all back.
 
 ## How scheduling works
 

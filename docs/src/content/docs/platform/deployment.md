@@ -83,6 +83,9 @@ nix run github:nix-community/nixos-anywhere -- \
   efibootmgr -o <new>,<disk>,...  # the rest in their old order
   ```
   NixOS doesn't touch `BootOrder` again after the install, so this sticks.
+  Entries for partitions that no longer exist are harmless once they're
+  behind the new one; delete them with `efibootmgr -b <n> -B` if you like
+  (mars's seven went on 2026-12-23). Then prove it with a reboot.
 - **A reinstall changes the SSH host key**, and therefore the age recipient of
   hosts that decrypt with it (g8way/headless/mars). Update `.sops.yaml` and rekey
   before deploying the sops layer again (see
