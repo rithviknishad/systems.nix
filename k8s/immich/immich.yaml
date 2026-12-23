@@ -1,4 +1,15 @@
-# Immich on k3s.
+# Immich on k3s — the ORIGINAL instance (2.x) at photos.rithviknishad.dev.
+#
+# Being phased out: the newer Immich v4 is Moments (k8s/moments,
+# moments.rithviknishad.dev). This stays as it is until the owner says to cut
+# it over; retiring it is a delete of this directory plus the photos.* bits
+# listed in docs/src/content/docs/platform/kubernetes.md.
+#
+# FROZEN on v2.7.5 (2026-12-23): every image below except Postgres (whose tag
+# is already version-specific) is pinned to the exact digest that was running.
+# The old floating `release` tag now points at v4, so with the default
+# IfNotPresent pull a reschedule or image GC would have pulled v4 and run its
+# migrations on this database, unplanned. Don't bump these; retire instead.
 #
 # Deploy:   kubectl apply -k k8s/immich
 # Watch:    kubectl -n immich get pods -w
@@ -85,7 +96,7 @@ spec:
     spec:
       containers:
         - name: redis
-          image: redis:7
+          image: redis:7@sha256:b2b95679e3b46fb51864949ed25ea976fc3a6bcc00a40a1bc00d568cb2822e50 # 7.4.9
           ports: [{ containerPort: 6379 }]
 ---
 apiVersion: v1
@@ -112,7 +123,7 @@ spec:
     spec:
       containers:
         - name: server
-          image: ghcr.io/immich-app/immich-server:release
+          image: ghcr.io/immich-app/immich-server:v2.7.5@sha256:c15bff75068effb03f4355997d03dc7e0fc58720c2b54ad6f7f10d1bc57efaa5
           envFrom:
             - secretRef: { name: immich-secret }
           ports: [{ containerPort: 2283 }]
@@ -147,7 +158,7 @@ spec:
     spec:
       containers:
         - name: ml
-          image: ghcr.io/immich-app/immich-machine-learning:release
+          image: ghcr.io/immich-app/immich-machine-learning:v2.7.5@sha256:a2501141440f10516d329fdfba2c68082e19eb9ba6016c061ac80d23beadf7f3
           ports: [{ containerPort: 3003 }]
           volumeMounts:
             - name: cache

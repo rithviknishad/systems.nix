@@ -95,11 +95,34 @@ transcodes) to the [rest-server on g8way](#restic-rest-server-off-box-backup-tar
 Default-deny ingress NetworkPolicies. `just moments-deploy`. Documented on
 its own [Moments](/services/moments/) page.
 
-### Immich (self-hosted photos, being replaced) — `k8s/immich/`
+### Immich (self-hosted photos, being phased out) — `k8s/immich/`
 
-The original Immich 2.x at `photos.rithviknishad.dev`. It's being replaced by
-[Moments](#moments-immich-v4--k8smoments) and stays as it is until the owner
-says to cut it over.
+:::note[Newer version: Moments]
+The original Immich 2.x at `photos.rithviknishad.dev`. The newer Immich v4
+is [Moments](/services/moments/) at `moments.rithviknishad.dev`, and this
+instance will be phased out. It stays exactly as it is until the owner says
+to cut it over.
+
+Since 2026-12-23 it's **frozen on v2.7.5**. `immich-server`,
+`immich-machine-learning` and `redis` are pinned to the exact digests that
+were running; Postgres's tag was already version-specific. Before that
+they ran the floating `release` tag, which now points at v4. A reschedule
+or image GC would have pulled v4 and run its migrations on this database,
+unplanned. Don't bump them; retire instead.
+
+**Retiring it** (only on the owner's word), in one change:
+
+- redirect `photos.rithviknishad.dev` to `moments.rithviknishad.dev`
+- remove `k8s/immich/`, the `photos` line in `modules/cloudflared.nix`, its
+  Gatus probe, its app-gallery tile and `immich` in
+  `PULSE_PUBLIC_NAMESPACES`
+- delete every docs mention of `photos` / the old Immich, this section
+  included, and its landing-page entry. Moments' own docs never refer to it,
+  so they need no edit.
+
+Deleting the `immich` namespace destroys its volumes (plain `local-path`),
+and the space comes back only as the ZFS snapshots age out (up to 3 months).
+:::
 
 Deployed with kustomize (`kubectl apply -k k8s/immich`). Reachable at
 `https://photos.rithviknishad.dev` once the tunnel route and ingress are live.
@@ -117,10 +140,10 @@ flowchart TB
 
 | Component | Image | Storage |
 |---|---|---|
-| `immich-server` | `ghcr.io/immich-app/immich-server:release` | `immich-library` PVC (200 Gi) at `/usr/src/app/upload` |
+| `immich-server` | `ghcr.io/immich-app/immich-server:v2.7.5@sha256:…` | `immich-library` PVC (200 Gi) at `/usr/src/app/upload` |
 | `postgres` | `ghcr.io/immich-app/postgres:14-vectorchord…` | `immich-db` PVC (20 Gi) |
-| `redis` | `redis:7` | — |
-| `immich-machine-learning` | `ghcr.io/immich-app/immich-machine-learning:release` | `emptyDir` cache |
+| `redis` | `redis:7@sha256:…` (7.4.9) | — |
+| `immich-machine-learning` | `ghcr.io/immich-app/immich-machine-learning:v2.7.5@sha256:…` | `emptyDir` cache |
 
 **Secrets:** the DB credentials come from a `Secret` named `immich-secret`
 (consumed via `envFrom`). It is **not** committed — copy the template and fill a
