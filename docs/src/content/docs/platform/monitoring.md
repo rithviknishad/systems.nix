@@ -11,14 +11,14 @@ It's built on **VictoriaMetrics** (a Prometheus-compatible TSDB), **Grafana**,
 push notifications. It lives in `k8s/monitoring/` and mirrors
 [`tellmeY18/retire.nix`](https://github.com/tellmeY18/retire.nix), adapted
 to this cluster: avocado runs the whole stack, and the k3s agents
-([g8way, headless](/platform/fleet/)) are watched through their node-exporter,
+([g8way, headless, mars](/platform/fleet/)) are watched through their node-exporter,
 Vector, and Gatus probes.
 
 ## Big picture
 
 ```mermaid
 flowchart TB
-    subgraph host[Each node - NixOS: avocado, g8way, headless]
+    subgraph host[Each node - NixOS: avocado, g8way, headless, mars]
         ne[node-exporter]
         tf[textfile metrics: ZFS + SMART timers]
         tf --> ne
@@ -316,7 +316,7 @@ datasource, or `just mon-logs` (→ `http://localhost:9428/select/vmui`). Both
 Vector's and VictoriaLogs' own metrics are scraped back into VMSingle.
 
 Vector tolerates the agents' `rithviknishad.dev/opt-in` taint (only that one,
-not a blanket `Exists` like node-exporter), so it runs on g8way and headless
+not a blanket `Exists` like node-exporter), so it runs on g8way, headless and mars
 too and their pods' logs land in the same VictoriaLogs on avocado. Filter by
 node with the `kubernetes.pod_node_name` field.
 
@@ -335,7 +335,7 @@ group (`ui.default-sort-by: group`):
 | `ohcnetwork/care` | CARE public edges (`care-api /ping/`, SPA, `/api/abdm/health`, ABDM MFE `remoteEntry.js`, gateway `/`, devices MFE `/health`) + in-cluster (VersityGW, middleware, RTSPtoWeb) | 200 (+ TLS-expiry on public) | `avocado-alerts` |
 | `ohcnetwork/careapps` | [careapps](/services/careapps/) plug hosts: each plug's public `remoteEntry.js` (`care_dental_fe`, `care_io_balance_fe`, `care_pressure_sore_fe`) | 200 + TLS-expiry | `avocado-alerts` |
 | `ohcnetwork/teleicu/cameras` | The four [mock PTZ cameras](/services/care/#mock-ptz-cameras) at their pinned IPs (`10.43.0.101`–`104`, port 80) + camera 1's public edge, and the physical ONVIF cameras (`matrix-cctv`, `prama-cctv`, `cpplus-cctv`) as raw TCP connects to RTSP `:554` | mock: reachable + non-5xx; physical: `[CONNECTED] == true` | `avocado-alerts` |
-| `nodes` | The k3s agents [g8way and headless](/platform/fleet/): node-exporter's `http://<host>.orthrus-bass.ts.net:9100/`, every 1m | `[STATUS] == 200` (host + tailnet up) | `avocado-alerts` |
+| `nodes` | The k3s agents [g8way, headless and mars](/platform/fleet/): node-exporter's `http://<host>.orthrus-bass.ts.net:9100/`, every 1m | `[STATUS] == 200` (host + tailnet up) | `avocado-alerts` |
 | `ABDM-SBX` | ABDM **sandbox**: NHPR (`/v4/`) / ABHA / HIECM | reachable + non-5xx | `avocado-abdm` (prio 4) |
 | `ABDM-LIVE` | ABDM **live**: NHPR (`/v4/`) / ABHA / HIECM | reachable + non-5xx | `avocado-abdm` (prio 5) |
 

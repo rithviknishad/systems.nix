@@ -10,7 +10,7 @@
 #
 # These make the ZFSPool* and Smartmon* alerts fire — critical for avocado's
 # no-redundancy rpool stripe, where a single failing disk destroys the pool.
-# Imported by every k3s node (avocado, g8way, headless): node-exporter runs on
+# Imported by every k3s node (avocado, g8way, headless, mars): node-exporter runs on
 # all of them, and each is a single point of failure on its own disk(s).
 #
 {

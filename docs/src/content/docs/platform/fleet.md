@@ -161,7 +161,7 @@ reinstall.
 | 1 | Minimal NixOS via nixos-anywhere: SSH, ZFS, user, mDNS (mars: plus lid, sleep and battery cap) | **Done** on both | **Done** 2026-12-23 |
 | 2 | Layers: sops, password, Tailscale, (g8way) desktop + Home Manager + jumpbox tools | **Done** on both (g8way's desktop/jumpbox deployed 2026-11-04) | **Done** 2026-12-23 (no desktop, no Home Manager) |
 | 3 | Join as k3s agents over the tailnet (tainted, opt-in only) | **Done** 2026-11-04 (avocado needed a one-off `--cluster-reset`, see below) | **Done** 2026-12-23 |
-| 4 | Monitoring for the new nodes: host ZFS/SMART metrics, Vector logs, Gatus probes | **Done** 2026-11-04 | to do |
+| 4 | Monitoring for the new nodes: host ZFS/SMART metrics, Vector logs, Gatus probes | **Done** 2026-11-04 | **Done** 2026-12-23 |
 
 ### Phase 1: minimal install (done)
 
@@ -345,6 +345,10 @@ live USB:
    started on it. A pod pinned to mars resolved cluster DNS and pulled a
    2 MiB file intact from a pod on avocado, so the overlay and its MTU are
    fine.
+4. **Monitoring.** `modules/monitoring.nix` came with the same deploy: its
+   pool reports online and SMART healthy (not acknowledged, so every SMART
+   alert applies), Vector ships its pod logs, and Gatus probes its
+   node-exporter in the `nodes` group like the other agents'.
 
 ## How scheduling works
 

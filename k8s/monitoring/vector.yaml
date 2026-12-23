@@ -104,7 +104,7 @@ spec:
         checksum/config: config-v1
     spec:
       serviceAccountName: vector
-      # Ship logs from the opt-in k3s agents too (g8way, headless; see
+      # Ship logs from the opt-in k3s agents too (g8way, headless, mars; see
       # docs/src/content/docs/platform/fleet.md). Only the opt-in taint is tolerated, not a blanket
       # `operator: Exists` like node-exporter's, so a node tainted for some
       # other reason later isn't silently included.

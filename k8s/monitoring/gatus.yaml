@@ -720,6 +720,17 @@ data:
         alerts:
           - type: ntfy
 
+      - name: mars
+        group: nodes
+        url: "http://mars.orthrus-bass.ts.net:9100/"
+        interval: 1m
+        client:
+          dns-resolver: "udp://100.100.100.100:53"
+        conditions:
+          - "[STATUS] == 200"
+        alerts:
+          - type: ntfy
+
       # --- ABDM sandbox (third-party, not ours) ------------------------------
       # External ABDM APIs we don't control. "Up" = the host is REACHABLE and
       # not returning a server error: [CONNECTED] guards the unreachable case
@@ -808,7 +819,7 @@ spec:
         app.kubernetes.io/name: gatus
       annotations:
         # Bump to roll the pod when the config changes.
-        checksum/config: config-v46
+        checksum/config: config-v47
     spec:
       securityContext:
         runAsNonRoot: true
