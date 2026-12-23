@@ -1,15 +1,15 @@
 ---
 title: "Cluster nodes"
-description: "The flake now defines three NixOS hosts. avocado is still the whole show: the only k3s server and the home of every workload and PVC but one. g8way and headless are k3s agents (workers), brought up one layer…"
+description: "The four NixOS hosts in the flake: avocado, the only k3s server and home of nearly every workload and PVC, and the k3s agents g8way, headless and mars, each brought up one layer at a time."
 sidebar:
   label: "The fleet"
   order: 2
 ---
 
-The flake now defines **three NixOS hosts**. `avocado` is still the whole
+The flake now defines **four NixOS hosts**. `avocado` is still the whole
 show: the only k3s server and the home of every workload and PVC, except the
-off-box backup target on g8way. `g8way` and `headless` are k3s **agents**
-(workers), brought up one layer at a time.
+off-box backup target on g8way. `g8way`, `headless` and `mars` are k3s
+**agents** (workers), brought up one layer at a time.
 
 :::note[Where things stand]
 Both g8way and headless now run NixOS (installed
@@ -17,23 +17,25 @@ with nixos-anywhere), with the sops (password) and Tailscale layers, and
 both are on the tailnet. g8way also has its desktop/jumpbox layer (Cinnamon,
 Home Manager, cluster tools + admin kubeconfig). Since 2026-11-04 both are
 **k3s agents** (tainted, opt-in only), and all three nodes talk over the
-tailnet. Details per phase [below](#phased-rollout).
+tailnet. **mars** (a Dell laptop) was added to the flake on 2026-12-23 and
+is being brought up the same way; it's not installed yet. Details per phase
+[below](#phased-rollout).
 :::
 
 ## The hosts
 
-| | `avocado` | `g8way` | `headless` |
-|---|---|---|---|
-| Role | k3s **server** (control plane, embedded etcd), all workloads + PVCs (but the backup target's), kiosk | k3s **agent** + **jumpbox** (Cinnamon desktop, cluster tools) + restic **backup target** ([Storage](/platform/storage/#off-box-backups-restic-to-g8way)) | k3s **agent**, **disposable** (no state, no display) |
-| Hardware | Intel i7-8550U, UEFI | Intel NUC5i3RYB (i3-5010U 2C/4T), 16 GB | HP 348 G7 laptop (i3-8130U 2C/4T), 16 GB |
-| Disk(s) | WD 120 GB + Crucial 250 GB SATA, ZFS **stripe** | Gigabyte GP-GSTFS31240GNTD 240 GB SATA SSD, single-disk ZFS | Samsung PM951 256 GB NVMe, single-disk ZFS, **SMART FAILED** |
-| LAN NIC | `enp2s0` | `enp0s25` (Intel I218-V) | `enp1s0` (Realtek RTL8111) |
-| MAC | not recorded | `94:c6:91:14:ea:af` | `38:22:e2:ed:12:21` |
-| LAN IP (DHCP) | `192.168.165.202` | `192.168.165.36` | `192.168.165.200` |
-| mDNS | `avocado-2.local` today (see [Networking](/platform/networking/#mdns-avocadolocal)) | `g8way.local` (was `nuc.local` under Mint) | `headless.local` (was `minty.local` under Mint) |
-| Tailnet | `avocado`, `100.123.72.40` | `g8way`, `100.67.66.5` (tagged). Mint's old `nuc` node (`100.91.248.99`) is stale; remove it from the admin console | `headless`, `100.82.118.4` (tagged) |
-| sops | own age key at `/var/lib/sops-nix/key.txt`, `secrets/avocado.yaml` | SSH host key, `secrets/g8way.yaml` | SSH host key, `secrets/headless.yaml` |
-| Previously | Ubuntu | Linux Mint, hostname `nuc` | Linux Mint, hostname `minty` |
+| | `avocado` | `g8way` | `headless` | `mars` |
+|---|---|---|---|---|
+| Role | k3s **server** (control plane, embedded etcd), all workloads + PVCs (but the backup target's), kiosk | k3s **agent** + **jumpbox** (Cinnamon desktop, cluster tools) + restic **backup target** ([Storage](/platform/storage/#off-box-backups-restic-to-g8way)) | k3s **agent**, **disposable** (no state, no display) | k3s **agent** (planned), no display; may hold **state** for workloads pinned to it |
+| Hardware | Intel i7-8550U, UEFI | Intel NUC5i3RYB (i3-5010U 2C/4T), 16 GB | HP 348 G7 laptop (i3-8130U 2C/4T), 16 GB | Dell Latitude 5520 laptop (i3-1125G4 4C/8T), 16 GB DDR4-3200 |
+| Disk(s) | WD 120 GB + Crucial 250 GB SATA, ZFS **stripe** | Gigabyte GP-GSTFS31240GNTD 240 GB SATA SSD, single-disk ZFS | Samsung PM951 256 GB NVMe, single-disk ZFS, **SMART FAILED** | Samsung PM9A1 256 GB NVMe (behind Intel VMD), single-disk ZFS, SMART healthy |
+| LAN NIC | `enp2s0` | `enp0s25` (Intel I218-V) | `enp1s0` (Realtek RTL8111) | `enp0s31f6` (Intel I219-V) |
+| MAC | not recorded | `94:c6:91:14:ea:af` | `38:22:e2:ed:12:21` | `00:be:43:02:dd:8f` |
+| LAN IP (DHCP) | `192.168.165.202` | `192.168.165.36` | `192.168.165.200` | `192.168.165.77` |
+| mDNS | `avocado-2.local` today (see [Networking](/platform/networking/#mdns-avocadolocal)) | `g8way.local` (was `nuc.local` under Mint) | `headless.local` (was `minty.local` under Mint) | `mars.local` (once installed) |
+| Tailnet | `avocado`, `100.123.72.40` | `g8way`, `100.67.66.5` (tagged). Mint's old `nuc` node (`100.91.248.99`) is stale; remove it from the admin console | `headless`, `100.82.118.4` (tagged) | not joined yet |
+| sops | own age key at `/var/lib/sops-nix/key.txt`, `secrets/avocado.yaml` | SSH host key, `secrets/g8way.yaml` | SSH host key, `secrets/headless.yaml` | SSH host key, `secrets/mars.yaml` (after install) |
+| Previously | Ubuntu | Linux Mint, hostname `nuc` | Linux Mint, hostname `minty` | NixOS, hostname `teleicu-poc` |
 
 Per-host details (BIOS, kernel modules, SMART numbers) live as comments in
 each `hosts/<host>/{default,hardware,disko}.nix`.
@@ -46,6 +48,7 @@ MACs are recorded. To find a host again:
 ```sh
 nmap -sn 192.168.165.0/24 | grep -i -B2 94:c6:91:14:ea:af   # g8way
 nmap -sn 192.168.165.0/24 | grep -i -B2 38:22:e2:ed:12:21   # headless
+nmap -sn 192.168.165.0/24 | grep -i -B2 00:be:43:02:dd:8f   # mars
 ```
 
 Once a host is on Tailscale, use its MagicDNS name instead. It doesn't change
@@ -118,17 +121,46 @@ are fine.
   `hybrid-sleep` targets. Otherwise logind would suspend it on lid close,
   which takes the node off the network and looks exactly like a crash.
 
+### mars notes
+
+- **Named for the fourth planet**, as the cluster's fourth k3s node. It's a
+  small rocky planet rather than a giant (16 GB for now), but solid ground:
+  its disk is healthy, so workloads may be pinned here *with* their volumes.
+- **Probed 2026-12-23** over SSH from an Ubuntu 26.04 live USB. The NVMe held
+  an older NixOS install (pool `rpool`, hostname `teleicu-poc`), which the
+  install wipes.
+- **SMART healthy**: 38% of rated endurance used (44 TB written), spare
+  100%, 0 media errors, ~10k power-on hours. Unlike headless, it can keep
+  `local-path` volumes for workloads pinned to it. They live on its
+  snapshotted `rpool/var`, but it's a single disk: snapshots are undo, not
+  backup.
+- **Intel VMD.** The BIOS storage mode is "RAID On", so the NVMe sits behind
+  VMD and `vmd` has to be in the initrd (`hosts/mars/hardware.nix`). Switching
+  the BIOS to AHCI/NVMe would drop that need. It isn't required.
+- **RAM.** 2 × 8 GB DDR4-3200 SODIMM fills both slots. An upgrade means
+  replacing both with a matched pair: DDR4-3200 260-pin SODIMM, 1.2 V,
+  non-ECC, up to 2 × 32 GB. None is planned, and nothing in the config
+  depends on the amount.
+- **A laptop as a server**: the same lid and sleep handling as headless. Its
+  battery is down to ~49% of design capacity and sits on AC around the clock,
+  so `battery-charge-limit.service` caps charging at 50–60% (Dell's Custom
+  charge mode, which the firmware keeps; the unit re-asserts it every boot).
+  What's left rides out a short power cut.
+- **Ubuntu 26.04 boots kernel 7.0**, the same that froze g8way at the kexec
+  step, so its install uses `--kexec-syscall` from the start (see
+  [Deployment](/platform/deployment/#install-pitfalls)).
+
 ## Phased rollout
 
 Each host is brought up in small layers, so a broken layer never costs a
 reinstall.
 
-| Phase | What | Status |
-|---|---|---|
-| 1 | Minimal NixOS via nixos-anywhere: SSH, ZFS, user, mDNS | **Done** on both |
-| 2 | Layers: sops, password, Tailscale, (g8way) desktop + Home Manager + jumpbox tools | **Done** on both (g8way's desktop/jumpbox deployed 2026-11-04) |
-| 3 | Join both as k3s agents over the tailnet (tainted, opt-in only) | **Done** 2026-11-04 (avocado needed a one-off `--cluster-reset`, see below) |
-| 4 | Monitoring for the new nodes: host ZFS/SMART metrics, Vector logs, Gatus probes | **Done** 2026-11-04 |
+| Phase | What | g8way + headless | mars |
+|---|---|---|---|
+| 1 | Minimal NixOS via nixos-anywhere: SSH, ZFS, user, mDNS (mars: plus lid, sleep and battery cap) | **Done** on both | config ready (2026-12-23), not installed |
+| 2 | Layers: sops, password, Tailscale, (g8way) desktop + Home Manager + jumpbox tools | **Done** on both (g8way's desktop/jumpbox deployed 2026-11-04) | to do |
+| 3 | Join as k3s agents over the tailnet (tainted, opt-in only) | **Done** 2026-11-04 (avocado needed a one-off `--cluster-reset`, see below) | to do |
+| 4 | Monitoring for the new nodes: host ZFS/SMART metrics, Vector logs, Gatus probes | **Done** 2026-11-04 | to do |
 
 ### Phase 1: minimal install (done)
 

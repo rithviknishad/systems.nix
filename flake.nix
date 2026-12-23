@@ -1,5 +1,5 @@
 {
-  description = "NixOS configurations for avocado, g8way and headless (ZFS, disko, deployed via nixos-anywhere)";
+  description = "NixOS configurations for avocado, g8way, headless and mars (ZFS, disko, deployed via nixos-anywhere)";
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
@@ -72,7 +72,9 @@
       };
 
       # k3s agents (workers) joining avocado's control plane. g8way doubles as
-      # the Cinnamon jumpbox; headless is a disposable laptop worker.
+      # the Cinnamon jumpbox; headless is a disposable laptop worker; mars is
+      # a laptop worker with a healthy disk, so pinned workloads may keep
+      # their volumes there.
       nixosConfigurations.g8way = nixpkgs.lib.nixosSystem {
         system = "x86_64-linux";
         specialArgs = { inherit inputs; };
@@ -88,6 +90,15 @@
         modules = [
           disko.nixosModules.disko
           ./hosts/headless
+        ];
+      };
+
+      nixosConfigurations.mars = nixpkgs.lib.nixosSystem {
+        system = "x86_64-linux";
+        specialArgs = { inherit inputs; };
+        modules = [
+          disko.nixosModules.disko
+          ./hosts/mars
         ];
       };
 

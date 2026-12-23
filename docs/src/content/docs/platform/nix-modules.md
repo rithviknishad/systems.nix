@@ -33,6 +33,7 @@ evaluated only for the `tailscale` attribute.
 |---|---|
 | `nixosConfigurations.avocado` | the full system (`x86_64-linux`), built for deploy/install |
 | `nixosConfigurations.g8way` / `.headless` | k3s agents (`hosts/g8way/`, `hosts/headless/`), joined 2026-11-04, see [Cluster nodes](/platform/fleet/) |
+| `nixosConfigurations.mars` | the third k3s agent (`hosts/mars/`), being brought up since 2026-12-23, see [Cluster nodes](/platform/fleet/) |
 | `homeConfigurations."rithviknishad@avocado"` | standalone Home Manager profile for `nh home switch` |
 | `devShells.default` | the tool shell (`nix develop`) for all four common systems |
 | `formatter` | `nixfmt` (`nix fmt`) |
@@ -71,9 +72,11 @@ imports = [
 > `system.stateVersion` governs stateful defaults chosen at install time. Do
 > **not** bump it casually after install.
 
-`hosts/g8way/` and `hosts/headless/` follow the same shape (`default.nix`,
-`hardware.nix`, `disko.nix`) but start from a minimal set: `base`, `ssh`,
-`zfs`, `avahi` and the user. Both have since added `sops` and `tailscale`.
+`hosts/g8way/`, `hosts/headless/` and `hosts/mars/` follow the same shape
+(`default.nix`, `hardware.nix`, `disko.nix`) but start from a minimal set:
+`base`, `ssh`, `zfs`, `avahi` and the user (mars adds lid, sleep and
+battery-charge handling for a laptop on AC). g8way and headless have since
+added `sops` and `tailscale`; mars gets the same layers next.
 g8way also imports [`desktop-cinnamon`](#desktop-cinnamonnix--cinnamon-desktop),
 [`jumpbox`](#jumpboxnix--cluster-tools--kubeconfig),
 [`home-manager`](#home-managernix--home-manager-as-a-nixos-module) and

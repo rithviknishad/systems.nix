@@ -8,7 +8,7 @@ sidebar:
 | Path | Purpose |
 |---|---|
 | `flake.nix` | inputs, `nixosConfigurations` for each host, the standalone Home Manager config, the dev shell |
-| `hosts/<host>/` | host-specific config: entry point, hardware, disko (disk layout) for avocado, g8way and headless |
+| `hosts/<host>/` | host-specific config: entry point, hardware, disko (disk layout) for avocado, g8way, headless and mars |
 | `modules/` | one file per system concern (ssh, zfs, k3s, tailscale, sops, cloudflared, …); see [NixOS modules](/reference/modules/) |
 | `home/rithviknishad/` | Home Manager, one directory per app under `apps/<app>/` |
 | `users/` | user accounts and SSH keys |
@@ -30,6 +30,7 @@ justfile                  task runner: deploy, secrets, monitoring, workloads, t
 hosts/avocado/            the server: default.nix, hardware.nix, disko.nix
 hosts/g8way/              NUC jumpbox + k3s agent (same three files)
 hosts/headless/           disposable laptop + k3s agent (same three files)
+hosts/mars/               laptop k3s agent that may hold state (same three files)
 modules/                  reusable NixOS modules, imported per host
 users/rithviknishad.nix   the user + authorized SSH keys
 home/rithviknishad/       Home Manager profile + per-app modules

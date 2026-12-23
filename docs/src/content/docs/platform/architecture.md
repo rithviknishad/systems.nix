@@ -8,12 +8,13 @@ sidebar:
 This page is the end-to-end mental model of `avocado`. Everything else is
 detail on one of these layers.
 
-:::note[The flake now holds three hosts]
+:::note[The flake now holds four hosts]
 `avocado` (below) is still the only k3s
 server and runs every workload. `g8way` (NUC jumpbox) and `headless`
 (disposable laptop) are k3s agents. Both run NixOS with sops and Tailscale,
 and g8way has a Cinnamon jumpbox desktop. Since 2026-11-04 they've been
-joined to k3s over the tailnet, tainted opt-in only. See [Cluster nodes](/platform/fleet/) for the
+joined to k3s over the tailnet, tainted opt-in only. `mars` (a Dell laptop)
+is being brought up as a third agent. See [Cluster nodes](/platform/fleet/) for the
 hosts, the rollout history, and how scheduling keeps workloads on avocado.
 :::
 
@@ -53,7 +54,7 @@ flowchart LR
     flake[flake.nix]
 
     flake --> nixos[nixosConfigurations.avocado]
-    flake --> others[nixosConfigurations.g8way + headless]
+    flake --> others[nixosConfigurations.g8way + headless + mars]
     flake --> home[homeConfigurations.rithviknishad@avocado]
     flake --> shell[devShells.default]
 
@@ -62,7 +63,7 @@ flowchart LR
     nixos --> mods[modules/*.nix]
     nixos --> user[users/rithviknishad.nix]
 
-    others --> otherhosts[hosts/g8way, hosts/headless]
+    others --> otherhosts[hosts/g8way, hosts/headless, hosts/mars]
     otherhosts --> mods
     otherhosts --> user
 

@@ -9,6 +9,8 @@ The flake also defines two k3s agents, **g8way** (Intel NUC jumpbox) and
 and g8way also has its desktop/jumpbox layer (Cinnamon, Home Manager, cluster
 tools + kubeconfig). Since 2026-11-04 both are **joined to k3s** over the
 tailnet, tainted so that nothing schedules there unless it opts in.
+A third agent, **mars** (Dell laptop), joined the flake on 2026-12-23 and
+is being brought up the same way.
 avocado stays the only k3s server and keeps every workload.
 See [The fleet](https://systems.rithviknishad.dev/platform/fleet/).
 
@@ -22,6 +24,7 @@ hosts/avocado/
   disko.nix                   ZFS partition + pool/dataset layout
 hosts/g8way/                  Intel NUC5 jumpbox + k3s agent (same 3 files)
 hosts/headless/               HP laptop, disposable k3s agent (same 3 files)
+hosts/mars/                   Dell laptop, k3s agent that may hold state (same 3 files)
 modules/
   base.nix                    nix settings, gc, packages, firewall
   ssh.nix                     OpenSSH (key-only)
