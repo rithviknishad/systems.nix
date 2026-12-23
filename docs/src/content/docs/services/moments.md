@@ -173,7 +173,9 @@ ProRes is in the same range. Thumbnails and 1080p copies add roughly
 | Immich DB dump (02:00, keep 14) | the database | `/data/backups`, same pool | a broken database or migration |
 | restic (03:30, `moments-backup`) | `/data` minus `thumbs/` and `encoded-video/`: originals, profile pictures, the DB dumps | g8way's own SSD, encrypted | losing avocado's stripe |
 
-restic keeps 7 daily, 4 weekly and 6 monthly snapshots. A photo deleted in
+restic keeps 7 daily, 4 weekly and 6 monthly snapshots. A run that can't
+reach g8way fails after 20 hours (`activeDeadlineSeconds`) instead of
+hanging, and `BackupJobFailed` fires. A photo deleted in
 Immich (30 days in its trash) stays restorable for up to six more months.
 **`RESTIC_PASSWORD` in `secrets/moments.enc.yaml` is the encryption key**;
 the admin key can recover it from git even with avocado gone.
@@ -211,9 +213,12 @@ Valkey and Postgres pins follow upstream's compose file for the release.
   `moments.rithviknishad.dev` (public, plus TLS expiry).
 - **Backups**: `BackupCronJobStale`, `BackupJobFailed` and
   `BackupCronJobMissing` cover `moments-backup` ([Monitoring](/platform/monitoring/#backups-backup-vmrulesyaml)).
-- **NetworkPolicies**: default-deny ingress. Only `kube-system` (Traefik,
-  and the svclb pod behind `:2283`) and `monitoring` reach the server, and
-  only the server reaches Postgres, Valkey and ML.
+- **NetworkPolicies**: default-deny ingress. The server's `:2283` is open to
+  any source, since it's the front door with its own auth. A namespace rule
+  can't describe its clients: on g8way and headless, kube-proxy sends the
+  LoadBalancer IP straight to the pod with the node's own address, and
+  kube-router rejected that, so the browser showed "connection refused". Only
+  the server reaches Postgres, Valkey and ML.
 - **App gallery**: a **Moments** tile under Personal; [Pulse](/platform/pulse/)
   counts the namespace by name.
 - Immich's Prometheus metrics (`IMMICH_TELEMETRY_INCLUDE`) are off for now.

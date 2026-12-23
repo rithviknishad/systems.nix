@@ -14,11 +14,13 @@ spec:
   policyTypes:
     - Ingress
 ---
-# The server's front door, from:
-#   - kube-system: Traefik (the tunnel's last hop) and the klipper svclb pod
-#     behind http://avocado:2283, which masquerades tailnet/LAN clients as
-#     itself.
-#   - monitoring: Gatus's in-cluster /api/server/ping probe.
+# The server is the front door, with its own auth, so :2283 is open to any
+# source. Namespace selectors can't describe its real clients. Traefik and the
+# avocado svclb pod (which masquerades) would match kube-system, but a browser
+# on g8way or headless never reaches svclb: kube-proxy on that node sends the
+# LoadBalancer IP straight to the pod, with the node's own address as source.
+# kube-router REJECTs that, so the browser shows "connection refused" (found
+# on g8way's desktop, 2026-12-23). Postgres, Valkey and ML stay locked below.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -30,14 +32,7 @@ spec:
   policyTypes:
     - Ingress
   ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: kube-system
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: monitoring
-      ports:
+    - ports:
         - protocol: TCP
           port: 2283
 ---
