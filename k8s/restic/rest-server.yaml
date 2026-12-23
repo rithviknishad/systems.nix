@@ -78,11 +78,14 @@ spec:
           operator: Exists
           effect: NoSchedule
       # local-path creates the volume dir 0777, so an unprivileged UID can
-      # write to it (fsGroup doesn't apply to hostPath-backed volumes).
+      # write to it (fsGroup doesn't apply to hostPath-backed volumes). It
+      # DOES apply to the htpasswd Secret volume: without it the 0440 file is
+      # root:root and rest-server exits with "permission denied".
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
         runAsGroup: 1000
+        fsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
       containers:
