@@ -136,6 +136,20 @@ flowchart TB
 - **TeleICU gateway** authenticates to CARE with JWTs signed by its own
   `JWKS_BASE64` key set; CARE fetches the public half from the gateway's
   OpenID endpoint. There is no shared secret between the two.
+- **Browsers can call the gateway's API only from allowed origins.**
+  `CORS_ALLOWED_ORIGINS` in the `teleicu-env` ConfigMap lists them:
+  `https://care.rithviknishad.dev` (the SPA, where the devices MFE runs) and
+  `http://care.localhost` (a local care_fe dev server). A page on any other
+  origin still reaches the gateway, but the response carries no
+  `Access-Control-Allow-Origin`, so the browser hides it and the device
+  form's **Test connection** reports the gateway as unreachable. Check an
+  origin with
+  `curl -sI -H 'Origin: <origin>' https://care-teleicu-gateway.rithviknishad.dev/health/status | grep -i access-control`.
+  `ALLOWED_HOSTS: "*"` is unrelated (it checks the `Host` header, wildcarded
+  for probes and the in-cluster mocks), and the RTSPtoWeb stream paths send
+  `Access-Control-Allow-Origin: *` regardless. A ConfigMap change needs
+  `just care-teleicu-deploy` plus a restart of `teleicu-middleware` and
+  `teleicu-celery`.
 - The upstream gateway **nginx image hardcodes** its upstreams, so the
   Services must be named `teleicu-middleware` and `stream-server`.
 - **RTSPtoWeb** verifies per-stream tokens against the middleware's
