@@ -42,4 +42,9 @@ snapshot Job didn't (it ran `psql` immediately), so every attempt failed
 and the instance was marked failed (2026-12-17). Every Job now waits for
 its database first. kind's network-policy engine doesn't have this delay,
 so it only shows up on the real cluster.
+
+It applies to Mayfly's own namespace too: the audit log's first backup run
+was refused the same way and reported "nothing to dump" with success
+(2026-12-23). `mayfly-db-backup` now waits for Postgres and fails if it
+can't reach it.
 :::
