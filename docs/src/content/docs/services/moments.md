@@ -148,20 +148,40 @@ does, because Immich's first sign-up becomes admin.
 
 ## Capacity
 
-The library lives in avocado's `rpool/var`, next to every other PVC: a
-342 GB two-disk stripe that had **162 GB free** on 2026-12-22. Camera video
-is large. A minute of 4K60 XAVC S-I at 600 Mbps is about 4.5 GB, and iPhone
-ProRes is in the same range. Thumbnails and 1080p copies add roughly
-10–20 % on top.
+**Budget: 150 GB on avocado** for now (decided 2026-12-23), to be expanded
+later if needed. That's everything the library volume holds: originals,
+thumbnails, 1080p copies and DB dumps.
 
-- `rpool/var` snapshots keep deleted files for up to 3 months (the monthly
-  snapshots), so deleting a clip doesn't free its space right away.
-- `ZFSPoolFillingUp` / `ZFSPoolCriticallyFull` ([Monitoring](/platform/monitoring/))
-  are the alarms. The PVC's 250 Gi request is informational, because
-  local-path doesn't enforce it.
-- The off-box copy is capped at **150 GiB** on g8way. Once originals plus DB
-  dumps pass that, backups fail on purpose and `BackupCronJobStale` fires.
-  That's the moment to move the target to object storage.
+- **The guard is Immich's per-user storage quota** (Administration > Users >
+  edit > Quota size). Quota usage is the sum of a user's **original files**,
+  plus uploads still in progress. Thumbnails and transcodes don't count, and
+  they add roughly 10–20 % on top. So a quota of about **125 GiB** keeps the
+  volume near 150 GB. Every account gets one, since Immich has no
+  server-wide limit.
+- **local-path doesn't enforce PVC sizes**, so the `moments-library`
+  request is a label, not a limit.
+- **Camera video is large.** A minute of 4K60 XAVC S-I at 600 Mbps is about
+  4.5 GB, and iPhone ProRes is in the same range.
+
+The volume shares avocado's `rpool` with every other PVC: a 342 GB
+two-disk stripe. On 2026-12-23, 171 GB of it was used (50 %). The pool
+alarms ([Monitoring](/platform/monitoring/)) are `ZFSPoolFillingUp` at 80 %
+and `ZFSPoolCriticallyFull` at 90 %, so measured from that day:
+
+| Moments on disk | Pool | |
+|---|---|---|
+| ~100 GB | 80 % | `ZFSPoolFillingUp` (warning) fires |
+| ~137 GB | 90 % | `ZFSPoolCriticallyFull` fires |
+| 150 GB | ~94 % | over both. ZFS slows down sharply this full |
+
+In practice the warning at about 100 GB is the signal to add disk or free
+space, before the budget is reached. Two things make deletes slow to help.
+`rpool/var` snapshots keep deleted files for up to 3 months (the monthly
+ones). And restic keeps them in its monthly snapshots on g8way for up to 6.
+
+The off-box copy is capped at **150 GiB** on g8way, which matches the
+budget: originals plus DB dumps stay under it while the quota holds. If they
+ever pass it, backups fail on purpose and `BackupCronJobStale` fires.
 
 ## Backups
 

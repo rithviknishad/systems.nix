@@ -27,8 +27,13 @@ metadata:
 # The library: originals, Immich's nightly DB dumps (backups/), and
 # regenerable thumbs/ + encoded-video/. local-path-retain so a `kubectl delete
 # ns moments` can't take it (the 2026-08-31 CARE incident,
-# k8s/storage/local-path-retain.yaml). local-path doesn't enforce the size:
-# the real limit is rpool's free space, watched by ZFSPoolFillingUp.
+# k8s/storage/local-path-retain.yaml).
+#
+# Budget: 150 GB on avocado (2026-12-23). local-path doesn't enforce the
+# size below; the guard is each Immich account's storage quota (~125 GiB of
+# originals, since thumbnails and transcodes add 10-20 % uncounted), and the
+# backstop is rpool's free space, watched by ZFSPoolFillingUp. See
+# docs/src/content/docs/services/moments.md ("Capacity").
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
