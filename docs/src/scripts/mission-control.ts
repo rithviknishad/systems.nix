@@ -1,6 +1,7 @@
 // "Mission control": the landing page hero's live map. avocado is the sun
-// with the cluster's pods in a ring, g8way and headless orbit it with their
-// tailnet links, lumine sits further out, requests stream in from
+// with the cluster's pods in a ring, g8way, headless and mars orbit it with
+// their tailnet links (mars shares headless's ring, half a turn ahead, so
+// the two never meet), lumine sits further out, requests stream in from
 // Cloudflare's edge, and Mayfly instances circle on their own lane with a
 // TTL ring that drains in real time. Every figure comes from the pulse; a
 // machine that's down is drawn down. A chapter rail (ohc's hero reel) moves
@@ -142,8 +143,12 @@ export function mountMissionControl(root: HTMLElement, fleet: FleetInfo[]) {
     rate: number;
   }
   const defsBodies = [
-    { id: "g8way", r: 15, orbit: R.g8way, a0: -2.35, w: TAU / 210, role: "agent · jumpbox" },
+    // Start angles spread the agents out at load (g8way top, mars upper-left,
+    // headless lower-right); mars at -2.52 would otherwise sit on g8way's old
+    // -2.35 and their labels would collide on every first view.
+    { id: "g8way", r: 15, orbit: R.g8way, a0: -1.2, w: TAU / 210, role: "agent · jumpbox" },
     { id: "headless", r: 13, orbit: R.headless, a0: 0.62, w: TAU / 290, role: "agent · disposable" },
+    { id: "mars", r: 12, orbit: R.headless, a0: 0.62 + Math.PI, w: TAU / 290, role: "agent · pinned work" },
     { id: "lumine", r: 9, fixed: { x: 688, y: 60 }, role: "Pi 5 · CARE box" },
   ];
   const bodies: Body[] = defsBodies.map((d) => {
@@ -453,10 +458,10 @@ export function mountMissionControl(root: HTMLElement, fleet: FleetInfo[]) {
     let h = "";
     if (focus === "orbit") {
       const probes = p.probes;
-      h = `<p class="ro-k">Right now</p><p class="ro-h">avocado, two agents and a Pi</p>
-        <dl class="ro-grid"><div><dt>Machines up</dt><dd>${upCount(p)}<small>/4</small></dd></div><div><dt>Pods running</dt><dd>${p.cluster.pods}</dd></div>
+      h = `<p class="ro-k">Right now</p><p class="ro-h">avocado, three agents and a Pi</p>
+        <dl class="ro-grid"><div><dt>Machines up</dt><dd>${upCount(p)}<small>/${MACHINES.length}</small></dd></div><div><dt>Pods running</dt><dd>${p.cluster.pods}</dd></div>
         <div><dt>Mayfly live</dt><dd>${p.mayfly?.live ?? "–"}</dd></div><div><dt>Probes green</dt><dd>${probes ? `${probes.up}<small>/${probes.total}</small>` : "–"}</dd></div></dl>
-        <p class="ro-cap">avocado is the only server and holds every volume. g8way and headless are tainted agents joined over the tailnet. lumine runs CARE in a box and is driven from here.</p>`;
+        <p class="ro-cap">avocado is the only server and holds every volume. g8way, headless and mars are tainted agents joined over the tailnet. lumine runs CARE in a box and is driven from here.</p>`;
     } else if (focus === "fleet") {
       h = `<p class="ro-k">The fleet</p><ul class="ro-nodes">${nodeRows(p)}</ul>`;
     } else if (focus === "edge") {

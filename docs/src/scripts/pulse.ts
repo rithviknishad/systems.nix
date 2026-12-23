@@ -50,7 +50,7 @@ export interface Status {
   at: Date;
 }
 
-export const MACHINES = ["avocado", "g8way", "headless", "lumine"];
+export const MACHINES = ["avocado", "g8way", "headless", "mars", "lumine"];
 const STALE_AFTER_S = 90;
 
 type Listener = (p: Pulse, s: Status) => void;

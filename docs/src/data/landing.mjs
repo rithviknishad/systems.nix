@@ -46,6 +46,19 @@ export const fleet = [
     doc: "/platform/fleet/#headless-notes",
   },
   {
+    name: "mars",
+    role: "k3s agent · pinned workloads",
+    orbit: "outer orbit, opposite headless",
+    specs: [
+      ["CPU", "Intel i3-1125G4 · 4C/8T (Latitude 5520)"],
+      ["Memory", "16 GB"],
+      ["Disk", "256 GB NVMe, ZFS"],
+      ["OS", "NixOS unstable"],
+    ],
+    line: "The newest agent, and the first allowed to keep state: workloads pinned to it keep their volumes on its healthy NVMe. A laptop on AC, its battery capped at 60%.",
+    doc: "/platform/fleet/#mars-notes",
+  },
+  {
     name: "lumine",
     role: "CARE in a box",
     orbit: "out on its own",
@@ -62,9 +75,9 @@ export const fleet = [
 
 // The stack, bottom to top (ohc's numbered "foundation layer" list).
 export const layers = [
-  { title: "Hardware", text: "Three repurposed x86 machines (they ran Ubuntu and Mint before) and a Raspberry Pi 5, on one LAN and one tailnet.", href: "/platform/fleet/" },
+  { title: "Hardware", text: "Four repurposed x86 machines (they ran Ubuntu, Mint and an older NixOS before) and a Raspberry Pi 5, on one LAN and one tailnet.", href: "/platform/fleet/" },
   { title: "disko + ZFS", text: "Disk layouts are code. Every NixOS host boots from ZFS, installed remotely with nixos-anywhere.", href: "/platform/storage/" },
-  { title: "NixOS flake", text: "One flake builds all three hosts from small single-purpose modules, plus Home Manager for the user.", href: "/platform/nix-modules/" },
+  { title: "NixOS flake", text: "One flake builds all four hosts from small single-purpose modules, plus Home Manager for the user.", href: "/platform/nix-modules/" },
   { title: "sops-nix", text: "Secrets live encrypted in the repo and are decrypted on the machine at activation, never in plain text.", href: "/platform/secrets/" },
   { title: "Tailscale + Cloudflare Tunnel", text: "Private access over the tailnet; public traffic arrives through an outbound tunnel, with no ports open.", href: "/platform/networking/" },
   { title: "k3s", text: "avocado is the server; the agents join over the tailnet, tainted so only workloads that opt in run there.", href: "/platform/kubernetes/" },
@@ -100,4 +113,5 @@ export const timeline = [
   { date: "2026-11-04", title: "Three nodes", text: "g8way and headless join k3s over the tailnet as tainted agents." },
   { date: "2026-12-17", title: "Mayfly goes live", text: "Throwaway CARE instances in 17 seconds, for agents and people." },
   { date: "2026-12-18", title: "Pulse and this site", text: "The live summary you see above, and these docs rebuilt." },
+  { date: "2026-12-23", title: "Four nodes", text: "mars, a Dell laptop, joins as a third tainted agent, the first allowed to keep pinned workloads' volumes.", href: "/platform/fleet/#mars-rollout-2026-12-23" },
 ];

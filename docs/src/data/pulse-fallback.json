@@ -1,42 +1,72 @@
 {
  "version": 1,
- "at": "2026-12-18T08:52:02Z",
- "written": "2026-12-18T08:52:02Z",
+ "at": "2026-12-23T08:08:12Z",
+ "written": "2026-12-23T08:08:12Z",
  "interval_s": 15,
  "nodes": {
   "avocado": {
    "up": true,
-   "cpu": 0.392,
+   "cpu": 0.301,
    "cores": 8,
-   "mem": 0.751,
+   "mem": 0.811,
    "mem_bytes": 33549275136.0,
-   "load1": 3.3,
-   "uptime_s": 2227610.56,
-   "rx_bps": 6004369.533,
-   "tx_bps": 77802433.333,
-   "temp_c": 77.0,
+   "load1": 3.34,
+   "uptime_s": 2656970.638,
+   "rx_bps": 3855655.333,
+   "tx_bps": 4195130.267,
+   "temp_c": 81.0,
    "smart_ok": true,
    "pools": {
     "rpool": "online"
    },
-   "pods": 69
+   "pods": 77
   },
   "g8way": {
-   "up": false,
-   "pods": 14
+   "up": true,
+   "cpu": 0.056,
+   "cores": 4,
+   "mem": 0.232,
+   "mem_bytes": 16652259328.0,
+   "load1": 0.09,
+   "uptime_s": 179393.051,
+   "rx_bps": 33717.667,
+   "tx_bps": 58594.733,
+   "temp_c": 55.0,
+   "smart_ok": true,
+   "pools": {
+    "rpool": "online"
+   },
+   "pods": 15
   },
   "headless": {
    "up": true,
-   "cpu": 0.024,
+   "cpu": 0.023,
    "cores": 4,
-   "mem": 0.112,
+   "mem": 0.124,
    "mem_bytes": 16635707392.0,
-   "load1": 0.02,
-   "uptime_s": 2159039.911,
-   "rx_bps": 38132.6,
-   "tx_bps": 31640.6,
-   "temp_c": 46.0,
+   "load1": 0.44,
+   "uptime_s": 2588399.973,
+   "rx_bps": 27937.267,
+   "tx_bps": 32090.4,
+   "temp_c": 47.0,
    "smart_ok": false,
+   "pools": {
+    "rpool": "online"
+   },
+   "pods": 2
+  },
+  "mars": {
+   "up": true,
+   "cpu": 0.008,
+   "cores": 8,
+   "mem": 0.134,
+   "mem_bytes": 16501723136.0,
+   "load1": 0.06,
+   "uptime_s": 1347.469,
+   "rx_bps": 28397.133,
+   "tx_bps": 30982.133,
+   "temp_c": 34.85,
+   "smart_ok": true,
    "pools": {
     "rpool": "online"
    },
@@ -47,20 +77,20 @@
   }
  },
  "cluster": {
-  "pods": 85,
-  "namespaces": 22,
+  "pods": 96,
+  "namespaces": 24,
   "by_namespace": [
    {
     "name": "monitoring",
-    "pods": 18
+    "pods": 20
+   },
+   {
+    "name": "care-teleicu",
+    "pods": 12
    },
    {
     "name": "other",
     "pods": 12
-   },
-   {
-    "name": "care-teleicu",
-    "pods": 9
    },
    {
     "name": "care",
@@ -76,10 +106,14 @@
    },
    {
     "name": "kube-system",
-    "pods": 6
+    "pods": 7
    },
    {
     "name": "immich",
+    "pods": 4
+   },
+   {
+    "name": "moments",
     "pods": 4
    },
    {
@@ -119,6 +153,10 @@
     "pods": 1
    },
    {
+    "name": "restic",
+    "pods": 1
+   },
+   {
     "name": "settle-up-mcp",
     "pods": 1
    },
@@ -137,149 +175,245 @@
   "step_s": 60,
   "cpu": {
    "avocado": [
-    0.22,
-    0.215,
-    0.212,
-    0.21,
-    0.215,
-    0.216,
-    0.214,
-    0.214,
-    0.255,
-    0.277,
-    0.246,
-    0.234,
-    0.24,
+    0.228,
+    0.23,
+    0.23,
     0.232,
-    0.261,
-    0.259,
-    0.215,
+    0.232,
+    0.228,
+    0.227,
+    0.225,
+    0.236,
+    0.252,
+    0.243,
+    0.23,
     0.229,
-    0.266,
-    0.266,
-    0.247,
     0.238,
-    0.222,
-    0.222,
-    0.414,
-    0.559,
-    0.499,
-    0.455,
-    0.414,
-    0.393,
-    0.375
+    0.273,
+    0.407,
+    0.394,
+    0.27,
+    0.261,
+    0.25,
+    0.243,
+    0.236,
+    0.232,
+    0.337,
+    0.538,
+    0.525,
+    0.394,
+    0.318,
+    0.254,
+    0.303,
+    0.3
+   ],
+   "g8way": [
+    0.055,
+    0.055,
+    0.055,
+    0.056,
+    0.057,
+    0.055,
+    0.055,
+    0.056,
+    0.058,
+    0.056,
+    0.054,
+    0.056,
+    0.055,
+    0.056,
+    0.057,
+    0.055,
+    0.055,
+    0.058,
+    0.062,
+    0.063,
+    0.057,
+    0.055,
+    0.055,
+    0.057,
+    0.059,
+    0.053,
+    0.055,
+    0.057,
+    0.059,
+    0.057,
+    0.055
    ],
    "headless": [
-    0.024,
     0.023,
     0.024,
     0.023,
     0.024,
     0.024,
-    0.024,
-    0.024,
+    0.023,
+    0.023,
+    0.023,
+    0.026,
+    0.026,
     0.025,
-    0.028,
-    0.028,
-    0.025,
-    0.024,
-    0.024,
     0.023,
+    0.023,
+    0.024,
+    0.024,
     0.023,
     0.024,
     0.025,
     0.027,
-    0.028,
-    0.026,
+    0.027,
     0.025,
-    0.024,
+    0.023,
     0.023,
     0.026,
     0.026,
-    0.025,
     0.024,
     0.024,
     0.024,
-    0.024
+    0.024,
+    0.023,
+    0.025
+   ],
+   "mars": [
+    0.016,
+    0.013,
+    0.01,
+    0.008,
+    0.009,
+    0.01,
+    0.009,
+    0.008,
+    0.011,
+    0.011,
+    0.009,
+    0.008,
+    0.008
    ]
   },
   "net_bps": {
    "avocado": [
-    7951537.0,
-    2963448.0,
-    699981.0,
-    682192.0,
-    770145.0,
-    755162.0,
-    706447.0,
-    822430.0,
-    910309.0,
-    1689864.0,
-    1603390.0,
-    787274.0,
-    819117.0,
-    744877.0,
-    1382004.0,
-    1396072.0,
-    718730.0,
-    798017.0,
-    3347504.0,
-    3325811.0,
-    976579.0,
-    918339.0,
-    777340.0,
-    951197.0,
-    14943688.0,
-    52825680.0,
-    80600310.0,
-    80645695.0,
-    80828203.0,
-    83736984.0,
-    83025160.0
+    2964718.0,
+    759971.0,
+    824062.0,
+    852023.0,
+    823185.0,
+    807222.0,
+    805647.0,
+    784956.0,
+    788315.0,
+    852488.0,
+    833268.0,
+    771720.0,
+    857511.0,
+    5920834.0,
+    7982175.0,
+    15261217.0,
+    61669206.0,
+    67158868.0,
+    18734299.0,
+    1118897.0,
+    1065819.0,
+    857664.0,
+    869800.0,
+    961105.0,
+    920346.0,
+    841357.0,
+    887581.0,
+    975797.0,
+    5960759.0,
+    8041495.0,
+    3068376.0
+   ],
+   "g8way": [
+    96296.0,
+    96644.0,
+    97360.0,
+    97179.0,
+    92129.0,
+    91463.0,
+    93291.0,
+    94128.0,
+    92915.0,
+    91057.0,
+    97795.0,
+    104487.0,
+    99872.0,
+    99011.0,
+    97200.0,
+    91958.0,
+    97256.0,
+    107439.0,
+    106522.0,
+    99770.0,
+    96173.0,
+    95947.0,
+    93857.0,
+    100800.0,
+    102577.0,
+    92291.0,
+    98288.0,
+    100163.0,
+    95583.0,
+    94666.0,
+    95332.0
    ],
    "headless": [
-    73158.0,
-    57498.0,
-    57838.0,
-    58440.0,
-    66526.0,
-    68586.0,
-    61737.0,
-    64094.0,
-    71893.0,
-    76895.0,
-    73859.0,
-    66052.0,
-    60600.0,
-    66115.0,
-    66338.0,
-    63356.0,
-    61388.0,
-    65345.0,
-    78369.0,
-    87447.0,
-    76155.0,
-    68234.0,
-    67254.0,
-    62578.0,
-    68018.0,
-    71479.0,
-    70573.0,
-    69236.0,
-    66463.0,
-    69068.0,
-    71188.0
+    63649.0,
+    66580.0,
+    63319.0,
+    60667.0,
+    57542.0,
+    56485.0,
+    60914.0,
+    62529.0,
+    59597.0,
+    56814.0,
+    61840.0,
+    69244.0,
+    67946.0,
+    66021.0,
+    63377.0,
+    60462.0,
+    64960.0,
+    73906.0,
+    73387.0,
+    67257.0,
+    64159.0,
+    61579.0,
+    62810.0,
+    68793.0,
+    66461.0,
+    59248.0,
+    65466.0,
+    67558.0,
+    61697.0,
+    60270.0,
+    63049.0
+   ],
+   "mars": [
+    767040.0,
+    540810.0,
+    244842.0,
+    59393.0,
+    60877.0,
+    68448.0,
+    66839.0,
+    59427.0,
+    108073.0,
+    113629.0,
+    62091.0,
+    58994.0,
+    63620.0
    ]
   }
  },
  "internet": {
-  "down_bps": 92614536.0,
-  "up_bps": 91620600.0,
+  "down_bps": 92409168.0,
+  "up_bps": 91662584.0,
   "ping_ms": 0.8
  },
  "probes": {
-  "up": 43,
-  "total": 51,
+  "up": 51,
+  "total": 58,
   "groups": {
    "ABDM-LIVE": {
     "up": 3,
@@ -290,12 +424,12 @@
     "total": 3
    },
    "internal": {
-    "up": 13,
-    "total": 13
+    "up": 14,
+    "total": 14
    },
    "nodes": {
-    "up": 1,
-    "total": 2
+    "up": 3,
+    "total": 3
    },
    "ohcnetwork/care-avocado": {
     "up": 9,
@@ -310,12 +444,12 @@
     "total": 3
    },
    "ohcnetwork/teleicu/cameras": {
-    "up": 3,
-    "total": 5
+    "up": 6,
+    "total": 8
    },
    "public": {
-    "up": 8,
-    "total": 8
+    "up": 10,
+    "total": 10
    }
   },
   "endpoints": [
@@ -323,49 +457,49 @@
     "group": "ABDM-LIVE",
     "name": "ABHA",
     "ok": true,
-    "ms": 154
+    "ms": 86
    },
    {
     "group": "ABDM-LIVE",
     "name": "HIECM",
     "ok": true,
-    "ms": 169
+    "ms": 87
    },
    {
     "group": "ABDM-LIVE",
     "name": "NHPR",
     "ok": true,
-    "ms": 150
+    "ms": 87
    },
    {
     "group": "ABDM-SBX",
     "name": "ABHA",
     "ok": true,
-    "ms": 202
+    "ms": 93
    },
    {
     "group": "ABDM-SBX",
     "name": "HIECM",
     "ok": true,
-    "ms": 160
+    "ms": 92
    },
    {
     "group": "ABDM-SBX",
     "name": "NHPR",
     "ok": true,
-    "ms": 150
+    "ms": 88
    },
    {
     "group": "internal",
     "name": "atticd",
     "ok": true,
-    "ms": 2
+    "ms": 1
    },
    {
     "group": "internal",
     "name": "blackbox-exporter",
     "ok": true,
-    "ms": 1
+    "ms": 2
    },
    {
     "group": "internal",
@@ -383,13 +517,19 @@
     "group": "internal",
     "name": "mailpit-smtp",
     "ok": true,
-    "ms": 2
+    "ms": 1
    },
    {
     "group": "internal",
     "name": "mayfly",
     "ok": true,
-    "ms": 17
+    "ms": 15
+   },
+   {
+    "group": "internal",
+    "name": "moments",
+    "ok": true,
+    "ms": 2
    },
    {
     "group": "internal",
@@ -401,7 +541,7 @@
     "group": "internal",
     "name": "pulse",
     "ok": true,
-    "ms": 3
+    "ms": 2
    },
    {
     "group": "internal",
@@ -425,55 +565,61 @@
     "group": "internal",
     "name": "victoriametrics",
     "ok": true,
-    "ms": 1
+    "ms": 2
    },
    {
     "group": "internal",
     "name": "zerodha-kite",
     "ok": true,
-    "ms": 2
+    "ms": 5
    },
    {
     "group": "nodes",
     "name": "g8way",
-    "ok": false,
-    "ms": 10000
+    "ok": true,
+    "ms": 103
    },
    {
     "group": "nodes",
     "name": "headless",
     "ok": true,
-    "ms": 109
+    "ms": 105
+   },
+   {
+    "group": "nodes",
+    "name": "mars",
+    "ok": true,
+    "ms": 98
    },
    {
     "group": "ohcnetwork/care-avocado",
     "name": "care-abdm",
     "ok": true,
-    "ms": 197
+    "ms": 392
    },
    {
     "group": "ohcnetwork/care-avocado",
     "name": "care-abdm-fe",
     "ok": true,
-    "ms": 363
+    "ms": 398
    },
    {
     "group": "ohcnetwork/care-avocado",
     "name": "care-api",
     "ok": true,
-    "ms": 419
+    "ms": 481
    },
    {
     "group": "ohcnetwork/care-avocado",
     "name": "care-fe",
     "ok": true,
-    "ms": 374
+    "ms": 448
    },
    {
     "group": "ohcnetwork/care-avocado",
     "name": "teleicu-devices-fe",
     "ok": true,
-    "ms": 421
+    "ms": 460
    },
    {
     "group": "ohcnetwork/care-avocado",
@@ -485,7 +631,7 @@
     "group": "ohcnetwork/care-avocado",
     "name": "teleicu-middleware",
     "ok": true,
-    "ms": 20
+    "ms": 28
    },
    {
     "group": "ohcnetwork/care-avocado",
@@ -503,25 +649,25 @@
     "group": "ohcnetwork/care-box",
     "name": "care-box-abdm",
     "ok": false,
-    "ms": 48
+    "ms": 1
    },
    {
     "group": "ohcnetwork/care-box",
     "name": "care-box-abdm-fe",
     "ok": false,
-    "ms": 2
+    "ms": 1
    },
    {
     "group": "ohcnetwork/care-box",
     "name": "care-box-api",
     "ok": false,
-    "ms": 2
+    "ms": 1
    },
    {
     "group": "ohcnetwork/care-box",
     "name": "care-box-fe",
     "ok": false,
-    "ms": 42
+    "ms": 1
    },
    {
     "group": "ohcnetwork/care-box",
@@ -533,97 +679,127 @@
     "group": "ohcnetwork/careapps",
     "name": "careapps-dental",
     "ok": true,
-    "ms": 425
+    "ms": 272
    },
    {
     "group": "ohcnetwork/careapps",
     "name": "careapps-io-balance",
     "ok": true,
-    "ms": 334
+    "ms": 255
    },
    {
     "group": "ohcnetwork/careapps",
     "name": "careapps-pressure-sore",
     "ok": true,
-    "ms": 365
+    "ms": 323
    },
    {
     "group": "ohcnetwork/teleicu/cameras",
     "name": "cpplus-cctv",
     "ok": false,
-    "ms": 3071
+    "ms": 7
    },
    {
     "group": "ohcnetwork/teleicu/cameras",
     "name": "matrix-cctv",
     "ok": false,
-    "ms": 3071
+    "ms": 3110
    },
    {
     "group": "ohcnetwork/teleicu/cameras",
     "name": "mock-ptz-camera",
     "ok": true,
-    "ms": 2
+    "ms": 1
+   },
+   {
+    "group": "ohcnetwork/teleicu/cameras",
+    "name": "mock-ptz-camera-2",
+    "ok": true,
+    "ms": 1
+   },
+   {
+    "group": "ohcnetwork/teleicu/cameras",
+    "name": "mock-ptz-camera-3",
+    "ok": true,
+    "ms": 1
+   },
+   {
+    "group": "ohcnetwork/teleicu/cameras",
+    "name": "mock-ptz-camera-4",
+    "ok": true,
+    "ms": 1
    },
    {
     "group": "ohcnetwork/teleicu/cameras",
     "name": "mock-ptz-camera.rithviknishad.dev",
     "ok": true,
-    "ms": 427
+    "ms": 363
    },
    {
     "group": "ohcnetwork/teleicu/cameras",
     "name": "prama-cctv",
     "ok": true,
-    "ms": 3
+    "ms": 1
    },
    {
     "group": "public",
     "name": "apps.rithviknishad.dev",
     "ok": true,
-    "ms": 364
+    "ms": 527
    },
    {
     "group": "public",
     "name": "kite.rithviknishad.dev",
     "ok": true,
-    "ms": 361
+    "ms": 356
    },
    {
     "group": "public",
     "name": "mailpit.rithviknishad.dev",
     "ok": true,
-    "ms": 206
+    "ms": 363
    },
    {
     "group": "public",
     "name": "mayfly.rithviknishad.dev",
     "ok": true,
-    "ms": 207
+    "ms": 356
+   },
+   {
+    "group": "public",
+    "name": "moments.rithviknishad.dev",
+    "ok": true,
+    "ms": 577
    },
    {
     "group": "public",
     "name": "photos.rithviknishad.dev",
     "ok": true,
-    "ms": 222
+    "ms": 377
    },
    {
     "group": "public",
     "name": "pulse.rithviknishad.dev",
     "ok": true,
-    "ms": 208
+    "ms": 387
    },
    {
     "group": "public",
     "name": "rithviknishad.dev",
     "ok": true,
-    "ms": 428
+    "ms": 240
    },
    {
     "group": "public",
     "name": "suchi.rithviknishad.dev",
     "ok": true,
-    "ms": 368
+    "ms": 445
+   },
+   {
+    "group": "public",
+    "name": "systems.rithviknishad.dev",
+    "ok": true,
+    "ms": 415
    }
   ]
  },
@@ -632,8 +808,8 @@
   "instances": []
  },
  "sources": {
-  "vm": "2026-12-18T08:52:02Z",
-  "gatus": "2026-12-18T08:52:02Z",
-  "kube": "2026-12-18T08:52:02Z"
+  "vm": "2026-12-23T08:08:12Z",
+  "gatus": "2026-12-23T08:08:12Z",
+  "kube": "2026-12-23T08:08:12Z"
  }
 }

@@ -15,8 +15,9 @@ import pulse from "../data/generated/pulse.json";
 import stats from "../data/generated/stats.json";
 import { fleet, layers, services, timeline } from "../data/landing.mjs";
 import Site from "../layouts/Site.astro";
+import { MACHINES } from "../scripts/pulse";
 
-const machines = ["avocado", "g8way", "headless", "lumine"];
+const machines = MACHINES;
 const nodes = pulse.nodes as Record<string, { up?: boolean; cpu?: number; mem?: number; uptime_s?: number; pods?: number }>;
 const up = machines.filter((m) => nodes[m]?.up).length;
 const pct = (v?: number) => (v == null ? "–" : `${Math.round(v * 100)}%`);
@@ -40,11 +41,11 @@ const fmtDate = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en
       <div class="hero-head">
         <a class="chip live-chip" href="#now" data-live-mode="snapshot">
           <b><span class="dot"></span>Pulse</b>
-          <span data-live="chip">{up} of 4 machines up · {pulse.cluster.pods} pods</span>
+          <span data-live="chip">{up} of {machines.length} machines up · {pulse.cluster.pods} pods</span>
         </a>
         <h1 class="display grad">{brand.tagline}</h1>
         <p class="lead">
-          Three repurposed x86 machines and a Raspberry Pi, declared as code: the disks, the secrets, the network, a Kubernetes cluster, everything
+          Four repurposed x86 machines and a Raspberry Pi, declared as code: the disks, the secrets, the network, a Kubernetes cluster, everything
           running on it, and the monitoring that watches it all. Any NixOS node reinstalls from bare metal with one command.
         </p>
         <div class="actions">
@@ -79,7 +80,7 @@ const fmtDate = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en
     <StatBand
       class="mt-12"
       stats={[
-        { value: `${up}/4`, label: "Machines up", detail: "avocado, g8way, headless, lumine", live: "machines" },
+        { value: `${up}/${machines.length}`, label: "Machines up", detail: machines.join(", "), live: "machines" },
         { value: String(pulse.cluster.pods), label: "Pods running", detail: "across the cluster", live: "pods" },
         { value: probes ? `${probes.up}/${probes.total}` : "–", label: "Probes green", detail: "Gatus, every minute", live: "probes" },
         { value: String(mayflyLive), label: "Mayfly instances", detail: "live right now", live: "mayfly" },
@@ -134,8 +135,8 @@ const fmtDate = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en
       align="center"
       eyebrow="The fleet"
       titleId="fleet-title"
-      title="Four machines, each with a job"
-      lead="One server that holds everything, two agents that join over the tailnet, and a Pi that runs a whole hospital system on its own. Live figures from the pulse."
+      title="Five machines, each with a job"
+      lead="One server that holds everything, three agents that join over the tailnet, and a Pi that runs a whole hospital system on its own. Live figures from the pulse."
     />
     <div class="fleet">
       {
@@ -577,14 +578,29 @@ deployment "pulse" successfully rolled out</span>
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
-  @media (min-width: 720px) {
+  /* Rows of two, then three; a short last row stretches to fill it, so no
+     card is ever left on its own whatever the machine count. */
+  @media (min-width: 720px) and (max-width: 1179.98px) {
     .fleet {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .fleet > .node:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
     }
   }
   @media (min-width: 1180px) {
     .fleet {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .fleet > .node {
+      grid-column: span 2;
+    }
+    .fleet > .node:nth-child(3n + 1):nth-last-child(2),
+    .fleet > .node:nth-child(3n + 2):last-child {
+      grid-column: span 3;
+    }
+    .fleet > .node:nth-child(3n + 1):last-child {
+      grid-column: 1 / -1;
     }
   }
   .node {

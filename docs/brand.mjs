@@ -12,7 +12,7 @@ export const brand = {
   name: "systems.nix",
   // Short form for tight spots (browser tab on phones, social cards).
   shortName: "systems",
-  tagline: "One repo. Four machines. A small universe.",
+  tagline: "One repo. Five machines. A small universe.",
   description:
     "A NixOS and k3s homelab declared in one repo: three x86 machines and a Raspberry Pi, with ZFS, sops-encrypted secrets, a Cloudflare Tunnel, a live Kubernetes cluster and throwaway CARE instances on demand.",
 
