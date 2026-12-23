@@ -317,20 +317,15 @@ basic-auth credential. SMTP is never public. Both password files come from
 `secrets/mailpit.enc.yaml` (`just mailpit-deploy`). Documented on its own
 [Mailpit](/services/mailpit/) page.
 
-### Analytics: Metabase + Evidence — `k8s/metabase/`, `k8s/evidence/`, `k8s/care-analytics/`
+### Metabase (BI over CARE) — `k8s/metabase/` + `k8s/care-analytics/`
 
-Two tools over the CARE database. [Metabase](/services/metabase/)
-(open-source edition, `metabase` namespace) is BI behind its own login at
-`https://metabase.rithviknishad.dev`, with its own Postgres app database
-(`local-path-retain`). It reads CARE as `metabase_ro` (`pg_read_all_data`,
-read-only) and was bootstrapped once over its API (`just metabase-setup`).
-[Evidence](/services/evidence/) (`evidence` namespace) serves public reports
-written as Markdown + SQL from this repo at `https://evidence.rithviknishad.dev`.
-It has no login, so its role `evidence_ro` can only execute the aggregate
-`reporting.*` functions. The database side lives in `k8s/care-analytics/`
-(namespace `care`): a CronJob that every 15 minutes sets the roles and
-rebuilds the `reporting` schema, so it heals after `care-db-reset`. Secrets:
-`secrets/{care-analytics,metabase,evidence}.enc.yaml`.
+[Metabase](/services/metabase/) (open-source edition, `metabase` namespace) is
+BI behind its own login at `https://metabase.rithviknishad.dev`, with its own
+Postgres app database (`local-path-retain`). It reads CARE as `metabase_ro`
+(`pg_read_all_data`, read-only) and was bootstrapped once over its API
+(`just metabase-setup`). The role is kept by an hourly CronJob in
+`k8s/care-analytics/` (namespace `care`). Secrets:
+`secrets/{care-analytics,metabase}.enc.yaml`.
 
 ### Mayfly (throwaway CARE instances) — `k8s/mayfly/`
 

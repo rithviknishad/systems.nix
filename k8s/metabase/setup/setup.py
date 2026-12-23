@@ -128,8 +128,7 @@ def ensure_database():
                 "ssl": False,
                 "tunnel-enabled": False,
                 "advanced-options": False,
-                # Only CARE's tables; `reporting` is Evidence's and holds
-                # functions, not tables.
+                # Only CARE's own schema.
                 "schema-filters-type": "inclusion",
                 "schema-filters-patterns": "public",
             },

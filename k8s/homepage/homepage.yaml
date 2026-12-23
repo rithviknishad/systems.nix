@@ -114,7 +114,7 @@ data:
     logpath: /app/logs
     # Four groups side by side, then Analytics and TeleICU as full-width
     # rows: TeleICU has the most tiles and would otherwise make one very tall
-    # column; Analytics (Metabase, Evidence) would be a fifth column.
+    # column; Analytics (Metabase) would otherwise be a fifth column.
     layout:
       Personal:
         icon: mdi-account-heart
@@ -260,7 +260,7 @@ spec:
       labels: { app.kubernetes.io/name: homepage }
       annotations:
         # Bump to roll the pod when homepage-config changes (read at startup).
-        checksum/config: config-v4
+        checksum/config: config-v5
     spec:
       serviceAccountName: homepage
       # The image's entrypoint only chowns and drops privileges when started as

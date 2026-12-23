@@ -38,9 +38,8 @@ together.
   the Pi.
 - **[Mayfly](/mayfly/overview/)**, which hands agents and people throwaway
   CARE instances with a fresh database, a public URL and an expiry.
-- Analytics over the CARE database: [Metabase](/services/metabase/) for
-  exploring behind a login, and [Evidence](/services/evidence/) for public
-  reports written as code.
+- [Metabase](/services/metabase/), for questions and dashboards over the
+  CARE database, behind a login.
 - Personal services: [Moments](/services/moments/) (Immich v4) for photos
   and video, the original [Immich](/platform/kubernetes/) (being phased out),
   [Kite](/services/kite/), [Suchi](/services/suchi/),

@@ -8,9 +8,8 @@ namespace: care
 resources:
   - analytics.yaml
 configMapGenerator:
-  # Hash suffix on: editing a .sql file renames the ConfigMap, and the
+  # Hash suffix on: editing roles.sql renames the ConfigMap, and the
   # CronJob's reference is rewritten to match, so the next run uses it.
   - name: care-analytics-sql
     files:
       - roles.sql
-      - reporting.sql

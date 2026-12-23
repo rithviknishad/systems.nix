@@ -1200,23 +1200,21 @@ moments-restic +args:
     kubectl -n moments run "$name" --rm -i --restart=Never --quiet \
         --image="$img" --labels=app.kubernetes.io/name=moments-backup --overrides="$overrides"
 
-# --- Analytics: Metabase + Evidence over the CARE database -------------------
+# --- Metabase: BI over the CARE database (k8s/metabase) ---------------------
 # k8s/care-analytics (in the care namespace) keeps the database side in sync:
-# roles metabase_ro (read-all) and evidence_ro (reporting.* functions only),
-# and the `reporting` schema. k8s/metabase is the BI tool behind its own
-# login; k8s/evidence the public reports-as-code site. See
-# docs/src/content/docs/services/metabase.md and evidence.md.
+# the read-only, read-everything role metabase_ro. k8s/metabase is the BI
+# tool itself, behind its own login. See
+# docs/src/content/docs/services/metabase.md.
 
-# Deploy/upgrade the care-side analytics sync (CronJob + SQL ConfigMap), then
-# its sops secret (role passwords). Doesn't touch the CARE stack itself.
+# Deploy/upgrade the care-side role sync (CronJob + SQL ConfigMap), then its
+# sops secret (metabase_ro's password). Doesn't touch the CARE stack itself.
 care-analytics-deploy:
     KUBECONFIG={{kubeconfig_path}} kubectl apply -k k8s/care-analytics
     sops --decrypt secrets/care-analytics.enc.yaml \
         | KUBECONFIG={{kubeconfig_path}} kubectl apply -f -
 
-# Run the role + reporting-schema sync now instead of waiting for the next
-# 15-minute tick (e.g. right after care-db-reset/restore or a reporting.sql
-# edit), and show its log.
+# Run the metabase_ro sync now instead of waiting for the hourly run (e.g.
+# after rotating its password), and show its log.
 care-analytics-sync:
     #!/usr/bin/env sh
     set -eu
@@ -1227,8 +1225,8 @@ care-analytics-sync:
         || { kubectl -n care logs "job/$job"; exit 1; }
     kubectl -n care logs "job/$job"
 
-# Edit the sops-encrypted role passwords (see k8s/care-analytics/secret.example.yaml:
-# each also lives in the client's secret).
+# Edit the sops-encrypted metabase_ro password (see
+# k8s/care-analytics/secret.example.yaml: it also lives in Metabase's secret).
 care-analytics-secrets:
     sops secrets/care-analytics.enc.yaml
 
@@ -1275,37 +1273,6 @@ metabase-secrets:
 # One-time: point the public Metabase hostname at the tunnel.
 metabase-dns:
     cloudflared tunnel route dns avocado metabase.rithviknishad.dev
-
-# Deploy/upgrade the Evidence site: manifests (the pages ship as ConfigMaps,
-# so a page edit rolls the pod), then its sops secret.
-evidence-deploy:
-    KUBECONFIG={{kubeconfig_path}} kubectl apply -k k8s/evidence
-    sops --decrypt secrets/evidence.enc.yaml \
-        | KUBECONFIG={{kubeconfig_path}} kubectl apply -f -
-
-# Syntax-check the Evidence pages with the pinned CLI (docker; no database
-# needed). Run before evidence-deploy.
-evidence-validate:
-    docker run --rm -e EVIDENCE_TELEMETRY_DISABLED=1 -e HOME=/tmp -e CARE_DB_PASSWORD=unused \
-        -u "$(id -u):$(id -g)" -v "$PWD/k8s/evidence/project:/project:ro" -w /project \
-        evidencedev/serve:0.16.0 evidence validate
-
-# Show the state of the evidence namespace.
-evidence-status:
-    KUBECONFIG={{kubeconfig_path}} kubectl -n evidence get pods,svc,ingress
-
-# Tail the Evidence server's logs.
-evidence-logs:
-    KUBECONFIG={{kubeconfig_path}} kubectl -n evidence logs -f deploy/evidence
-
-# Edit the sops-encrypted Evidence secret (evidence_ro's password).
-evidence-secrets:
-    sops secrets/evidence.enc.yaml
-
-# Needs the cloudflared login cert on this machine.
-# One-time: point the public Evidence hostname at the tunnel.
-evidence-dns:
-    cloudflared tunnel route dns avocado evidence.rithviknishad.dev
 
 # --- restic rest-server: off-box backup target on g8way (k8s/restic) ---------
 # The first backup target on a DIFFERENT disk than avocado's stripe. One

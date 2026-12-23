@@ -92,7 +92,6 @@ export const services = [
   { name: "CARE box", icon: "box", what: "CARE on a Raspberry Pi 5, backed up nightly to avocado.", url: `https://care-box.${d}`, doc: "/services/care-box/" },
   { name: "Care apps", icon: "blocks", what: "Frontend-only CARE plugs served for any CARE deployment to load.", url: `https://careapps.${d}`, doc: "/services/careapps/" },
   { name: "Metabase", icon: "activity", what: "Questions and dashboards over the CARE database, behind a login.", url: `https://metabase.${d}`, doc: "/services/metabase/" },
-  { name: "CARE reports", icon: "layers", what: "Public, aggregate CARE reports written as Markdown and SQL with Evidence.", url: `https://evidence.${d}`, doc: "/services/evidence/" },
   { name: "Moments", icon: "image", what: "Photos and 4K video on Immich v4, backed up nightly to g8way.", url: `https://moments.${d}`, doc: "/services/moments/" },
   { name: "Immich", icon: "image", what: "The original photo library, until Moments takes over.", url: `https://photos.${d}`, doc: "/platform/kubernetes/" },
   { name: "Suchi", icon: "files", what: "A document archive with its own accounts.", url: `https://suchi.${d}`, doc: "/services/suchi/" },

@@ -108,16 +108,12 @@ in
         # See docs/src/content/docs/services/moments.md.
         "moments.rithviknishad.dev" = "http://localhost:80";
 
-        # Analytics over the CARE database. Metabase (k8s/metabase) has NO
-        # Cloudflare Access gate, by the user's choice: its own login is the
-        # gate, and public dashboard links have to work. Evidence
-        # (k8s/evidence) is public with no login at all; that's safe only
-        # because its database role can execute nothing but the aggregate
-        # reporting.* functions. Both already route through the catch-all
-        # below; these lines document them. See
-        # docs/src/content/docs/services/metabase.md and evidence.md.
+        # Metabase (k8s/metabase) — BI over the CARE database (and any other
+        # Postgres). NO Cloudflare Access gate, by the user's choice: its own
+        # login is the gate, and public dashboard links have to work. Its
+        # first-run setup is claimed over the in-cluster Service BEFORE this
+        # name is routed. See docs/src/content/docs/services/metabase.md.
         "metabase.rithviknishad.dev" = "http://localhost:80";
-        "evidence.rithviknishad.dev" = "http://localhost:80";
 
         # Catch-all for every other subdomain, so Mayfly's instances
         # (mf-*.rithviknishad.dev) never need a `just deploy`. Safe because a

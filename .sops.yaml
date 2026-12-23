@@ -155,18 +155,16 @@ creation_rules:
           - *admin
           - *avocado
 
-  # Analytics over the CARE database (k8s/care-analytics, k8s/metabase,
-  # k8s/evidence). Three full k8s Secret manifests, one per namespace:
-  #   care-analytics — the metabase_ro / evidence_ro role passwords the
-  #                    care-analytics-sync CronJob sets on the care Postgres
+  # Metabase over the CARE database (k8s/care-analytics, k8s/metabase). Two
+  # full k8s Secret manifests, one per namespace:
+  #   care-analytics — metabase_ro's password, which the care-analytics-sync
+  #                    CronJob sets on the care Postgres
   #   metabase       — Metabase's app-db password, MB_ENCRYPTION_SECRET_KEY,
   #                    the first admin's login, metabase_ro's password
-  #   evidence       — evidence_ro's password
-  # The role passwords appear on both sides by design (Secrets are
+  # metabase_ro's password appears in both by design (Secrets are
   # namespaced). Decrypted at deploy time (`just care-analytics-deploy`,
-  # `metabase-deploy`, `evidence-deploy`); encrypted to avocado too for
-  # consistency.
-  - path_regex: secrets/(care-analytics|metabase|evidence)\.enc\.yaml$
+  # `metabase-deploy`); encrypted to avocado too for consistency.
+  - path_regex: secrets/(care-analytics|metabase)\.enc\.yaml$
     key_groups:
       - age:
           - *admin

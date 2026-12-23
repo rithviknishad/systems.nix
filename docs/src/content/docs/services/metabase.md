@@ -12,9 +12,6 @@ links to share them. It is deliberately not tied to CARE. The CARE database on
 avocado is its first data source, **CARE (avocado)**, and any other Postgres
 the cluster can reach can be added in Admin › Databases.
 
-Its sibling, [Evidence](/services/evidence/), serves fixed, public reports
-written as code. Metabase is for exploring, and it sits behind a login.
-
 ```mermaid
 flowchart LR
     user[Browser] -->|https metabase.rithviknishad.dev| cf[Cloudflare edge + tunnel]
@@ -72,8 +69,8 @@ Settings › Public sharing lists every live link.
 ## What it can read
 
 `metabase_ro` is created and kept in sync by the `care-analytics-sync`
-CronJob in the `care` namespace (`k8s/care-analytics/roles.sql`, every 15
-minutes):
+CronJob in the `care` namespace (`k8s/care-analytics/roles.sql`, hourly, or
+`just care-analytics-sync`):
 
 - `pg_read_all_data`: **every table in every schema**. That's the user's choice
   (2026-12-23) over hand-picked grants, which would be lost on every
@@ -177,8 +174,8 @@ empties, and what to fix before trusting a number:
   medication dispenses, questionnaire responses or service requests, so
   queries over those tables are empty here whatever their SQL.
 
-The aggregate *CARE overview* dashboard and Evidence's reports are written
-against this instance, so they avoid all of the above.
+The aggregate *CARE overview* dashboard is written against this instance, so
+it avoids all of the above.
 
 ## Operations
 

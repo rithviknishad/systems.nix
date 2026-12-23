@@ -1,22 +1,21 @@
-# Read access to the care database for the analytics tools: Metabase
-# (k8s/metabase) and Evidence (k8s/evidence). Lives in the `care` namespace
-# because it needs the care superuser (care-secret's DATABASE_URL), but in its
-# own kustomize dir so applying it never touches the CARE stack itself.
+# Read access to the care database for Metabase (k8s/metabase). Lives in the
+# `care` namespace because it needs the care superuser (care-secret's
+# DATABASE_URL), but in its own kustomize dir so applying it never touches the
+# CARE stack itself.
 #
 # Deploy:  just care-analytics-deploy   (manifests + sops secret)
 # Run now: just care-analytics-sync     (one Job from this CronJob)
-# Docs:    docs/src/content/docs/services/metabase.md / evidence.md
+# Docs:    docs/src/content/docs/services/metabase.md
 #
-# Every 15 minutes, as the care superuser:
-#   1. roles.sql      (postgres db) — metabase_ro (pg_read_all_data),
-#                      evidence_ro (no table access), reporting_owner.
-#                      Passwords from the care-analytics Secret.
-#   2. reporting.sql  (care db, one transaction) — drops and rebuilds the
-#                      `reporting` schema of aggregate SECURITY DEFINER
-#                      functions, the only thing evidence_ro can read.
-# Idempotent, so it's also the self-healing path: `just care-db-reset` /
-# `care-db-restore` drop the care database and with it the reporting schema;
-# the next run puts it back. Roles are cluster-wide and survive both.
+# Hourly, as the care superuser, roles.sql creates/updates metabase_ro
+# (pg_read_all_data, read-only, time-boxed) with the password from the
+# care-analytics Secret. Idempotent. The role is cluster-wide, so it survives
+# `just care-db-reset` / `care-db-restore`; the schedule is only there so a
+# rotated password or a rebuilt Postgres catches up without anyone
+# remembering.
+#
+# (Until 2026-12-23 this also kept an Evidence role and a `reporting` schema
+# of aggregate functions; Evidence was dropped the same day.)
 ---
 apiVersion: batch/v1
 kind: CronJob
@@ -24,7 +23,7 @@ metadata:
   name: care-analytics-sync
   namespace: care
 spec:
-  schedule: "*/15 * * * *"
+  schedule: "7 * * * *"
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 1
   failedJobsHistoryLimit: 3
@@ -52,32 +51,20 @@ spec:
                 - name: METABASE_RO_PASSWORD
                   valueFrom:
                     secretKeyRef: { name: care-analytics, key: METABASE_RO_PASSWORD }
-                - name: EVIDENCE_RO_PASSWORD
-                  valueFrom:
-                    secretKeyRef: { name: care-analytics, key: EVIDENCE_RO_PASSWORD }
               command:
                 - sh
                 - -c
-                # Roles go through the maintenance db: they're cluster-wide,
-                # and it exists even mid-reset when the care db doesn't.
-                # Passwords reach psql as variables (never echoed: no -e/-a),
-                # quoted by psql via :'var' in roles.sql.
-                # reporting.sql: --single-transaction, so Evidence sees either
-                # the old functions or the new ones, never an empty schema.
-                # If the care db is missing (reset in progress) step 2 fails
-                # and the Job is retried / the next run catches up.
+                # Through the maintenance db: roles are cluster-wide, and it
+                # exists even mid-reset when the care db doesn't. The password
+                # reaches psql as a variable (never echoed: no -e/-a), quoted
+                # by psql via :'metabase_pw' in roles.sql.
                 - |
                   set -eu
                   admin_url=$(echo "$DATABASE_URL" | sed -E 's#/[^/?]+(\?|$)#/postgres\1#')
                   psql "$admin_url" -X -q -v ON_ERROR_STOP=1 \
                     -v metabase_pw="$METABASE_RO_PASSWORD" \
-                    -v evidence_pw="$EVIDENCE_RO_PASSWORD" \
                     -f /sql/roles.sql
-                  psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 --single-transaction \
-                    -f /sql/reporting.sql
-                  echo "roles + reporting schema in sync:"
-                  psql "$DATABASE_URL" -X -At -c \
-                    "select count(*) || ' reporting functions' from pg_proc where pronamespace = 'reporting'::regnamespace"
+                  echo "metabase_ro in sync"
               volumeMounts:
                 - name: sql
                   mountPath: /sql

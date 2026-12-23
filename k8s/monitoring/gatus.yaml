@@ -265,21 +265,6 @@ data:
         alerts:
           - type: ntfy
 
-      # Evidence (k8s/evidence): the public reports site. The body check makes
-      # sure it's the rendered overview page, which means the page's SQL ran
-      # (as evidence_ro, against the reporting.* functions), not just that
-      # the server answers.
-      - name: evidence.rithviknishad.dev
-        group: public
-        url: "https://evidence.rithviknishad.dev/"
-        interval: 5m
-        conditions:
-          - "[STATUS] == 200"
-          - "[BODY] == pat(*CARE at a glance*)"
-          - "[CERTIFICATE_EXPIRATION] > 240h"
-        alerts:
-          - type: ntfy
-
       # Kite Kubernetes dashboard (k8s/kite). /healthz is unauthenticated (the
       # pod's own liveness path), so probe the full public path + cert directly:
       # the GitHub OAuth login sits on the app routes, not on /healthz, so it
@@ -543,11 +528,11 @@ data:
         alerts:
           - type: ntfy
 
-      # --- analytics (Metabase, Evidence) ----------------------------------
+      # --- metabase -----------------------------------------------------------
 
-      # In-cluster, skipping the tunnel and Traefik. Both namespaces admit
-      # any source on :3000 (k8s/metabase/networkpolicies.yaml,
-      # k8s/evidence/evidence.yaml).
+      # In-cluster, skipping the tunnel and Traefik, so "Metabase is down"
+      # reads differently from "the edge is down". The namespace admits any
+      # source on :3000 (k8s/metabase/networkpolicies.yaml).
       - name: metabase
         group: internal
         url: "http://metabase.metabase.svc:3000/api/health"
@@ -557,23 +542,6 @@ data:
           - "[BODY].status == ok"
         alerts:
           - type: ntfy
-
-      # With its login off, `evidence serve` only answers the Host names in
-      # EVIDENCE_ALLOWED_HOSTS (403 otherwise), so send the public one.
-      - name: evidence
-        group: internal
-        url: "http://evidence.evidence.svc:3000/"
-        headers:
-          Host: evidence.rithviknishad.dev
-        interval: 1m
-        conditions:
-          - "[STATUS] == 200"
-        alerts:
-          - type: ntfy
-
-      # The care-side sync that keeps evidence_ro's reporting.* functions in
-      # place has no endpoint; a failing run shows up through the generic
-      # Job-failure alerting instead.
 
       # --- suchi (document archive) -----------------------------------------
 
@@ -880,7 +848,7 @@ spec:
         app.kubernetes.io/name: gatus
       annotations:
         # Bump to roll the pod when the config changes.
-        checksum/config: config-v48
+        checksum/config: config-v49
     spec:
       securityContext:
         runAsNonRoot: true
