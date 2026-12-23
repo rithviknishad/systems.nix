@@ -1273,8 +1273,6 @@ mailpit-dns:
     cloudflared tunnel route dns avocado mailpit.rithviknishad.dev
 
 # --- Moments: Immich v4 photo + video library (k8s/moments) ------------------
-# A fresh Immich v4, replacing the Immich 2.x at photos.* (k8s/immich) once
-# the library has been re-uploaded; photos.* changes only on the user's word.
 # Gated by Immich's own accounts, not Cloudflare Access (the mobile app needs
 # the API).
 #   https://moments.rithviknishad.dev        public (tunnel; <=100 MB/request)

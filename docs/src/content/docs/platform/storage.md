@@ -113,7 +113,7 @@ Rolling snapshots are **active on `rpool/var` and `rpool/home`**.
 
 `rpool/var` is the one that matters: it contains
 `/var/lib/rancher/k3s/storage`, i.e. every local-path PVC on the box — the
-CARE and TeleICU Postgres volumes, CARE's VersityGW objects, the Moments and old Immich libraries, and the
+CARE and TeleICU Postgres volumes, CARE's VersityGW objects, the Moments library, the Immich library, and the
 metrics/logs TSDBs. A snapshot there is a block-level undo for *all* cluster
 state at once.
 

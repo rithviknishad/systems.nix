@@ -7,10 +7,7 @@
 # In-cluster: http://immich-server.moments.svc:2283
 # Docs:     docs/src/content/docs/services/moments.md
 #
-# Built from scratch on 2026-12-22 to replace the Immich 2.x in k8s/immich
-# (photos.rithviknishad.dev): nothing is carried over from it, and the library
-# is re-uploaded from the originals. photos.* keeps running until the user
-# says to cut it over.
+# Built on 2026-12-22; the library is uploaded from the original files.
 #
 # Shape mirrors upstream's v4.0.1 docker-compose.yml: immich-server,
 # immich-machine-learning, Postgres 19 + VectorChord, Valkey. Every image is

@@ -81,10 +81,8 @@ kubectl delete -f k8s/sample.yaml
 
 ### Moments (Immich v4) — `k8s/moments/`
 
-A fresh [Immich](https://immich.app) v4.0.1 at
-`https://moments.rithviknishad.dev`, built from scratch to replace the Immich
-2.x below. The library is re-uploaded from the originals, not migrated.
-Upstream images pinned by digest: `immich-server`, CPU
+[Immich](https://immich.app) v4.0.1 at
+`https://moments.rithviknishad.dev`, the photo and video library. Upstream images pinned by digest: `immich-server`, CPU
 `immich-machine-learning`, Postgres 19 + VectorChord and Valkey, mirroring
 upstream's compose file. Library and database PVCs are on
 **`local-path-retain`**. System settings are declared in

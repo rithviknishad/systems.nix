@@ -1,17 +1,15 @@
 ---
 title: "Moments — the Immich v4 photo library"
-description: "Moments is a fresh Immich v4 at moments.rithviknishad.dev for RAW+JPEG photos and 4K video: Postgres 19, Valkey and CPU machine learning on avocado, with big uploads over the tailnet and nightly restic backups to g8way."
+description: "Moments is Immich v4 at moments.rithviknishad.dev for RAW+JPEG photos and 4K video: Postgres 19, Valkey and CPU machine learning on avocado, with big uploads over the tailnet and nightly restic backups to g8way."
 sidebar:
   label: "Moments"
   order: 12
 ---
 
-Moments is a fresh [Immich](https://immich.app) **v4** photo and video
-library, built from scratch on 2026-12-22 under `k8s/moments/` and public at
-**`https://moments.rithviknishad.dev`**. It replaces the Immich 2.x at
-`photos.rithviknishad.dev` (`k8s/immich/`), but nothing is migrated from it:
-the library is re-uploaded from the original files. `photos.*` keeps running
-untouched until the owner says to cut it over.
+Moments is an [Immich](https://immich.app) **v4** photo and video library,
+built on 2026-12-22 under `k8s/moments/` and public at
+**`https://moments.rithviknishad.dev`**. The library is uploaded from the
+original files.
 
 The library is mostly Sony a6700 RAW+JPEG pairs and 4K XAVC S-I video, plus
 iPhone ProRes clips. That shaped three choices below: big uploads skip the
@@ -222,18 +220,6 @@ Valkey and Postgres pins follow upstream's compose file for the release.
 - **App gallery**: a **Moments** tile under Personal; [Pulse](/platform/pulse/)
   counts the namespace by name.
 - Immich's Prometheus metrics (`IMMICH_TELEMETRY_INCLUDE`) are off for now.
-
-## Retiring photos.rithviknishad.dev
-
-Only when the owner says so. Then, in one change:
-
-- redirect `photos.*` to `moments.*`
-- remove `k8s/immich/`, its tunnel line, Gatus probe, gallery tile and Pulse
-  namespace
-- update the landing page and every docs page that mentions it
-
-Deleting the `immich` namespace destroys its volumes (plain `local-path`).
-The space only comes back as the ZFS snapshots age out, up to 3 months.
 
 ## Files
 
