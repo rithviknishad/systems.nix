@@ -93,10 +93,18 @@ kubectl -n mayfly exec deploy/mayfly -- sh -c \
 
 ## Limits
 
-From the `mayfly-config` ConfigMap: TTL 2h by default, at most 24h per
-request or extension, 72h in total; 16 live instances, 4 per owner (the warm
-instances don't count); reaper every 5 minutes. A CARE instance needs about
-1.5 GiB; the shared Postgres asks for 512 MiB, up to 2 GiB.
+From the `mayfly-config` ConfigMap: TTL 2h by default; anyone can ask for
+up to 30 days at create or per extension, 30 days in total from creation;
+16 live instances, 4 per owner (the warm instances don't count); reaper
+every 5 minutes. A CARE instance needs about 1.5 GiB; the shared Postgres
+asks for 512 MiB, up to 2 GiB.
+
+Long-lived instances are for stacks people keep using, such as a plug
+under review on the `passkeys` profile. They still expire: nothing in
+Mayfly lives forever, so nothing piles up. Their data is as disposable as
+any instance's: the shared Postgres isn't backed up (only Mayfly's own
+audit log is), and an instance keeps the image digests it was created
+with, so recreate it (or `reset`) to pick up newer code.
 
 Instances run on avocado: the agent nodes are tainted opt-in (see
 [Cluster nodes](/platform/fleet/#how-scheduling-works)) and Mayfly adds no

@@ -37,9 +37,14 @@ data:
       target: 41180798-4793-474b-847e-3ad36a30df2f.cfargotunnel.com
       proxied: true
     limits:
+      # Short by default, but anyone may ask for up to 30 days (decided
+      # 2026-12-23): a stack someone keeps using for weeks (e.g. the
+      # passkeys profile) belongs here rather than in a hand-built namespace
+      # that nothing ever expires. Long-lived instances still hold a slot
+      # and ~1.5 GiB of avocado's memory until they expire.
       default_ttl: 2h
-      max_ttl: 24h        # per request and per extension
-      max_lifetime: 72h   # from creation, extensions included
+      max_ttl: 30d        # per request and per extension
+      max_lifetime: 30d   # from creation, extensions included
       max_instances: 16   # ~1.5 GiB each: all on avocado, so watch its memory (mayfly-low priority yields to real workloads)
       max_per_owner: 4
     auth:
