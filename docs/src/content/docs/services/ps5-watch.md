@@ -18,14 +18,14 @@ Everything is in `k8s/ps5-watch/`: `ps5watch.py` (camera, detector, HTTP),
 ## The answer
 
 ```json
-{"state": "present", "since": "2026-12-23T16:18:55Z", "latest": {"at": "2026-12-23T16:18:55Z", "state": "present", "ps5": 0.978, "around": 0.986}}
+{"state": "present", "since": "2026-12-23T16:18:55Z", "latest": {"at": "2026-12-23T16:18:55Z", "state": "present", "ps5": 0.978, "around": 0.986, "ratio": 0.992}}
 ```
 
 | `state` | Means | Gatus |
 |---|---|---|
 | `present` | The PS5 is where it belongs | up |
-| `absent` | The view is fine, but something else (or nothing) is there | down |
-| `unknown` | The camera is offline, frozen, moved or blocked, or there's no reference yet | down |
+| `absent` | The view is fine, but something else (or nothing) is there, or something covers the PS5 completely | down |
+| `unknown` | The camera is offline, frozen, moved or blocked, the light is unlike any reference, or there's no reference yet | down |
 
 `state` changes only after 3 equal readings (about 90 seconds), so someone
 leaning over the desk doesn't flip it. `latest` is the newest single reading.
@@ -42,9 +42,30 @@ for. [DINOv2-small](https://huggingface.co/onnx-community/dinov2-small) (22M
 parameters, Apache-2.0) describes the area as a 42×30 grid of patches, and
 each patch is compared with the same patch in the reference frame:
 
-- Patches on the PS5 match: `present`.
-- They don't, but the desk around them does: `absent`.
-- The desk around them doesn't match either: `unknown`.
+- The PS5 matches as well as the desk around it does: `present`.
+- The desk matches well, the PS5 doesn't: `absent`.
+- Anything else: `unknown`.
+
+### In the dark
+
+The first version compared the PS5's score with a fixed threshold. On
+2026-12-24 the lights went off, and it answered `unknown` with the PS5 in
+place; slightly more light would have made that `absent`. The camera doesn't
+switch to infrared there: the picture stays in colour, very dark and noisy.
+What helped, measured on those frames:
+
+- **Compare the two scores with each other.** Different light lowers both
+  alike (0.67 and 0.68), a missing PS5 lowers only its own. So the rule uses
+  `ratio` = `ps5` / `around`, and `absent` also needs a view that matches a
+  reference well.
+- **Average ~4 seconds of video** (one stream segment, 100 frames) instead of
+  taking one frame. The worst ratio with the PS5 in place went from 0.90 to
+  0.96.
+- **A reference taken in the dark** next to the daytime one: both scores went
+  from about 0.67 to 0.95.
+
+Brightening the picture or raising its contrast first (five variants) made no
+difference or made it worse.
 
 ### Why not a language model that sees
 
@@ -78,18 +99,18 @@ just ps5-selftest      # the detector against edited copies of the reference
   backup.
 
 :::caution[Not proven yet]
-The "gone" and night pictures it was tested with are drawn onto a real frame.
-Until the PS5 has really been taken away once, and the camera has switched to
-its real infrared picture, the thresholds in `config.toml` are a first guess.
+The PS5 in place is tested on real frames, lights on and off. The "gone"
+pictures are still drawn onto real frames, so until it has really been taken
+away once, the thresholds for `absent` in `config.toml` are a first guess.
 :::
 
 ## Gotchas
 
 - **ffmpeg can't open RTSPtoWeb's low-latency HLS for this camera**: its
-  `init.mp4` is empty. `grab()` takes a keyframe fragment and puts the codec
+  `init.mp4` is empty. `grab()` takes a whole segment and puts the codec
   parameters from `/codec` in front itself.
 - **A frozen camera leaves an old playlist behind.** `grab()` waits for a
-  keyframe newer than the first one it sees, so a stale picture reads as
+  segment newer than the first one it sees, so a stale picture reads as
   `unknown`, not as `present` forever.
 - **Reference frames are photos of a private room.** They exist only on the
   pod's volume. Keep them out of the repo.

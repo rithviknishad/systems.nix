@@ -22,8 +22,18 @@ outline = [
 [detector]
 threads = 2
 grid = [42, 30] # patches of 14 px; keep the roi's aspect ratio
-# Median patch similarity to the reference, 0..1. On the test pictures the PS5
-# scored 0.91+ in place and 0.67 or less when gone; the surroundings scored
-# 0.92+ normally and 0.43 or less with the camera moved or blocked.
-ps5_min = 0.80
-around_min = 0.70
+
+# Median patch similarity to the reference, 0..1, for the PS5 ("ps5") and for
+# the desk around it ("around"). Light that differs from the reference lowers
+# both alike, so what counts is ratio = ps5 / around. On the camera's real
+# frames with the PS5 in place the ratio was 0.95+, even with the lights off
+# and only a daytime reference; painted out it was 0.81 or less.
+[detector.present]
+around_min = 0.65 # below this the view itself is in doubt (moved: 0.61 or less)
+ratio_min = 0.92
+
+# Saying "gone" needs a view that matches a reference well. In odd light that
+# no reference covers the answer is "unknown" instead of a false alarm.
+[detector.absent]
+around_min = 0.82
+ratio_max = 0.85

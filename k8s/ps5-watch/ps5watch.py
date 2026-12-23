@@ -4,9 +4,11 @@ The camera and the PS5's spot are both fixed, so this is a comparison, not a
 search: DINOv2-small turns the area into a grid of patch features, and each
 patch is compared with the same patch in a reference frame.
 
-  patches on the PS5 match                          -> present
-  patches on the PS5 differ, surroundings match     -> absent
-  surroundings differ too (camera moved, blocked)   -> unknown
+  the PS5 matches as well as its surroundings do     -> present
+  the surroundings match well, the PS5 doesn't       -> absent
+  anything else (camera moved or blocked, odd light) -> unknown
+
+Other light lowers both scores together, so the rule looks at their ratio.
 
   serve       keep reading, answer GET /ps5 (what the Deployment runs)
   check       one reading (exit code 0 present, 1 absent, 2 unknown)
@@ -59,15 +61,18 @@ def _get(url):
 
 
 def grab():
-    """One live frame (BGR) from RTSPtoWeb, which holds the camera's password.
+    """The live view (BGR) from RTSPtoWeb, which holds the camera's password.
+
+    It's the average of one video segment (~4 s, 100 frames): in the dark a
+    single frame is mostly noise, and the scores swing with it.
 
     ffmpeg can't open this stream itself: RTSPtoWeb serves an empty init.mp4.
-    So take a keyframe fragment, and put the SPS/PPS from /codec in front.
+    So take a segment, and put the SPS/PPS from /codec in front.
     """
     base = f"{CONFIG['stream']['server']}/stream/{STREAM_ID}/channel/0"
     first, uri, last_error, deadline = None, None, None, time.monotonic() + 30
     try:
-        # Wait for a keyframe newer than the first one listed: a frozen camera
+        # Wait for a segment newer than the first one listed: a frozen camera
         # leaves an old playlist behind, which would read as "present" forever.
         while time.monotonic() < deadline:
             # The stream is on demand: while the server is still dialling the
@@ -76,16 +81,16 @@ def grab():
                 playlist = _get(f"{base}/hlsll/live/index.m3u8").decode()
             except OSError as e:
                 playlist, last_error = "", f" ({type(e).__name__})"
-            keys = re.findall(r'INDEPENDENT=YES,URI="([^"]+)"', playlist)
-            if keys and first is None:
-                first = keys[-1]
-            elif keys and keys[-1] != first:
-                uri = keys[-1]
+            segments = re.findall(r"^segment/\S+", playlist, re.M)
+            if segments and first is None:
+                first = segments[-1]
+            elif segments and segments[-1] != first:
+                uri = segments[-1]
                 break
             time.sleep(0.5)
         if uri is None:
             raise NoFrame(f"no new frames from the camera{last_error or ''}")
-        fragment = _get(f"{base}/hlsll/live/{uri}")
+        segment = _get(f"{base}/hlsll/live/{uri}")
         info = json.loads(_get(f"{base}/codec"))["payload"][0]["RecordInfo"]
     except (OSError, ValueError, KeyError, IndexError, TypeError) as e:
         raise NoFrame(f"stream server: {type(e).__name__}: {e}") from e
@@ -93,25 +98,30 @@ def grab():
     start = b"\0\0\0\1"
     h264 = b"".join(start + base64.b64decode(x) for x in info["SPS"] + info["PPS"])
     i = 0
-    while i + 8 <= len(fragment):
-        size, kind = struct.unpack(">I4s", fragment[i : i + 8])
+    while i + 8 <= len(segment):
+        size, kind = struct.unpack(">I4s", segment[i : i + 8])
         if size < 8:
             break
         if kind == b"mdat":  # length-prefixed NAL units
             j = i + 8
             while j + 4 <= i + size:
-                (n,) = struct.unpack(">I", fragment[j : j + 4])
-                h264 += start + fragment[j + 4 : j + 4 + n]
+                (n,) = struct.unpack(">I", segment[j : j + 4])
+                h264 += start + segment[j + 4 : j + 4 + n]
                 j += 4 + n
         i += size
+    total, count = None, 0
     try:
         codec = av.CodecContext.create("h264", "r")
         for packet in [*codec.parse(h264), *codec.parse(None), None]:
             for frame in codec.decode(packet):
-                return frame.to_ndarray(format="bgr24")
+                picture = frame.to_ndarray(format="bgr24")
+                total = picture.astype(np.uint32) if total is None else total + picture
+                count += 1
     except av.FFmpegError as e:
         raise NoFrame(f"decode: {e}") from e
-    raise NoFrame("fragment held no picture")
+    if not count:
+        raise NoFrame("segment held no picture")
+    return (total / count).round().astype(np.uint8)
 
 
 # --- detector -----------------------------------------------------------------
@@ -182,11 +192,19 @@ class Detector:
         live = self.features(frame)
         # The reference whose surroundings look most like now (day, night, ...).
         ps5, around = max((self._scores(live, r) for r in self.refs), key=lambda s: s[1])
-        if around < CONFIG["detector"]["around_min"]:
-            state = "unknown"
-        else:
-            state = "present" if ps5 >= CONFIG["detector"]["ps5_min"] else "absent"
-        return {"state": state, "ps5": round(ps5, 3), "around": round(around, 3)}
+        ratio = ps5 / max(around, 1e-6)
+        yes, no = CONFIG["detector"]["present"], CONFIG["detector"]["absent"]
+        state = "unknown"
+        if around >= yes["around_min"] and ratio >= yes["ratio_min"]:
+            state = "present"
+        elif around >= no["around_min"] and ratio < no["ratio_max"]:
+            state = "absent"
+        return {
+            "state": state,
+            "ps5": round(ps5, 3),
+            "around": round(around, 3),
+            "ratio": round(ratio, 3),
+        }
 
 
 # --- commands -----------------------------------------------------------------
@@ -291,18 +309,23 @@ def cmd_calibrate(args):
 def cmd_selftest(args):
     from selftest import cases
 
-    detector, wrong = Detector(), 0
+    detector, wrong, unsure = Detector(), 0, 0
     if not detector.files:
         sys.exit("no reference yet, run calibrate with the PS5 in place")
-    outline = np.array(CONFIG["place"]["outline"])
-    for want, name, image in cases(cv2.imread(str(detector.files[-1])), outline):
+    refs = {f.stem: cv2.imread(str(f)) for f in detector.files}
+    for want, name, image in cases(refs, np.array(CONFIG["place"]["outline"])):
         r = detector.read(image)
-        ok = r["state"] == want
-        wrong += not ok
+        # Not being sure is allowed, claiming the opposite isn't.
+        verdict = "ok" if r["state"] == want else "WRONG"
+        if verdict == "WRONG" and r["state"] == "unknown":
+            verdict = "unsure"
+        wrong += verdict == "WRONG"
+        unsure += verdict == "unsure"
         print(
-            f"{'ok   ' if ok else 'WRONG'} {name:14} want {want:8} got {r['state']:8}"
-            f" ps5 {r['ps5']:.3f} around {r['around']:.3f}"
+            f"{verdict:6} {name:42} want {want:8} got {r['state']:8}"
+            f" ps5 {r['ps5']:.2f} around {r['around']:.2f} ratio {r['ratio']:.2f}"
         )
+    print(f"{wrong} wrong, {unsure} unsure")
     return 1 if wrong else 0
 
 
