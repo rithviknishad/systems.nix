@@ -58,6 +58,12 @@ The app lives in the quits repo. This repo holds only the platform side:
 A sentence works like a photo, and a saved split can be corrected in words.
 Balances are calculated on every request and never stored.
 
+**None of it needs Claude.** Adding an expense by hand is an amount, a name and
+Save; dishes, amounts, payer and day are changed with a tap; every question can
+be skipped; and a switch in Settings turns Claude off for that phone. Who an
+expense starts with is worked out from the group's last expenses, not by a
+model: in a group of twenty that's the few who usually go out together.
+
 ## Exposure
 
 Public through the tunnel, with **no Cloudflare Access gate**: a friend has to
