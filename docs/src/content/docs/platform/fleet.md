@@ -8,7 +8,7 @@ sidebar:
 
 The flake now defines **four NixOS hosts**. `avocado` is still the whole
 show: the only k3s server and the home of every workload and PVC, except the
-off-box backup target on g8way and [ps5-watch](/services/ps5-watch/) on mars. `g8way`, `headless` and `mars` are k3s
+off-box backup target on g8way and [three workloads on mars](#how-scheduling-works). `g8way`, `headless` and `mars` are k3s
 **agents** (workers), brought up one layer at a time.
 
 :::note[Where things stand]
@@ -27,7 +27,7 @@ tailnet and joined as a third tainted agent the same day (see
 
 | | `avocado` | `g8way` | `headless` | `mars` |
 |---|---|---|---|---|
-| Role | k3s **server** (control plane, embedded etcd), all workloads + PVCs (but the backup target and ps5-watch), kiosk | k3s **agent** + **jumpbox** (Cinnamon desktop, cluster tools) + restic **backup target** ([Storage](/platform/storage/#off-box-backups-restic-to-g8way)) | k3s **agent**, **disposable** (no state, no display) | k3s **agent**, no display; may hold **state** for workloads pinned to it |
+| Role | k3s **server** (control plane, embedded etcd), all workloads + PVCs (but the backup target and what is pinned to mars), kiosk | k3s **agent** + **jumpbox** (Cinnamon desktop, cluster tools) + restic **backup target** ([Storage](/platform/storage/#off-box-backups-restic-to-g8way)) | k3s **agent**, **disposable** (no state, no display) | k3s **agent**, no display; may hold **state** for workloads pinned to it |
 | Hardware | Intel i7-8550U, UEFI | Intel NUC5i3RYB (i3-5010U 2C/4T), 16 GB | HP 348 G7 laptop (i3-8130U 2C/4T), 16 GB | Dell Latitude 5520 laptop (i3-1125G4 4C/8T), 16 GB DDR4-3200 |
 | Disk(s) | WD 120 GB + Crucial 250 GB SATA, ZFS **stripe** | Gigabyte GP-GSTFS31240GNTD 240 GB SATA SSD, single-disk ZFS | Samsung PM951 256 GB NVMe, single-disk ZFS, **SMART FAILED** | Samsung PM9A1 256 GB NVMe (behind Intel VMD), single-disk ZFS, SMART healthy |
 | LAN NIC | `enp2s0` | `enp0s25` (Intel I218-V) | `enp1s0` (Realtek RTL8111) | `enp0s31f6` (Intel I219-V) |
@@ -399,10 +399,10 @@ stateless things that are fine to lose along with its disk.
 pod first lands on (`WaitForFirstConsumer`) and stays pinned there, so a
 workload pinned to mars keeps its volume on mars's `rpool/var`. That's one
 disk with no redundancy: anything that matters there needs its own off-box
-backup, like Moments' restic copy. Two live there:
+backup, like Moments' restic copy. Three live there:
 [ps5-watch](/services/ps5-watch/), whose volume can be rebuilt in minutes, and
-[Garage](/services/garage/), whose log can't, so it's backed up to g8way
-every night.
+[Garage](/services/garage/) and [Blip](/services/blip/), whose data can't, so
+both are backed up to g8way every night.
 
 **The other exception is the backup target.** g8way runs restic's
 `rest-server` (`k8s/restic/`) with a `local-path-retain` volume on its own

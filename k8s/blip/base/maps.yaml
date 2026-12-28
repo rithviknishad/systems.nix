@@ -1,0 +1,74 @@
+# Cuts the map out of the planet: the world once, and each area that somebody unlocks. It
+# writes into the volume that blip-web reads, and needs the internet.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: blip-maps
+spec:
+  # One at a time. It is not made to share its work.
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels:
+      app: blip-maps
+  template:
+    metadata:
+      labels:
+        app: blip-maps
+        uses: blip-map
+    spec:
+      # On the machine of blip-web, because the volume can be on one at a time. Both ask for
+      # the other in the same words, so either can start first, or move, and the other follows.
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector: { matchLabels: { uses: blip-map } }
+              topologyKey: kubernetes.io/hostname
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        # The group that blip-web has too, so that both can use the volume.
+        runAsGroup: 101
+        fsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: maps
+          image: blip-api
+          command: ["python", "manage.py", "cut_areas"]
+          envFrom:
+            - configMapRef:
+                name: blip-settings
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: blip-secrets, key: POSTGRES_PASSWORD } }
+            - name: DJANGO_SECRET_KEY
+              valueFrom: { secretKeyRef: { name: blip-secrets, key: DJANGO_SECRET_KEY } }
+            - name: DATABASE_URL
+              value: postgres://blip:$(POSTGRES_PASSWORD)@blip-postgres:5432/blip
+            # Asked for by the settings, but not used here.
+            - name: REDIS_URL
+              value: redis://blip-redis:6379
+            - name: DJANGO_SETTINGS_MODULE
+              value: config.settings.production
+            - name: DJANGO_ALLOWED_HOSTS
+              value: blip-api
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 512Mi }
+          volumeMounts:
+            - name: map
+              mountPath: /srv/tiles
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: map
+          persistentVolumeClaim:
+            claimName: blip-map
+        - name: tmp
+          emptyDir: {}

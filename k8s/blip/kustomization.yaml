@@ -1,0 +1,64 @@
+# Blip: a map of the day's tasks, for one person. See docs: services/blip.
+#   App   https://blip.rithviknishad.dev       (one account, a password)
+#   MCP   https://blip.rithviknishad.dev/mcp   (a key made in the app)
+#
+# base/ is Blip's own deploy/k8s/base, copied unchanged from the release tag:
+# never edit it, `just blip-upgrade <version>` replaces it. A copy and not a
+# remote base, because kustomize then fetches the whole 96 MB repo on every
+# render, and that timed out (2026-12-28). What this cluster needs on top is
+# in this file and the ones beside it.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: blip
+resources:
+  - base
+  - ingress.yaml
+  - networkpolicies.yaml
+  - backup.yaml
+# The Secrets (blip-secrets, blip-backup) aren't listed: they live
+# sops-encrypted in secrets/blip.enc.yaml (shape: secret.example.yaml) and
+# `just blip-deploy` pipes them straight into kubectl.
+
+# Blip's deploy/.env.example explains each. The generated name has a hash of
+# the content, so a changed setting rolls the pods.
+configMapGenerator:
+  - name: blip-settings
+    behavior: merge
+    literals:
+      - BLIP_DEFAULT_TIMEZONE=Asia/Kolkata
+      - BLIP_SPEECH_LANGUAGES=en,ml
+      # `claude` and `elevenlabs` once their keys are in the Secret; with the
+      # provider on and no key, every request to it fails.
+      - BLIP_TEXT_PROVIDER=off
+      - BLIP_STT_PROVIDER=off
+      - BLIP_TTS_PROVIDER=off
+      # US dollars a month, for all AI together.
+      - BLIP_MONTHLY_LIMIT=10
+
+patches:
+  - target: { kind: Namespace, name: blip }
+    patch: |-
+      - op: add
+        path: /metadata/labels
+        value: { pod-security.kubernetes.io/enforce: restricted }
+  # Everything on mars, to keep load off avocado: it's idle and may hold
+  # volumes. Agents are tainted (docs: platform/fleet).
+  - target: { kind: Deployment|StatefulSet }
+    patch: |-
+      - op: add
+        path: /spec/template/spec/nodeSelector
+        value: { kubernetes.io/hostname: mars }
+      - op: add
+        path: /spec/template/spec/tolerations
+        value: [{ key: rithviknishad.dev/opt-in, operator: Exists, effect: NoSchedule }]
+      - op: add
+        path: /spec/template/spec/automountServiceAccountToken
+        value: false
+  # The database is the only thing here that can't be fetched again, so its
+  # volume outlives the claim (the 2026-08-31 lesson, docs: platform/storage).
+  # `blip-map` stays on the default class: blip-maps downloads it again.
+  - target: { kind: StatefulSet, name: blip-postgres }
+    patch: |-
+      - op: add
+        path: /spec/volumeClaimTemplates/0/spec/storageClassName
+        value: local-path-retain

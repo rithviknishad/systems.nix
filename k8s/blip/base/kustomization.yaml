@@ -1,0 +1,41 @@
+# Blip on any Kubernetes. It asks for a default storage class and nothing else: how people
+# reach the service blip-web is up to the overlay.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: blip
+resources:
+  - namespace.yaml
+  - api.yaml
+  - web.yaml
+  - maps.yaml
+  - alerts.yaml
+  - mcp.yaml
+  - postgres.yaml
+  - redis.yaml
+  - network-policy.yaml
+configMapGenerator:
+  # Every setting that is not a secret, for all parts. An overlay changes them.
+  - name: blip-settings
+    literals:
+      - BLIP_WEB_URL=
+      - BLIP_API_URL=
+      - BLIP_MAP_CENTER=0,0
+      - BLIP_MAP_ZOOM=2
+      - BLIP_MAP_FILE=
+      - BLIP_DEFAULT_TIMEZONE=UTC
+      - BLIP_TEXT_PROVIDER=off
+      - BLIP_STT_PROVIDER=off
+      - BLIP_TTS_PROVIDER=off
+      - BLIP_SPEECH_LANGUAGES=en
+      - BLIP_SEARCH_PROVIDER=osm
+      - BLIP_MONTHLY_LIMIT=10
+images:
+  - name: blip-api
+    newName: ghcr.io/rithviknishad/blip-api
+    newTag: "0.3.0"
+  - name: blip-web
+    newName: ghcr.io/rithviknishad/blip-web
+    newTag: "0.3.0"
+  - name: blip-mcp
+    newName: ghcr.io/rithviknishad/blip-mcp
+    newTag: "0.3.0"

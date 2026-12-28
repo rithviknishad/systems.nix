@@ -178,6 +178,7 @@ flowchart LR
             mayfly[mayfly + mf-* instances]
             metabase[metabase]
             garage[garage]
+            blip[blip-web]
         end
     end
 
@@ -195,6 +196,7 @@ flowchart LR
     traefik -->|mayfly + mf-*.rithviknishad.dev| mayfly
     traefik -->|metabase.rithviknishad.dev| metabase
     traefik -->|garage.rithviknishad.dev| garage
+    traefik -->|blip.rithviknishad.dev| blip
 ```
 
 ### Public routing table
@@ -225,6 +227,7 @@ claims. Anything outside the zone returns `http_status:404`.
 | `apps.rithviknishad.dev` | Homepage `homepage` app gallery (no auth by design) | [App gallery](/services/apps/) |
 | `metabase.rithviknishad.dev` | Metabase `metabase` (own login; public links for shared dashboards) | [Metabase](/services/metabase/) |
 | `garage.rithviknishad.dev` | Garage `garage`: app (passkeys), `/mcp` + `/api/v1` (bearer token), `/healthz`. Reached through the **catch-all** rule; CNAME from `just garage-dns` | [Garage](/services/garage/) |
+| `blip.rithviknishad.dev` | Blip `blip-web`: app and `/api` (own login), `/mcp` (a key), `/tiles` and `/health/` (open). Reached through the **catch-all** rule; CNAME from `just blip-dns` | [Blip](/services/blip/) |
 | `mayfly.rithviknishad.dev` | [Mayfly](/mayfly/overview/) `mayfly`: portal (GitHub allowlist), `/mcp` + `/v1` (bearer token), `/health` | [Mayfly](/mayfly/overview/) |
 | `systems.rithviknishad.dev` | This site, on **Cloudflare Pages**, not the tunnel: a proxied CNAME to the Pages project, both managed by `.github/workflows/site.yml`. Stays up when avocado is down | [This site](/start/this-site/) |
 | `pulse.rithviknishad.dev` | [pulse](/platform/pulse/) `pulse`: one read-only JSON file (`/v1/pulse.json`) behind the landing page, rate-limited per client. Reached through the **catch-all** rule; CNAME from `just pulse-dns` | [Pulse](/platform/pulse/) |
@@ -261,6 +264,9 @@ Notes:
   Access): it has to open at a petrol pump, and Shortcuts and agents call its
   API directly. There is no open sign-up; see
   [Garage](/services/garage/#exposure).
+- Blip is public with **only its own login and agent keys** (no Cloudflare
+  Access), for the same reasons: a phone without Tailscale, and agents on
+  `/mcp`. There is no sign-up; see [Blip](/services/blip/#exposure).
 - The metrics/logs databases (VMSingle, VictoriaLogs) are **deliberately not**
   exposed through the tunnel — reach them over Tailscale.
 - The app gallery is public with **no auth at all**. It lists every host in

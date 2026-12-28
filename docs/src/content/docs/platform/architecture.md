@@ -41,7 +41,7 @@ flowchart TB
     end
 
     OS --- ZFS
-    k3s --> workloads[Workloads: Moments, Immich, CARE, Metabase, Garage, monitoring stack, Mayfly + its throwaway instances]
+    k3s --> workloads[Workloads: Moments, Immich, CARE, Metabase, Garage, Blip, monitoring stack, Mayfly + its throwaway instances]
 ```
 
 Each layer is defined by a NixOS module (see [NixOS & modules](/platform/nix-modules/))

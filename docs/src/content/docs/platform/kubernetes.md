@@ -50,7 +50,8 @@ PersistentVolumes out of the host filesystem under `/var` — i.e. on the ZFS
 - PVCs are **ReadWriteOnce** and node-local: a local-path volume is pinned
   to the node it was created on. Every PVC is on avocado except the backup
   target's, on g8way ([below](#restic-rest-server-off-box-backup-target--k8srestic)),
-  and [ps5-watch](/services/ps5-watch/)'s, on mars: a healthy but single disk ([How scheduling works](/platform/fleet/#how-scheduling-works)).
+  and those of [ps5-watch](/services/ps5-watch/), [Garage](/services/garage/) and
+  [Blip](/services/blip/), on mars: a healthy but single disk ([How scheduling works](/platform/fleet/#how-scheduling-works)).
 - All PVC data on avocado sits on the **no-redundancy** [ZFS stripe](/platform/storage/). Capacity
   and disk health are alerted on by the [monitoring stack](/platform/monitoring/).
 
@@ -335,6 +336,17 @@ with SQLite and the photos on a `local-path-retain` volume there, default-deny N
 in both directions, and a nightly restic backup to g8way. The image comes from
 the garage repo's CI (`just garage-restart` to upgrade). Secret:
 `secrets/garage.enc.yaml` (`just garage-deploy`).
+
+### Blip (the day's tasks on a map) — `k8s/blip/`
+
+[Blip](/services/blip/) shows tasks as missions on a map, at
+`https://blip.rithviknishad.dev` behind its own login. Seven small pods, **all
+on mars**: nginx, the API, an MCP server, two workers, Postgres
+(`local-path-retain`) and Redis. `k8s/blip/base/` is the release's own copy of
+its manifests (`just blip-upgrade <version>`, never edited here); the files
+beside it add this cluster's settings, default-deny NetworkPolicies and a
+nightly restic backup to g8way. Secrets: `secrets/blip.enc.yaml`
+(`just blip-deploy`).
 
 ### ps5-watch (is the PS5 in its place?) — `k8s/ps5-watch/`
 

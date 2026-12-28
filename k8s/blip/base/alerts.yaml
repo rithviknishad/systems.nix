@@ -1,0 +1,58 @@
+# Sends each alert to the devices of the user at its minute. It asks the push services of
+# Apple, Google and Mozilla to deliver it, so it needs the internet.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: blip-alerts
+spec:
+  # One is enough. Two for a moment, during an update, never send the same alert.
+  replicas: 1
+  selector:
+    matchLabels:
+      app: blip-alerts
+  template:
+    metadata:
+      labels:
+        app: blip-alerts
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: alerts
+          image: blip-api
+          command: ["python", "manage.py", "send_alerts"]
+          envFrom:
+            - configMapRef:
+                name: blip-settings
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: blip-secrets, key: POSTGRES_PASSWORD } }
+            - name: DJANGO_SECRET_KEY
+              valueFrom: { secretKeyRef: { name: blip-secrets, key: DJANGO_SECRET_KEY } }
+            - name: DATABASE_URL
+              value: postgres://blip:$(POSTGRES_PASSWORD)@blip-postgres:5432/blip
+            # Asked for by the settings, but not used here.
+            - name: REDIS_URL
+              value: redis://blip-redis:6379
+            - name: DJANGO_SETTINGS_MODULE
+              value: config.settings.production
+            - name: DJANGO_ALLOWED_HOSTS
+              value: blip-api
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests: { cpu: 20m, memory: 96Mi }
+            limits: { memory: 256Mi }
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

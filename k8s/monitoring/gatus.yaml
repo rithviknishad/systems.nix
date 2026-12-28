@@ -278,6 +278,19 @@ data:
         alerts:
           - type: ntfy
 
+      # Blip (k8s/blip): /health/ is unauthenticated and asks the database, so
+      # one probe covers its nginx, the API and Postgres.
+      - name: blip.rithviknishad.dev
+        group: public
+        url: "https://blip.rithviknishad.dev/health/"
+        interval: 5m
+        conditions:
+          - "[STATUS] == 200"
+          - "[BODY].status == ok"
+          - "[CERTIFICATE_EXPIRATION] > 240h"
+        alerts:
+          - type: ntfy
+
       # Kite Kubernetes dashboard (k8s/kite). /healthz is unauthenticated (the
       # pod's own liveness path), so probe the full public path + cert directly:
       # the GitHub OAuth login sits on the app routes, not on /healthz, so it
@@ -567,6 +580,20 @@ data:
         conditions:
           - "[STATUS] == 200"
           - "[BODY].ok == true"
+        alerts:
+          - type: ntfy
+
+      # --- blip (the day's tasks on a map) --------------------------------------
+
+      # In-cluster, through its nginx like everybody else; the namespace admits
+      # monitoring to that pod only (k8s/blip/networkpolicies.yaml).
+      - name: blip
+        group: internal
+        url: "http://blip-web.blip.svc/health/"
+        interval: 1m
+        conditions:
+          - "[STATUS] == 200"
+          - "[BODY].status == ok"
         alerts:
           - type: ntfy
 
@@ -893,7 +920,7 @@ spec:
         app.kubernetes.io/name: gatus
       annotations:
         # Bump to roll the pod when the config changes.
-        checksum/config: config-v51
+        checksum/config: config-v52
     spec:
       securityContext:
         runAsNonRoot: true

@@ -1384,6 +1384,103 @@ garage-logs:
 garage-backup-now:
     KUBECONFIG={{kubeconfig_path}} kubectl -n garage create job --from=cronjob/garage-backup garage-backup-manual-$(date +%s)
 
+# --- Blip: the day's tasks on a map (k8s/blip) --------------------------------
+# The app lives in github:rithviknishad/blip, which publishes the images and
+# the manifests in k8s/blip/base. See docs/src/content/docs/services/blip.md.
+
+# Deploy/upgrade Blip: manifests, then its two sops secrets.
+blip-deploy:
+    KUBECONFIG={{kubeconfig_path}} kubectl apply -k k8s/blip
+    sops --decrypt secrets/blip.enc.yaml \
+        | KUBECONFIG={{kubeconfig_path}} kubectl apply -f -
+
+# Replaces k8s/blip/base with the release's own copy, which also names its
+# images. Read the diff and Blip's release notes, take a backup (`just
+# blip-backup-now`: an older version may not understand a migrated database),
+# then `kubectl apply -k k8s/blip`.
+# Take the manifests of another Blip release, e.g. `just blip-upgrade 0.4.0`
+blip-upgrade version:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    src=$(mktemp -d); trap 'rm -rf "$src"' EXIT
+    # Only deploy/k8s/base: the whole repo is ~96 MB of mostly pictures.
+    git clone --quiet --depth 1 --filter=blob:none --sparse --branch "v{{version}}" \
+        https://github.com/rithviknishad/blip.git "$src/blip"
+    git -C "$src/blip" sparse-checkout set deploy/k8s/base
+    test -f "$src/blip/deploy/k8s/base/kustomization.yaml"
+    rm -rf k8s/blip/base
+    cp -r "$src/blip/deploy/k8s/base" k8s/blip/base
+    kubectl kustomize k8s/blip >/dev/null
+    git --no-pager diff --stat -- k8s/blip/base
+
+# After a changed secret, which the pods read only when they start.
+# Restart the parts of Blip that read secrets
+blip-restart:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n blip rollout restart deploy/blip-api deploy/blip-maps deploy/blip-alerts
+    KUBECONFIG={{kubeconfig_path}} kubectl -n blip rollout status deploy/blip-api
+
+# The first run creates the file: it makes the random values itself and prints
+# the one line rest-server needs (`just restic-secrets`, then `just
+# restic-deploy`). It also applies the two Secrets, since it only encrypts, and
+# the machine it runs on may hold no key to read them back. Later runs open the
+# file in sops, which needs one.
+# Create or edit the sops-encrypted Blip secrets
+blip-secrets:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    f=secrets/blip.enc.yaml
+    if [ -f "$f" ]; then exec sops "$f"; fi
+    export REST_PASSWORD="$(python3 -c 'import secrets; print(secrets.token_hex(24))')"
+    # Kept in a variable and passed on by a builtin: never on disk, never in `ps`.
+    manifest="$(python3 -c '
+    import os, secrets, sys
+    text = sys.stdin.read()
+    text = text.replace("blip:REPLACE_ME@", "blip:" + os.environ["REST_PASSWORD"] + "@")
+    for key in ("POSTGRES_PASSWORD", "DJANGO_SECRET_KEY", "RESTIC_PASSWORD"):
+        text = text.replace(key + ": REPLACE_ME", key + ": " + secrets.token_hex(32))
+    assert "REPLACE_ME" not in text
+    sys.stdout.write(text)' < k8s/blip/secret.example.yaml)"
+    printf '%s\n' "$manifest" \
+        | sops --encrypt --filename-override "$f" --input-type yaml --output-type yaml /dev/stdin > "$f.new"
+    mv "$f.new" "$f"
+    export KUBECONFIG={{kubeconfig_path}}
+    kubectl apply -f k8s/blip/base/namespace.yaml
+    printf '%s\n' "$manifest" | kubectl apply -f -
+    echo "Created $f. Add this line to the htpasswd in \`just restic-secrets\`:"
+    echo "    blip:$(printf '%s' "$REST_PASSWORD" | mkpasswd -m bcrypt -s)"
+
+# Re-encrypt the Blip secrets after changing recipients in .sops.yaml.
+blip-secrets-rekey:
+    sops updatekeys secrets/blip.enc.yaml
+
+# Needs the cloudflared login cert on this machine. The tunnel's catch-all
+# rule already routes the name, so no `just deploy`.
+# One-time: point the public Blip hostname at the tunnel.
+blip-dns:
+    cloudflared tunnel route dns avocado blip.rithviknishad.dev
+
+# Asks for the password. Blip has no sign-up page: this is the only way in.
+# One-time: create the account that owns the map
+blip-owner name:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n blip exec -it deploy/blip-api -c api -- python manage.py create_owner "{{name}}"
+
+# Also ends every session, on every device.
+# Change the password of the account
+blip-password name:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n blip exec -it deploy/blip-api -c api -- python manage.py changepassword "{{name}}"
+
+# Show the state of the blip namespace.
+blip-status:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n blip get pods,svc,ingress,pvc,cronjob,jobs -o wide
+
+# One part's logs: api, web, maps, alerts or mcp.
+blip-logs part="api":
+    KUBECONFIG={{kubeconfig_path}} kubectl -n blip logs -f deploy/blip-{{part}}
+
+# Run the nightly restic backup now, as a one-off Job from the CronJob.
+blip-backup-now:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n blip create job --from=cronjob/blip-backup blip-backup-manual-$(date +%s)
+
 # --- restic rest-server: off-box backup target on g8way (k8s/restic) ---------
 # The first backup target on a DIFFERENT disk than avocado's stripe. One
 # htpasswd user per client (--private-repos), 150 GiB cap (--max-size).

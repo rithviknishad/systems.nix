@@ -32,11 +32,11 @@ spec:
     - name: backup-freshness
       rules:
         # All backup CronJobs on this box run daily (care 02:30, teleicu
-        # 02:45, mayfly 03:15, moments 03:30, garage 04:00). 36h allows a
-        # single run to be late or skipped for a reboot without paging, while
-        # still catching two consecutive misses. `.*-backup` covers the
-        # pg_dump CronJobs (`*-db-backup`) and restic ones (`moments-backup`,
-        # `garage-backup`) alike.
+        # 02:45, mayfly 03:15, moments 03:30, garage 04:00, blip 04:15). 36h
+        # allows a single run to be late or skipped for a reboot without
+        # paging, while still catching two consecutive misses. `.*-backup`
+        # covers the pg_dump CronJobs (`*-db-backup`) and restic ones
+        # (`moments-backup`, `garage-backup`, `blip-backup`) alike.
         - alert: BackupCronJobStale
           expr: |-
             (time() - kube_cronjob_status_last_successful_time{cronjob=~".*-backup"}) > 129600
@@ -100,6 +100,22 @@ spec:
               garage-backup. Either the CronJob is absent, or it has never
               completed: check `just restic-status` (rest-server on g8way) and
               `kubectl -n garage logs job/<latest garage-backup job>`.
+
+        # And for Blip's (k8s/blip/backup.yaml), which needs its htpasswd line
+        # too.
+        - alert: BackupCronJobMissing
+          expr: |-
+            absent(kube_cronjob_status_last_successful_time{cronjob="blip-backup"})
+          for: 36h
+          labels:
+            severity: warning
+          annotations:
+            summary: "The blip-backup CronJob is reporting no successful runs"
+            description: >-
+              No kube_cronjob_status_last_successful_time series exists for
+              blip-backup. Either the CronJob is absent, or it has never
+              completed: check `just restic-status` (rest-server on g8way) and
+              `kubectl -n blip logs job/<latest blip-backup job> --all-containers`.
 
     - name: backup-failures
       rules:

@@ -1,0 +1,26 @@
+# One address for everything: the page, /api, /tiles and /mcp all answer on
+# blip-web's port `http`. Its other port has the page only and isn't routed.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: blip
+  # Tile on https://apps.rithviknishad.dev (k8s/homepage,
+  # docs/src/content/docs/services/apps.md).
+  annotations:
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/group: Personal
+    gethomepage.dev/weight: "50"
+    gethomepage.dev/name: Blip
+    gethomepage.dev/description: The day's tasks as missions on a map
+    gethomepage.dev/icon: mdi-map-marker-path
+    gethomepage.dev/href: https://blip.rithviknishad.dev
+    gethomepage.dev/pod-selector: app in (blip-web,blip-api,blip-mcp,blip-maps,blip-alerts,blip-postgres,blip-redis)
+spec:
+  rules:
+    - host: blip.rithviknishad.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: blip-web, port: { name: http } }

@@ -197,6 +197,12 @@ spec:
           podSelector:
             matchLabels:
               app.kubernetes.io/name: garage-backup
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: blip
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: blip-backup
       ports:
         - protocol: TCP
           port: 8000

@@ -1,0 +1,58 @@
+# The door for agents, at /mcp of blip-web. It has no secrets and keeps nothing.
+apiVersion: v1
+kind: Service
+metadata:
+  name: blip-mcp
+spec:
+  selector:
+    app: blip-mcp
+  ports:
+    - name: http
+      port: 3000
+      targetPort: 3000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: blip-mcp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: blip-mcp
+  template:
+    metadata:
+      labels:
+        app: blip-mcp
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: mcp
+          image: blip-mcp
+          ports:
+            - containerPort: 3000
+          env:
+            - name: BLIP_API_URL
+              value: http://blip-api:8000
+            - name: BLIP_API_HOST
+              value: blip-api
+          readinessProbe:
+            httpGet: { path: /health, port: 3000 }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health, port: 3000 }
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests: { cpu: 10m, memory: 64Mi }
+            limits: { memory: 256Mi }

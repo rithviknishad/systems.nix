@@ -1,0 +1,124 @@
+# Default-deny in both directions, then only what's needed (k3s enforces
+# these via kube-router). Who may reach Postgres and Redis is in base/.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# Every part finds the others, or the internet, by name. Postgres and Redis
+# look nothing up and call nobody.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: dns
+spec:
+  podSelector:
+    matchExpressions:
+      - { key: app, operator: NotIn, values: [blip-postgres, blip-redis] }
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+---
+# The front door. In: Traefik (kube-system) and Gatus (monitoring).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: web
+spec:
+  podSelector:
+    matchLabels: { app: blip-web }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: monitoring }
+      ports:
+        - { protocol: TCP, port: 8080 }
+  egress:
+    - to: [{ podSelector: { matchLabels: { app: blip-api } } }]
+      ports: [{ protocol: TCP, port: 8000 }]
+    - to: [{ podSelector: { matchLabels: { app: blip-mcp } } }]
+      ports: [{ protocol: TCP, port: 3000 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api
+spec:
+  podSelector:
+    matchLabels: { app: blip-api }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector: { matchLabels: { app: blip-web } }
+        - podSelector: { matchLabels: { app: blip-mcp } }
+      ports: [{ protocol: TCP, port: 8000 }]
+  egress:
+    - to: [{ podSelector: { matchLabels: { app: blip-redis } } }]
+      ports: [{ protocol: TCP, port: 6379 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mcp
+spec:
+  podSelector:
+    matchLabels: { app: blip-mcp }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{ podSelector: { matchLabels: { app: blip-web } } }]
+      ports: [{ protocol: TCP, port: 3000 }]
+  egress:
+    - to: [{ podSelector: { matchLabels: { app: blip-api } } }]
+      ports: [{ protocol: TCP, port: 8000 }]
+---
+# The three parts of Django: the database, and HTTPS to the internet, but
+# nothing on the LAN, the tailnet or elsewhere in the cluster. blip-api asks
+# the place search and the AI, blip-maps fetches the map, blip-alerts calls
+# the browsers' push services.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: database-and-internet
+spec:
+  podSelector:
+    matchExpressions:
+      - { key: app, operator: In, values: [blip-api, blip-maps, blip-alerts] }
+  policyTypes: [Egress]
+  egress:
+    - to: [{ podSelector: { matchLabels: { app: blip-postgres } } }]
+      ports: [{ protocol: TCP, port: 5432 }]
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16]
+      ports: [{ protocol: TCP, port: 443 }]
+---
+# The backup Job: the database, and rest-server on g8way.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backup
+spec:
+  podSelector:
+    matchLabels: { app: blip-backup }
+  policyTypes: [Egress]
+  egress:
+    - to: [{ podSelector: { matchLabels: { app: blip-postgres } } }]
+      ports: [{ protocol: TCP, port: 5432 }]
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: restic }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: rest-server }
+      ports: [{ protocol: TCP, port: 8000 }]

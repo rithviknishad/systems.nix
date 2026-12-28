@@ -1,0 +1,46 @@
+# Only the API may reach the database and the cache. The nightly backup job, blip-maps and
+# blip-alerts also need the database, so they are allowed too. Nothing else is.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres-from-api-and-backup
+spec:
+  podSelector:
+    matchLabels:
+      app: blip-postgres
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: blip-api
+        - podSelector:
+            matchLabels:
+              app: blip-maps
+        - podSelector:
+            matchLabels:
+              app: blip-alerts
+        - podSelector:
+            matchLabels:
+              app: blip-backup
+      ports:
+        - protocol: TCP
+          port: 5432
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: redis-from-api
+spec:
+  podSelector:
+    matchLabels:
+      app: blip-redis
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: blip-api
+      ports:
+        - protocol: TCP
+          port: 6379
