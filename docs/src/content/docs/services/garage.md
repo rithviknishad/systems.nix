@@ -9,7 +9,9 @@ sidebar:
 [Garage](https://github.com/rithviknishad/garage) keeps the fuel log of a
 person's vehicles without typing. You photograph the odometer and the pump or
 bill; Claude reads the numbers, Garage checks them, works out which vehicle it
-is from the odometer, and saves the fill.
+is from the odometer, and saves the fill. The first screen is the garage
+itself: the chosen vehicle in 3D in front of its last mileage, and below it
+the list of all vehicles, owned and shared.
 
 **Status:** live since 2026-12-28.
 
@@ -23,7 +25,7 @@ flowchart LR
         garage[garage<br/>one pod] --> pvc[(garage-data 5Gi, retain<br/>SQLite + photos)]
         job[garage-backup<br/>nightly] --> pvc
     end
-    garage -->|photos, no metadata| claude[Claude API]
+    garage -->|photos, no metadata<br/>vehicle names| claude[Claude API]
     garage -->|signed webhooks| other[Other systems]
     job -->|restic, encrypted| g8way[(rest-server on g8way)]
     gatus[Gatus] -->|/healthz| garage
@@ -64,6 +66,27 @@ never stored, so fixing an old fill corrects everything after it. The analysis
 (spending, why it changed, whether a dearer fuel pays for itself) is
 calculated too; no model writes those sentences.
 
+## Adding a vehicle
+
+Somebody who signs in for the first time is asked one thing: what do you
+drive? The rest is tapping: year, engine, a look at the figures, colour and
+plate.
+
+1. **The built-in list** (`backend/garage/catalogue.py` in the garage repo, more
+   than 200 Indian cars, motorcycles and scooters) answers while they type. It
+   knows the kind of vehicle, its fuels and, where that's certain, the tank.
+2. **Claude looks up the rest** with web search: engines, claimed mileage, tank
+   and when it became E20 compliant. When the name fits several vehicles it
+   asks one question back. Implausible figures are dropped, and the person
+   sees and can change everything before it's saved.
+3. **Answers are kept** in the database, so the same question is paid for once.
+
+E20 and the emission norm follow from the year. Only 2023 needs a question,
+because petrol vehicles had to be E20 compliant from April that year.
+
+Without an API key the list still works, and a vehicle that isn't on it is
+described by hand.
+
 ## People and sharing
 
 Everybody has one garage. A vehicle has exactly one owner and can be shared
@@ -89,10 +112,12 @@ description and the sign-in itself. There is no open sign-up.
 
 ## What leaves the house
 
-The photos go to Anthropic's API, without metadata. A number plate or part of
+The photos go to Anthropic's API, without metadata. So does what somebody types
+when they add a vehicle, but not its number plate. A number plate or part of
 a card number on a bill can still be in the picture. Each person has a monthly
 budget for this (`GARAGE_MONTHLY_LIMIT_USD`, $5); a fill costs about $0.03 by
-list price. When the budget is used up, or without an API key, the app works
+list price. Looking up a vehicle counts too; what that costs hasn't been
+measured yet. When the budget is used up, or without an API key, the app works
 and you type the numbers.
 
 ## First deploy
