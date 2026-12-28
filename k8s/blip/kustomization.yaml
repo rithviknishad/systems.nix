@@ -27,11 +27,11 @@ configMapGenerator:
     literals:
       - BLIP_DEFAULT_TIMEZONE=Asia/Kolkata
       - BLIP_SPEECH_LANGUAGES=en,ml
-      # `claude` and `elevenlabs` once their keys are in the Secret; with the
-      # provider on and no key, every request to it fails.
-      - BLIP_TEXT_PROVIDER=off
-      - BLIP_STT_PROVIDER=off
-      - BLIP_TTS_PROVIDER=off
+      # Each needs its key in the Secret, or every request to it fails. `off`
+      # switches one off.
+      - BLIP_TEXT_PROVIDER=claude
+      - BLIP_STT_PROVIDER=elevenlabs
+      - BLIP_TTS_PROVIDER=elevenlabs
       # US dollars a month, for all AI together.
       - BLIP_MONTHLY_LIMIT=10
 

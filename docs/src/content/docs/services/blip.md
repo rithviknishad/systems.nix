@@ -11,8 +11,8 @@ a map, where they happen, and says which one comes next. It's made for one
 person: one installation, one account. It works offline, sends alerts to the
 phone, and agents can plan the day through MCP.
 
-**Status:** live since 2026-12-28, version 0.3.0. The AI and the voice are off
-until they have keys ([below](#ai-and-voice)).
+**Status:** live since 2026-12-28, version 0.3.0, with the AI and the voice on
+([below](#ai-and-voice)).
 
 ```mermaid
 flowchart LR
@@ -31,6 +31,7 @@ flowchart LR
         job[blip-backup<br/>nightly] --> pg
     end
     maps -->|streets| protomaps[Protomaps]
+    api -->|no coordinates| ai[Claude API, ElevenLabs]
     alerts -->|encrypted| push[Push services]
     job -->|restic, encrypted| g8way[(rest-server on g8way)]
     gatus[Gatus] -->|/health/| web
@@ -83,16 +84,24 @@ deploy`.
 
 ## AI and voice
 
-Off for now: you tap and type, and Blip doesn't plan for you. To switch them on:
+On since 2026-12-28. Claude understands what you type or say, plans the day and
+says why; ElevenLabs hears you and speaks. No AI gets a coordinate. While you
+speak, the page sends the sound straight to ElevenLabs, with a pass that is good
+for one conversation. `BLIP_MONTHLY_LIMIT` is the most that all of it may cost
+in a month, $10; after that you tap and type.
 
-1. `just blip-secrets`: fill in `ANTHROPIC_API_KEY`, and `ELEVENLABS_API_KEY`
-   with the permissions "Speech to Text" and "Text to Speech".
-2. In `k8s/blip/kustomization.yaml`, set `BLIP_TEXT_PROVIDER=claude`, and
-   `BLIP_STT_PROVIDER=elevenlabs` and `BLIP_TTS_PROVIDER=elevenlabs`.
-3. `just blip-deploy`, then `just blip-restart`.
+To change a key:
 
-`BLIP_MONTHLY_LIMIT` is the most that all of it may cost in a month, $10. No AI
-gets a coordinate.
+1. `just blip-secrets`: `ANTHROPIC_API_KEY`, or `ELEVENLABS_API_KEY` with the
+   permissions "Speech to Text" and "Text to Speech".
+2. `just blip-deploy`, then `just blip-restart`: the pods read keys only when
+   they start.
+
+To switch one off, set its provider to `off` in `k8s/blip/kustomization.yaml`
+and deploy. `BLIP_TEXT_PROVIDER` is Claude, `BLIP_STT_PROVIDER` hears and
+`BLIP_TTS_PROVIDER` speaks. On a new install, fill in the keys before the first
+`just blip-deploy`: with a provider on and no key, its requests fail and the
+rest of Blip works.
 
 ## First deploy
 
