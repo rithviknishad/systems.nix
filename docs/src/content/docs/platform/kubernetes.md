@@ -326,6 +326,16 @@ Postgres app database (`local-path-retain`). It reads CARE as `metabase_ro`
 `k8s/care-analytics/` (namespace `care`). Secrets:
 `secrets/{care-analytics,metabase}.enc.yaml`.
 
+### Garage (vehicle mileage) — `k8s/garage/`
+
+[Garage](/services/garage/) turns photos of the odometer and the pump into a
+fuel log with mileage and spending analysis, at
+`https://garage.rithviknishad.dev` behind its own passkeys. One pod **on mars**
+with SQLite and the photos on a `local-path-retain` volume there, default-deny NetworkPolicies
+in both directions, and a nightly restic backup to g8way. The image comes from
+the garage repo's CI (`just garage-restart` to upgrade). Secret:
+`secrets/garage.enc.yaml` (`just garage-deploy`).
+
 ### ps5-watch (is the PS5 in its place?) — `k8s/ps5-watch/`
 
 [ps5-watch](/services/ps5-watch/) is an experiment, and the first workload on

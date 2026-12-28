@@ -43,6 +43,7 @@ together.
 - Personal services: [Moments](/services/moments/) (Immich v4) for photos
   and video, the original [Immich](/platform/kubernetes/) (being phased out),
   [Kite](/services/kite/), [Suchi](/services/suchi/),
+  [Garage](/services/garage/) for vehicle mileage,
   [Mailpit](/services/mailpit/), MCP servers, an [Attic](/services/attic/)
   Nix cache and an [app gallery](/services/apps/).
 - [ps5-watch](/services/ps5-watch/), an experiment that checks by camera

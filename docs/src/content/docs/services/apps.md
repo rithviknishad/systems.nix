@@ -39,6 +39,7 @@ flowchart TB
 | Personal | Moments | `moments.rithviknishad.dev` | `k8s/moments/moments.yaml` Ingress |
 | Personal | Immich | `photos.rithviknishad.dev` | `k8s/immich/immich.yaml` Ingress |
 | Personal | suchi | `suchi.rithviknishad.dev` | `k8s/suchi/suchi.yaml` Ingress |
+| Personal | Garage | `garage.rithviknishad.dev` | `k8s/garage/garage.yaml` Ingress |
 | CARE | CARE | `care.rithviknishad.dev` | `k8s/care/care.yaml` Ingress |
 | CARE | CARE API | `care-api.rithviknishad.dev` | static, `services.yaml` |
 | CARE | CARE box | `care-box.rithviknishad.dev` | static, `services.yaml`: on the Raspberry Pi lumine, not k3s, so its status comes from `siteMonitor` ([CARE in a box](/services/care-box/)) |

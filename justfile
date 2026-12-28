@@ -1306,6 +1306,84 @@ metabase-secrets:
 metabase-dns:
     cloudflared tunnel route dns avocado metabase.rithviknishad.dev
 
+# --- Garage: mileage and fuel spending from photos (k8s/garage) ----------------
+# The app lives in github:rithviknishad/garage, which publishes the image. See
+# docs/src/content/docs/services/garage.md.
+
+# Deploy/upgrade Garage: manifests, then its sops secret.
+garage-deploy:
+    KUBECONFIG={{kubeconfig_path}} kubectl apply -k k8s/garage
+    sops --decrypt secrets/garage.enc.yaml \
+        | KUBECONFIG={{kubeconfig_path}} kubectl apply -f -
+
+# After a push to the garage repo's main, or a changed secret.
+# Restart Garage on the newest image
+garage-restart:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n garage rollout restart deploy/garage
+    KUBECONFIG={{kubeconfig_path}} kubectl -n garage rollout status deploy/garage
+
+# The first run creates the file: it asks for the Claude API key, makes the
+# random values itself, and prints the one line rest-server needs (`just
+# restic-secrets`, then `just restic-deploy`). It only encrypts, so it needs no
+# private key; later runs open the file in sops, which does.
+# Create or edit the sops-encrypted Garage secret
+garage-secrets:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    f=secrets/garage.enc.yaml
+    if [ -f "$f" ]; then exec sops "$f"; fi
+    read -rsp "Claude API key (Enter to add it later): " ANTHROPIC_API_KEY; echo
+    export ANTHROPIC_API_KEY
+    export REST_PASSWORD="$(python3 -c 'import secrets; print(secrets.token_hex(24))')"
+    python3 -c '
+    import json, os, secrets, sys
+    text = sys.stdin.read()
+    text = text.replace("GARAGE_SECRET_KEY: REPLACE_ME", "GARAGE_SECRET_KEY: " + secrets.token_hex(32))
+    text = text.replace("RESTIC_PASSWORD: REPLACE_ME", "RESTIC_PASSWORD: " + secrets.token_hex(32))
+    text = text.replace("garage:REPLACE_ME@", "garage:" + os.environ["REST_PASSWORD"] + "@")
+    text = text.replace("ANTHROPIC_API_KEY: \"\"", "ANTHROPIC_API_KEY: " + json.dumps(os.environ["ANTHROPIC_API_KEY"].strip()))
+    assert "REPLACE_ME" not in text
+    sys.stdout.write(text)' < k8s/garage/secret.example.yaml \
+        | sops --encrypt --filename-override "$f" --input-type yaml --output-type yaml /dev/stdin > "$f.new"
+    mv "$f.new" "$f"
+    echo "Created $f. Add this line to the htpasswd in \`just restic-secrets\`:"
+    echo "    garage:$(printf '%s' "$REST_PASSWORD" | mkpasswd -m bcrypt -s)"
+
+# Re-encrypt the Garage secret after changing recipients in .sops.yaml.
+garage-secrets-rekey:
+    sops updatekeys secrets/garage.enc.yaml
+
+# Needs the cloudflared login cert on this machine. The tunnel's catch-all
+# rule already routes the name, so no `just deploy`.
+# One-time: point the public Garage hostname at the tunnel.
+garage-dns:
+    cloudflared tunnel route dns avocado garage.rithviknishad.dev
+
+# Prints a link that adds a passkey; it works once, for a day.
+# One-time: create the first (admin) account
+garage-owner handle name:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n garage exec deploy/garage -- python manage.py create_owner "{{handle}}" --name "{{name}}"
+
+# A new one-time link for somebody who lost every passkey.
+garage-sign-in-link handle:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n garage exec deploy/garage -- python manage.py sign_in_link "{{handle}}"
+
+# Reads nothing again, so it's free. "Saved wrong" should stay at zero.
+# How well photos were read so far, against later corrections
+garage-evaluate:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n garage exec deploy/garage -- python manage.py evaluate
+
+# Show the state of the garage namespace.
+garage-status:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n garage get pods,svc,ingress,pvc,cronjob,jobs
+
+garage-logs:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n garage logs -f deploy/garage
+
+# Run the nightly restic backup now, as a one-off Job from the CronJob.
+garage-backup-now:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n garage create job --from=cronjob/garage-backup garage-backup-manual-$(date +%s)
+
 # --- restic rest-server: off-box backup target on g8way (k8s/restic) ---------
 # The first backup target on a DIFFERENT disk than avocado's stripe. One
 # htpasswd user per client (--private-repos), 150 GiB cap (--max-size).

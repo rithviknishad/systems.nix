@@ -1,0 +1,112 @@
+# Nightly off-box backup: restic -> rest-server on g8way (k8s/restic), the
+# same pattern as k8s/moments/backup.yaml.
+#
+# A live SQLite file must not simply be copied, so an init container takes a
+# consistent snapshot through SQLite's own backup API and checks it. restic
+# then sends that snapshot and the photos, encrypted.
+#
+# RESTIC_PASSWORD in garage-secret is the ENCRYPTION KEY: without it the
+# backups are unreadable. It lives in secrets/garage.enc.yaml.
+#
+# Alerting: BackupCronJobStale / BackupJobFailed / BackupCronJobMissing in
+# k8s/monitoring/backup-vmrules.yaml match this CronJob by name.
+# Restore: docs/src/content/docs/services/garage.md.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: garage-backup
+  namespace: garage
+spec:
+  # After Moments (03:30), so the two rarely share rest-server.
+  schedule: "0 4 * * *"
+  timeZone: Asia/Kolkata
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      # restic retries an unreachable target for hours; fail loudly instead.
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          # The label k8s/restic's NetworkPolicy lets through to rest-server.
+          labels: { app.kubernetes.io/name: garage-backup }
+        spec:
+          restartPolicy: Never
+          # Where the volume is (local-path pins it to its node).
+          nodeSelector: { kubernetes.io/hostname: mars }
+          tolerations:
+            - { key: rithviknishad.dev/opt-in, operator: Exists, effect: NoSchedule }
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          # The app's own UID, so every file is readable.
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            seccompProfile: { type: RuntimeDefault }
+          initContainers:
+            - name: snapshot
+              image: ghcr.io/rithviknishad/garage:latest
+              command: [python, -c]
+              args:
+                - |
+                  import sqlite3
+                  live, copy = sqlite3.connect("/data/garage.db"), sqlite3.connect("/snapshot/garage.db")
+                  live.backup(copy)
+                  result = copy.execute("PRAGMA integrity_check").fetchone()[0]
+                  fills = copy.execute("SELECT count(*) FROM garage_fill").fetchone()[0]
+                  print("integrity:", result, "- fills:", fills)
+                  raise SystemExit(result != "ok")
+              securityContext: &locked
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: { drop: [ALL] }
+              resources:
+                requests: { cpu: 50m, memory: 64Mi }
+                limits: { memory: 256Mi }
+              volumeMounts:
+                # Writable: reading a database in WAL mode needs its -shm file.
+                - { name: data, mountPath: /data }
+                - { name: snapshot, mountPath: /snapshot }
+          containers:
+            - name: restic
+              image: docker.io/restic/restic:0.20.0@sha256:93999df80d4ac6cb148e82d2ef1fe6a81996f17ff535e772723538211b31555a
+              env:
+                - name: RESTIC_REPOSITORY
+                  valueFrom: { secretKeyRef: { name: garage-secret, key: RESTIC_REPOSITORY } }
+                - name: RESTIC_PASSWORD
+                  valueFrom: { secretKeyRef: { name: garage-secret, key: RESTIC_PASSWORD } }
+                - { name: RESTIC_CACHE_DIR, value: /cache }
+              command: [/bin/sh, -c]
+              # A new pod's traffic is dropped for a second or so, until k3s's
+              # network-policy controller admits its IP (docs: mayfly/fence).
+              # restic retries by itself, so that needs no extra wait here.
+              args:
+                - |
+                  set -eu
+                  restic cat config >/dev/null || restic init
+                  restic backup --host garage /snapshot/garage.db /data/photos
+                  restic forget --host garage --group-by host \
+                    --keep-daily 7 --keep-weekly 4 --keep-monthly 12 --prune
+                  restic snapshots --host garage --latest 3 --compact
+              securityContext: *locked
+              resources:
+                requests: { cpu: 50m, memory: 128Mi }
+                limits: { memory: 1Gi }
+              volumeMounts:
+                - { name: data, mountPath: /data, readOnly: true }
+                - { name: snapshot, mountPath: /snapshot, readOnly: true }
+                - { name: cache, mountPath: /cache }
+                - { name: tmp, mountPath: /tmp }
+          volumes:
+            - name: data
+              persistentVolumeClaim: { claimName: garage-data }
+            - name: snapshot
+              emptyDir: { sizeLimit: 1Gi }
+            - name: cache
+              emptyDir: { sizeLimit: 1Gi }
+            - name: tmp
+              emptyDir: { sizeLimit: 1Gi }

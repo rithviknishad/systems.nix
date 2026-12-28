@@ -399,8 +399,10 @@ stateless things that are fine to lose along with its disk.
 pod first lands on (`WaitForFirstConsumer`) and stays pinned there, so a
 workload pinned to mars keeps its volume on mars's `rpool/var`. That's one
 disk with no redundancy: anything that matters there needs its own off-box
-backup, like Moments' restic copy. The first one there is
-[ps5-watch](/services/ps5-watch/), whose volume can be rebuilt in minutes.
+backup, like Moments' restic copy. Two live there:
+[ps5-watch](/services/ps5-watch/), whose volume can be rebuilt in minutes, and
+[Garage](/services/garage/), whose log can't, so it's backed up to g8way
+every night.
 
 **The other exception is the backup target.** g8way runs restic's
 `rest-server` (`k8s/restic/`) with a `local-path-retain` volume on its own

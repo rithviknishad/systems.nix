@@ -170,6 +170,16 @@ creation_rules:
           - *admin
           - *avocado
 
+  # Garage (k8s/garage) k8s Secret: the session key, the Claude API key that
+  # reads photos, and the backup Job's restic repository URL + repo password
+  # (the backups' ENCRYPTION KEY). Decrypted at deploy time (`just
+  # garage-deploy`); encrypted to avocado too for consistency.
+  - path_regex: secrets/garage\.enc\.yaml$
+    key_groups:
+      - age:
+          - *admin
+          - *avocado
+
   # restic rest-server (k8s/restic, on g8way) k8s Secret: the htpasswd file,
   # one bcrypt line per backup client. Decrypted at deploy time
   # (`just restic-deploy`) on the admin machine; g8way never needs a key for

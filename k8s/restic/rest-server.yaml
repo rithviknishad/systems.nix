@@ -191,6 +191,12 @@ spec:
           podSelector:
             matchLabels:
               app.kubernetes.io/name: moments-backup
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: garage
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: garage-backup
       ports:
         - protocol: TCP
           port: 8000

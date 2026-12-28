@@ -1,0 +1,147 @@
+# Garage: vehicle mileage and fuel spending from photos of the odometer and
+# the pump. See docs: services/garage.
+#   App   https://garage.rithviknishad.dev          (passkeys)
+#   API   https://garage.rithviknishad.dev/api/v1   (bearer token)
+#   MCP   https://garage.rithviknishad.dev/mcp      (bearer token)
+#
+# IMAGE: github:rithviknishad/garage publishes ghcr.io/rithviknishad/garage on
+# every push to main (same model as Mayfly), so an upgrade is
+# `just garage-restart`. The app migrates its own database when it starts.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: garage
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+# The whole state: garage.db (SQLite) and photos/ (~0.5 MB each). It lives on
+# mars's single disk, so backup.yaml's nightly copy on g8way is what survives
+# losing it. Retained, so it outlives the namespace (the 2026-08-31 lesson,
+# docs: platform/storage).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: garage-data
+  namespace: garage
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path-retain
+  resources:
+    requests: { storage: 5Gi }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: garage
+  namespace: garage
+spec:
+  # Never more than one: SQLite has a single writer, and the volume is RWO.
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: garage }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: garage }
+    spec:
+      # On mars, to keep load off avocado: it's idle and may hold volumes.
+      # Agents are tainted (docs: platform/fleet).
+      nodeSelector: { kubernetes.io/hostname: mars }
+      tolerations:
+        - { key: rithviknishad.dev/opt-in, operator: Exists, effect: NoSchedule }
+      automountServiceAccountToken: false
+      # The `garage` Service would otherwise inject GARAGE_PORT=tcp://...
+      enableServiceLinks: false
+      # Reading photos takes a few seconds; let a request finish.
+      terminationGracePeriodSeconds: 60
+      # local-path creates the volume dir 0777, so an unprivileged UID can
+      # write to it.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: garage
+          image: ghcr.io/rithviknishad/garage:latest
+          imagePullPolicy: Always
+          env:
+            # Passkeys are bound to this host for good: changing it means
+            # everybody needs a new passkey (`just garage-sign-in-link`).
+            - { name: GARAGE_ORIGIN, value: https://garage.rithviknishad.dev }
+            # Gatus probes the Service directly.
+            - { name: GARAGE_EXTRA_HOSTS, value: garage.garage.svc }
+            # Per person and month. A fill costs about $0.03.
+            - { name: GARAGE_MONTHLY_LIMIT_USD, value: "5" }
+            - name: GARAGE_SECRET_KEY
+              valueFrom: { secretKeyRef: { name: garage-secret, key: GARAGE_SECRET_KEY } }
+            # Empty is fine: the app then asks you to type the numbers.
+            - name: ANTHROPIC_API_KEY
+              valueFrom: { secretKeyRef: { name: garage-secret, key: ANTHROPIC_API_KEY } }
+          ports: [{ name: http, containerPort: 8000 }]
+          # Django refuses unknown Host headers, and a probe would send the
+          # pod's IP.
+          startupProbe:
+            httpGet: &health { path: /healthz, port: http, httpHeaders: [{ name: Host, value: localhost }] }
+            periodSeconds: 2
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: *health
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: *health
+            periodSeconds: 30
+            timeoutSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          # ~120 MiB at rest. The limit is for opening one 48-megapixel HEIC
+          # (measured: 438 MiB); 384 MiB got it OOM-killed.
+          resources:
+            requests: { cpu: 25m, memory: 160Mi }
+            limits: { memory: 768Mi }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: garage-data }
+        # Uploads over 2.5 MB are spooled here.
+        - name: tmp
+          emptyDir: { sizeLimit: 512Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: garage
+  namespace: garage
+spec:
+  selector: { app.kubernetes.io/name: garage }
+  ports: [{ name: http, port: 8000, targetPort: http }]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: garage
+  namespace: garage
+  # Tile on https://apps.rithviknishad.dev (k8s/homepage,
+  # docs/src/content/docs/services/apps.md).
+  annotations:
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/group: Personal
+    gethomepage.dev/weight: "40"
+    gethomepage.dev/name: Garage
+    gethomepage.dev/description: Mileage and fuel spending from photos
+    gethomepage.dev/icon: mdi-gas-station
+    gethomepage.dev/href: https://garage.rithviknishad.dev
+    gethomepage.dev/pod-selector: app.kubernetes.io/name=garage
+spec:
+  rules:
+    - host: garage.rithviknishad.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: garage, port: { name: http } }

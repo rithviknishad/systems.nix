@@ -177,6 +177,7 @@ flowchart LR
             apps[homepage]
             mayfly[mayfly + mf-* instances]
             metabase[metabase]
+            garage[garage]
         end
     end
 
@@ -193,6 +194,7 @@ flowchart LR
     traefik -->|apps.rithviknishad.dev| apps
     traefik -->|mayfly + mf-*.rithviknishad.dev| mayfly
     traefik -->|metabase.rithviknishad.dev| metabase
+    traefik -->|garage.rithviknishad.dev| garage
 ```
 
 ### Public routing table
@@ -222,6 +224,7 @@ claims. Anything outside the zone returns `http_status:404`.
 | `mailpit.rithviknishad.dev` | Mailpit `mailpit` web inbox (own basic auth; SMTP not routed) | [Mailpit](/services/mailpit/) |
 | `apps.rithviknishad.dev` | Homepage `homepage` app gallery (no auth by design) | [App gallery](/services/apps/) |
 | `metabase.rithviknishad.dev` | Metabase `metabase` (own login; public links for shared dashboards) | [Metabase](/services/metabase/) |
+| `garage.rithviknishad.dev` | Garage `garage`: app (passkeys), `/mcp` + `/api/v1` (bearer token), `/healthz`. Reached through the **catch-all** rule; CNAME from `just garage-dns` | [Garage](/services/garage/) |
 | `mayfly.rithviknishad.dev` | [Mayfly](/mayfly/overview/) `mayfly`: portal (GitHub allowlist), `/mcp` + `/v1` (bearer token), `/health` | [Mayfly](/mayfly/overview/) |
 | `systems.rithviknishad.dev` | This site, on **Cloudflare Pages**, not the tunnel: a proxied CNAME to the Pages project, both managed by `.github/workflows/site.yml`. Stays up when avocado is down | [This site](/start/this-site/) |
 | `pulse.rithviknishad.dev` | [pulse](/platform/pulse/) `pulse`: one read-only JSON file (`/v1/pulse.json`) behind the landing page, rate-limited per client. Reached through the **catch-all** rule; CNAME from `just pulse-dns` | [Pulse](/platform/pulse/) |
@@ -254,6 +257,10 @@ Notes:
   that public dashboard links work. Its first-run setup is claimed over the
   in-cluster Service **before** the public name is routed; see
   [Metabase](/services/metabase/#exposure-and-login).
+- Garage is public with **only its own passkeys and tokens** (no Cloudflare
+  Access): it has to open at a petrol pump, and Shortcuts and agents call its
+  API directly. There is no open sign-up; see
+  [Garage](/services/garage/#exposure).
 - The metrics/logs databases (VMSingle, VictoriaLogs) are **deliberately not**
   exposed through the tunnel — reach them over Tailscale.
 - The app gallery is public with **no auth at all**. It lists every host in
