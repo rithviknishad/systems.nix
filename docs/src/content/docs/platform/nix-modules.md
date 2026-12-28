@@ -419,5 +419,6 @@ kill it. It asserts that `claude-code.nix` is imported too. Needs a one-time
   import the user before they have a sops key. Until then the account has no
   password (SSH key only) and admin work goes through root's key.
 - Authorized SSH keys for the user *and* for `root` (root keys let
-  `nixos-anywhere` connect during install). Two keys are trusted: the owner's
-  and a collaborator's (`tellmeY18`).
+  `nixos-anywhere` connect during install). Both accounts trust
+  the owner's key and a collaborator's (`tellmeY18`). The user also trusts a
+  second collaborator's two keys (`gigincg`); `root` doesn't.

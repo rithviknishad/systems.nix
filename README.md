@@ -39,7 +39,7 @@ modules/
   claude-code.nix             Claude Code + managed settings/memory, all hosts (docs: platform/claude-code)
   claude-remote-control.nix   always-on `claude remote-control` in ~/systems.nix (avocado)
 pkgs/claude-code/             Claude Code pinned to an upstream release (`just claude-code-update`)
-users/rithviknishad.nix       user + authorized SSH key
+users/rithviknishad.nix       user + authorized SSH keys
 lumine/                       Raspberry Pi lumine (Raspberry Pi OS): CARE in a box at
                               care-box.rithviknishad.dev, driven from here by `just box-*`
                               (docs: services/care-box)
