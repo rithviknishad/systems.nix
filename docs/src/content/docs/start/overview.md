@@ -45,6 +45,8 @@ together.
   [Kite](/services/kite/), [Suchi](/services/suchi/),
   [Garage](/services/garage/) for vehicle mileage,
   [Blip](/services/blip/) for the day's tasks on a map,
+  [Quits](/services/quits/) for splitting bills with friends (not deployed
+  yet),
   [Mailpit](/services/mailpit/), MCP servers, an [Attic](/services/attic/)
   Nix cache and an [app gallery](/services/apps/).
 - [ps5-watch](/services/ps5-watch/), an experiment that checks by camera

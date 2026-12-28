@@ -120,6 +120,10 @@ list price. Looking up a vehicle counts too; what that costs hasn't been
 measured yet. When the budget is used up, or without an API key, the app works
 and you type the numbers.
 
+[Quits](/services/quits/#the-claude-key-and-its-limits) uses a copy of the same
+Claude key, so Anthropic's console can't tell the two apart. Each app has its
+own cap.
+
 ## First deploy
 
 Done on 2026-12-28; kept for a rebuild. The image has to be on ghcr first,

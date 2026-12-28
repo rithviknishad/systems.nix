@@ -1,0 +1,69 @@
+# Default-deny in both directions, then only what's needed (k3s enforces
+# these via kube-router).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: quits
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# In: Traefik (kube-system) and Gatus (monitoring). Out: DNS, and HTTPS to
+# the internet for Claude's API, but nothing on the LAN, the tailnet or in
+# the cluster.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: quits
+  namespace: quits
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: quits }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: monitoring }
+      ports:
+        - { protocol: TCP, port: 8000 }
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16]
+      ports:
+        - { protocol: TCP, port: 443 }
+---
+# The backup Job talks to rest-server on g8way and to nothing else.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: quits-backup
+  namespace: quits
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: quits-backup }
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: restic }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: rest-server }
+      ports:
+        - { protocol: TCP, port: 8000 }

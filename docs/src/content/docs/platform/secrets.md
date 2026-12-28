@@ -52,6 +52,7 @@ key instead (see [Per-host recipients and files](#per-host-recipients-and-files)
 | `secrets/metabase.enc.yaml` | admin + avocado | [Metabase](/services/metabase/) k8s Secret: app-db password, `MB_ENCRYPTION_SECRET_KEY`, first admin's login, `metabase_ro`'s password |
 | `secrets/garage.enc.yaml` | admin + avocado | [Garage](/services/garage/) k8s Secret: session key, the Claude API key that reads photos, plus the backup Job's `RESTIC_REPOSITORY` and `RESTIC_PASSWORD`, the backups' encryption key |
 | `secrets/blip.enc.yaml` | admin + avocado | [Blip](/services/blip/), two k8s Secrets: `blip-secrets` (Postgres password, session key, the Claude and ElevenLabs API keys) and `blip-backup` (`RESTIC_REPOSITORY` and `RESTIC_PASSWORD`, the backups' encryption key), apart so the API never holds the latter |
+| `secrets/quits.enc.yaml` (created by `just quits-secrets`) | admin + avocado | [Quits](/services/quits/) k8s Secret: session key, a copy of Garage's Claude API key, plus the backup Job's `RESTIC_REPOSITORY` and `RESTIC_PASSWORD`, the backups' encryption key |
 | `secrets/ps5-watch.enc.yaml` | admin + avocado | [ps5-watch](/services/ps5-watch/) k8s Secret: the ID of the camera stream it reads |
 | `secrets/restic.enc.yaml` | admin + avocado | restic [rest-server](/platform/storage/#off-box-backups-restic-to-g8way) k8s Secret: the htpasswd file, one bcrypt line per backup client |
 | `secrets/mayfly.enc.yaml` | admin + avocado | [Mayfly](/mayfly/overview/) k8s Secret: bootstrap MCP token, portal session key, Cloudflare DNS token + zone ID, GitHub OAuth app id/secret |
@@ -145,6 +146,20 @@ just passwd             # generate a SHA-512 hash to paste in (mkpasswd -m sha-5
 
 There is also a parallel set of recipes for the helm values secret
 (`just mon-secrets*`).
+
+**On avocado without a personal age key**, `sops` can still read what is
+encrypted to avocado, with the host's own key. `sudo` resets `PATH`, so `sops`
+goes in by its full path:
+
+```sh
+sudo env SOPS_AGE_KEY_FILE=/var/lib/sops-nix/key.txt "$(command -v sops)" secrets/<name>.enc.yaml   # edit
+just _sops-decrypt secrets/<name>.enc.yaml | KUBECONFIG=~/.kube/avocado kubectl apply -f -          # apply
+```
+
+`_sops-decrypt` tries your own key first and falls back to that. The
+[Quits](/services/quits/) recipes, `just restic-secrets` and `just
+restic-deploy` do this by themselves; the other `*-deploy` recipes still need a
+personal key. It prints the secret, so always pipe it.
 
 ## Per-host recipients and files
 

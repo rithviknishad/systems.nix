@@ -1,0 +1,149 @@
+# Quits: splitting expenses with friends from a photo of the bill. See docs:
+# services/quits.
+#   App   https://quits.rithviknishad.dev   (a group link, or a passkey)
+#
+# IMAGE: github:rithviknishad/quits publishes ghcr.io/rithviknishad/quits on
+# every push to main (same model as Garage), so an upgrade is
+# `just quits-restart`. The app migrates its own database when it starts.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: quits
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+# The whole state: quits.db (SQLite) and photos/. It lives on mars's single
+# disk, so backup.yaml's nightly copy on g8way is what survives losing it.
+# Retained, so it outlives the namespace (the 2026-08-31 lesson, docs:
+# platform/storage).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: quits-data
+  namespace: quits
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path-retain
+  resources:
+    requests: { storage: 5Gi }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: quits
+  namespace: quits
+spec:
+  # Never more than one: SQLite has a single writer, and the volume is RWO.
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: quits }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: quits }
+    spec:
+      # On mars, to keep load off avocado: it's idle and may hold volumes.
+      # Agents are tainted (docs: platform/fleet).
+      nodeSelector: { kubernetes.io/hostname: mars }
+      tolerations:
+        - { key: rithviknishad.dev/opt-in, operator: Exists, effect: NoSchedule }
+      automountServiceAccountToken: false
+      # The `quits` Service would otherwise inject QUITS_PORT=tcp://...
+      enableServiceLinks: false
+      # Reading photos takes a few seconds; let a request finish.
+      terminationGracePeriodSeconds: 60
+      # local-path creates the volume dir 0777, so an unprivileged UID can
+      # write to it.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: quits
+          image: ghcr.io/rithviknishad/quits:latest
+          imagePullPolicy: Always
+          env:
+            # Group links point here and passkeys are bound to this host for
+            # good: changing it breaks both.
+            - { name: QUITS_ORIGIN, value: https://quits.rithviknishad.dev }
+            # Gatus probes the Service directly.
+            - { name: QUITS_EXTRA_HOSTS, value: quits.quits.svc }
+            # Per person and month, and for everybody together. The second one
+            # matters more here than in Garage: anybody with a group link can
+            # spend from it.
+            - { name: QUITS_MONTHLY_LIMIT_USD, value: "2" }
+            - { name: QUITS_TOTAL_LIMIT_USD, value: "10" }
+            - name: QUITS_SECRET_KEY
+              valueFrom: { secretKeyRef: { name: quits-secret, key: QUITS_SECRET_KEY } }
+            # Garage's key. Empty is fine: the app then asks you to type the
+            # numbers.
+            - name: ANTHROPIC_API_KEY
+              valueFrom: { secretKeyRef: { name: quits-secret, key: ANTHROPIC_API_KEY } }
+          ports: [{ name: http, containerPort: 8000 }]
+          # Django refuses unknown Host headers, and a probe would send the
+          # pod's IP.
+          startupProbe:
+            httpGet: &health { path: /healthz, port: http, httpHeaders: [{ name: Host, value: localhost }] }
+            periodSeconds: 2
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: *health
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: *health
+            periodSeconds: 30
+            timeoutSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          # Garage's numbers, not measured here yet: it opens the same kind of
+          # photos, and one 48-megapixel HEIC took Garage to 438 MiB.
+          resources:
+            requests: { cpu: 25m, memory: 160Mi }
+            limits: { memory: 768Mi }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: quits-data }
+        # Uploads over 2.5 MB are spooled here.
+        - name: tmp
+          emptyDir: { sizeLimit: 512Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: quits
+  namespace: quits
+spec:
+  selector: { app.kubernetes.io/name: quits }
+  ports: [{ name: http, port: 8000, targetPort: http }]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: quits
+  namespace: quits
+  # Tile on https://apps.rithviknishad.dev (k8s/homepage,
+  # docs/src/content/docs/services/apps.md).
+  annotations:
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/group: Personal
+    gethomepage.dev/weight: "60"
+    gethomepage.dev/name: Quits
+    gethomepage.dev/description: Split a bill with friends from a photo
+    gethomepage.dev/icon: mdi-receipt-text-outline
+    gethomepage.dev/href: https://quits.rithviknishad.dev
+    gethomepage.dev/pod-selector: app.kubernetes.io/name=quits
+spec:
+  rules:
+    - host: quits.rithviknishad.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: quits, port: { name: http } }

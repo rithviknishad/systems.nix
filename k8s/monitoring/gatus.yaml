@@ -291,6 +291,19 @@ data:
         alerts:
           - type: ntfy
 
+      # Quits (k8s/quits): /healthz is unauthenticated and opens the database, as
+      # in Garage.
+      - name: quits.rithviknishad.dev
+        group: public
+        url: "https://quits.rithviknishad.dev/healthz"
+        interval: 5m
+        conditions:
+          - "[STATUS] == 200"
+          - "[BODY].ok == true"
+          - "[CERTIFICATE_EXPIRATION] > 240h"
+        alerts:
+          - type: ntfy
+
       # Kite Kubernetes dashboard (k8s/kite). /healthz is unauthenticated (the
       # pod's own liveness path), so probe the full public path + cert directly:
       # the GitHub OAuth login sits on the app routes, not on /healthz, so it
@@ -594,6 +607,20 @@ data:
         conditions:
           - "[STATUS] == 200"
           - "[BODY].status == ok"
+        alerts:
+          - type: ntfy
+
+      # --- quits (splitting expenses) ------------------------------------------
+
+      # In-cluster. The Host is in QUITS_EXTRA_HOSTS, or Django would refuse it;
+      # the namespace admits monitoring (k8s/quits/networkpolicies.yaml).
+      - name: quits
+        group: internal
+        url: "http://quits.quits.svc:8000/healthz"
+        interval: 1m
+        conditions:
+          - "[STATUS] == 200"
+          - "[BODY].ok == true"
         alerts:
           - type: ntfy
 
@@ -920,7 +947,7 @@ spec:
         app.kubernetes.io/name: gatus
       annotations:
         # Bump to roll the pod when the config changes.
-        checksum/config: config-v52
+        checksum/config: config-v53
     spec:
       securityContext:
         runAsNonRoot: true

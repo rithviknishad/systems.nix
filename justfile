@@ -1481,6 +1481,114 @@ blip-logs part="api":
 blip-backup-now:
     KUBECONFIG={{kubeconfig_path}} kubectl -n blip create job --from=cronjob/blip-backup blip-backup-manual-$(date +%s)
 
+# --- Quits: splitting expenses with friends (k8s/quits) -----------------------
+# The app lives in github:rithviknishad/quits, which publishes the image. See
+# docs/src/content/docs/services/quits.md.
+
+# Deploy/upgrade Quits: manifests, then its sops secret.
+quits-deploy:
+    KUBECONFIG={{kubeconfig_path}} kubectl apply -k k8s/quits
+    just _sops-decrypt secrets/quits.enc.yaml \
+        | KUBECONFIG={{kubeconfig_path}} kubectl apply -f -
+
+# Prints a sops file, or one value of it (`--extract`), to stdout: only ever
+# pipe it. Without a personal age key (avocado has none) it reads with the
+# host's own key through sudo, which resets PATH, hence sops by full path.
+[private]
+[positional-arguments]
+_sops-decrypt *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if plain="$(sops --decrypt "$@" 2>/dev/null)"; then
+        printf '%s\n' "$plain"
+        exit
+    fi
+    echo "No age key of yours opens this; using this host's, through sudo." >&2
+    exec sudo env SOPS_AGE_KEY_FILE=/var/lib/sops-nix/key.txt "$(command -v sops)" --decrypt "$@"
+
+# After a push to the quits repo's main, or a changed secret.
+# Restart Quits on the newest image
+quits-restart:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n quits rollout restart deploy/quits
+    KUBECONFIG={{kubeconfig_path}} kubectl -n quits rollout status deploy/quits
+
+# Asks for nothing: it copies the Claude API key out of Garage's secret, makes
+# the random values itself, and prints the one line rest-server needs (`just
+# restic-secrets`, then `just restic-deploy`). The key only passes through
+# pipes, a shell variable and one process's environment: never on screen, on
+# disk or in `ps`.
+# One-time: create the sops-encrypted Quits secret, with Garage's Claude API key
+quits-secrets:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    f=secrets/quits.enc.yaml
+    if [ -e "$f" ]; then
+        echo "$f already exists, so nothing was changed. To edit it, run \`sops $f\`, or on avocado:" >&2
+        echo "    sudo env SOPS_AGE_KEY_FILE=/var/lib/sops-nix/key.txt $(command -v sops) $f" >&2
+        exit 1
+    fi
+    trap 'rm -f "$f.new"' EXIT
+    claude_key="$(just _sops-decrypt --extract '["stringData"]["ANTHROPIC_API_KEY"]' secrets/garage.enc.yaml)"
+    if [ -z "$claude_key" ]; then
+        echo "secrets/garage.enc.yaml has no Claude API key to copy." >&2
+        exit 1
+    fi
+    rest_password="$(python3 -c 'import secrets; print(secrets.token_hex(24))')"
+    ANTHROPIC_API_KEY="$claude_key" REST_PASSWORD="$rest_password" python3 -c '
+    import json, os, secrets, sys
+    text = sys.stdin.read()
+    text = text.replace("QUITS_SECRET_KEY: REPLACE_ME", "QUITS_SECRET_KEY: " + secrets.token_hex(32))
+    text = text.replace("RESTIC_PASSWORD: REPLACE_ME", "RESTIC_PASSWORD: " + secrets.token_hex(32))
+    text = text.replace("quits:REPLACE_ME@", "quits:" + os.environ["REST_PASSWORD"] + "@")
+    text = text.replace("ANTHROPIC_API_KEY: \"\"", "ANTHROPIC_API_KEY: " + json.dumps(os.environ["ANTHROPIC_API_KEY"].strip()))
+    assert "REPLACE_ME" not in text and "ANTHROPIC_API_KEY: \"\"" not in text
+    sys.stdout.write(text)' < k8s/quits/secret.example.yaml \
+        | sops --encrypt --filename-override "$f" --input-type yaml --output-type yaml /dev/stdin > "$f.new"
+    mv "$f.new" "$f"
+    echo "Created $f. Add this line to the htpasswd in \`just restic-secrets\`:"
+    echo "    quits:$(printf '%s' "$rest_password" | mkpasswd -m bcrypt -s)"
+
+# Re-encrypt the Quits secret after changing recipients in .sops.yaml.
+quits-secrets-rekey:
+    sops updatekeys secrets/quits.enc.yaml
+
+# Needs the cloudflared login cert on this machine. The tunnel's catch-all
+# rule already routes the name, so no `just deploy`.
+# One-time: point the public Quits hostname at the tunnel.
+quits-dns:
+    cloudflared tunnel route dns avocado quits.rithviknishad.dev
+
+# Prints a sign-in link that works once.
+# One-time: create the first (admin) account
+quits-owner handle name:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n quits exec deploy/quits -- python manage.py create_owner "{{handle}}" --name "{{name}}"
+
+# A new one-time link for somebody who can't get in any more.
+quits-sign-in-link handle:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n quits exec deploy/quits -- python manage.py sign_in_link "{{handle}}"
+
+# It only reads from Settle Up: k8s/quits/settleup-dump.py runs inside the
+# Settle Up MCP pod, which holds the login, and prints one JSON document.
+# That goes straight into Quits through a pipe; nothing is stored on the way.
+# Copy the groups and expenses from Settle Up into Quits, for that account
+quits-import handle:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    export KUBECONFIG={{kubeconfig_path}}
+    kubectl -n settle-up-mcp exec -i deploy/settle-up-mcp -- python - < k8s/quits/settleup-dump.py \
+        | kubectl -n quits exec -i deploy/quits -- python manage.py import_settleup --owner "{{handle}}"
+
+# Show the state of the quits namespace.
+quits-status:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n quits get pods,svc,ingress,pvc,cronjob,jobs
+
+quits-logs:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n quits logs -f deploy/quits
+
+# Run the nightly restic backup now, as a one-off Job from the CronJob.
+quits-backup-now:
+    KUBECONFIG={{kubeconfig_path}} kubectl -n quits create job --from=cronjob/quits-backup quits-backup-manual-$(date +%s)
+
 # --- restic rest-server: off-box backup target on g8way (k8s/restic) ---------
 # The first backup target on a DIFFERENT disk than avocado's stripe. One
 # htpasswd user per client (--private-repos), 150 GiB cap (--max-size).
@@ -1495,7 +1603,7 @@ blip-backup-now:
 # Deploy/upgrade the restic rest-server on g8way (manifests + htpasswd)
 restic-deploy:
     KUBECONFIG={{kubeconfig_path}} kubectl apply -k k8s/restic
-    sops --decrypt secrets/restic.enc.yaml \
+    just _sops-decrypt secrets/restic.enc.yaml \
         | KUBECONFIG={{kubeconfig_path}} kubectl apply -f -
 
 # Show the rest-server pod (and which node it's on) and its volume.
@@ -1508,9 +1616,14 @@ restic-logs:
 
 # Add a client: `mkpasswd -m bcrypt -s` for the hash, one `<user>:<hash>`
 # line per client (k8s/restic/secret.example.yaml). Redeploy after.
+# On avocado, which has no personal age key, it opens with the host's own.
 # Edit the sops-encrypted rest-server htpasswd
 restic-secrets:
-    sops secrets/restic.enc.yaml
+    #!/usr/bin/env bash
+    set -euo pipefail
+    f=secrets/restic.enc.yaml
+    if sops --decrypt "$f" >/dev/null 2>&1; then exec sops "$f"; fi
+    exec sudo env SOPS_AGE_KEY_FILE=/var/lib/sops-nix/key.txt EDITOR="${EDITOR:-nano}" "$(command -v sops)" "$f"
 
 # Re-encrypt the rest-server htpasswd after changing recipients in .sops.yaml.
 restic-secrets-rekey:

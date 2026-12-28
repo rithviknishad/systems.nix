@@ -46,6 +46,7 @@ k8s/
   metabase/               BI over CARE (and any Postgres), behind its own login
   garage/                  vehicle mileage from photos + nightly restic backup
   blip/                   the day's tasks on a map: the release's manifests + overlay + backup
+  quits/                  splitting bills from photos + nightly restic backup
   ps5-watch/              is the PS5 in its place? camera + small vision model, on mars
   care-analytics/         (namespace care) the read-only DB role Metabase uses
   immich/  kite/  suchi/  mailpit/  attic/  homepage/  …   one directory per workload

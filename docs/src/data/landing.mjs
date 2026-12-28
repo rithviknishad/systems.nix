@@ -96,6 +96,7 @@ export const services = [
   { name: "Immich", icon: "image", what: "The original photo library, until Moments takes over.", url: `https://photos.${d}`, doc: "/platform/kubernetes/" },
   { name: "Garage", icon: "gauge", what: "Vehicle mileage and fuel spending, read from photos of the pump.", url: `https://garage.${d}`, doc: "/services/garage/" },
   { name: "Blip", icon: "pin", what: "The day's tasks as missions on a map, with an MCP server for agents.", url: `https://blip.${d}`, doc: "/services/blip/" },
+  { name: "Quits", icon: "receipt", what: "Bills split with friends, read from a photo by Claude.", url: `https://quits.${d}`, doc: "/services/quits/" },
   { name: "Suchi", icon: "files", what: "A document archive with its own accounts.", url: `https://suchi.${d}`, doc: "/services/suchi/" },
   { name: "Kite", icon: "dashboard", what: "A Kubernetes dashboard behind GitHub sign-in.", url: `https://kite.${d}`, doc: "/services/kite/" },
   { name: "Mailpit", icon: "mail", what: "A test-mail inbox for the CARE stacks.", url: `https://mailpit.${d}`, doc: "/services/mailpit/" },

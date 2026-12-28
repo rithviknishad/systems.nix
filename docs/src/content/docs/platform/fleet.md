@@ -402,7 +402,8 @@ disk with no redundancy: anything that matters there needs its own off-box
 backup, like Moments' restic copy. Three live there:
 [ps5-watch](/services/ps5-watch/), whose volume can be rebuilt in minutes, and
 [Garage](/services/garage/) and [Blip](/services/blip/), whose data can't, so
-both are backed up to g8way every night.
+both are backed up to g8way every night. [Quits](/services/quits/) will be the
+fourth, backed up the same way, once it's deployed.
 
 **The other exception is the backup target.** g8way runs restic's
 `rest-server` (`k8s/restic/`) with a `local-path-retain` volume on its own

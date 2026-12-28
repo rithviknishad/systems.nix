@@ -202,7 +202,7 @@ recoverable.
 | StorageClass | Reclaim | Use for |
 |---|---|---|
 | `local-path` (default) | `Delete` | ordinary service data — automatic cleanup is what you want; also disposable data such as [Mayfly](/mayfly/overview/)'s shared Postgres (throwaway instance databases + golden templates, rebuilt on demand; the one keeper in it, the audit log, is dumped nightly to a `local-path-retain` volume) |
-| `local-path-retain` | `Retain` | anything not recoverable by redeploying — backup volumes above all (`care-db-backups`, `teleicu-db-backups`, `mayfly-db-backups`), CARE's uploaded files (`versitygw-data`), and on mars [Garage](/services/garage/)'s log and photos (`garage-data`) and [Blip](/services/blip/)'s database (`data-blip-postgres-0`) |
+| `local-path-retain` | `Retain` | anything not recoverable by redeploying — backup volumes above all (`care-db-backups`, `teleicu-db-backups`, `mayfly-db-backups`), CARE's uploaded files (`versitygw-data`), and on mars [Garage](/services/garage/)'s log and photos (`garage-data`), [Blip](/services/blip/)'s database (`data-blip-postgres-0`) and [Quits](/services/quits/)' expenses and photos (`quits-data`) |
 
 Under `Retain` the PV is left behind in state `Released` when its PVC goes
 away and the data directory is untouched, so recovery is re-binding or copying
@@ -270,7 +270,8 @@ flowchart LR
 - **Clients today:** [Moments](/services/moments/#backups) (`moments-backup`,
   nightly at 03:30), [Garage](/services/garage/#backups) (`garage-backup`,
   nightly at 04:00) and [Blip](/services/blip/#backups) (`blip-backup`, nightly
-  at 04:15).
+  at 04:15). [Quits](/services/quits/#backups) (`quits-backup`, nightly at
+  04:30) joins them when it's deployed.
 - **It's a stopgap**, by choice. Moving to object storage (S3, B2, R2) later
   means changing each client's `RESTIC_REPOSITORY` and, to keep history,
   `restic copy`.

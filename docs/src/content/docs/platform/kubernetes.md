@@ -50,8 +50,8 @@ PersistentVolumes out of the host filesystem under `/var` — i.e. on the ZFS
 - PVCs are **ReadWriteOnce** and node-local: a local-path volume is pinned
   to the node it was created on. Every PVC is on avocado except the backup
   target's, on g8way ([below](#restic-rest-server-off-box-backup-target--k8srestic)),
-  and those of [ps5-watch](/services/ps5-watch/), [Garage](/services/garage/) and
-  [Blip](/services/blip/), on mars: a healthy but single disk ([How scheduling works](/platform/fleet/#how-scheduling-works)).
+  and those of [ps5-watch](/services/ps5-watch/), [Garage](/services/garage/),
+  [Blip](/services/blip/) and [Quits](/services/quits/), on mars: a healthy but single disk ([How scheduling works](/platform/fleet/#how-scheduling-works)).
 - All PVC data on avocado sits on the **no-redundancy** [ZFS stripe](/platform/storage/). Capacity
   and disk health are alerted on by the [monitoring stack](/platform/monitoring/).
 
@@ -347,6 +347,16 @@ its manifests (`just blip-upgrade <version>`, never edited here); the files
 beside it add this cluster's settings, default-deny NetworkPolicies and a
 nightly restic backup to g8way. Secrets: `secrets/blip.enc.yaml`
 (`just blip-deploy`).
+
+### Quits (splitting expenses) — `k8s/quits/`
+
+[Quits](/services/quits/) splits a bill between friends from a photo of it, at
+`https://quits.rithviknishad.dev`, where a group link lets people in. Built,
+not deployed yet. It has Garage's shape: one pod **on mars** with SQLite and
+the photos on a `local-path-retain` volume there, default-deny NetworkPolicies
+in both directions, and a nightly restic backup to g8way. The image comes from
+the quits repo's CI (`just quits-restart` to upgrade). Secret:
+`secrets/quits.enc.yaml` (`just quits-secrets`, then `just quits-deploy`).
 
 ### ps5-watch (is the PS5 in its place?) — `k8s/ps5-watch/`
 

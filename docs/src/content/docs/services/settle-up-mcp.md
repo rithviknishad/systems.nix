@@ -360,6 +360,12 @@ ntfy topic. It probes the Service rather than the tailnet URL because the
 MagicDNS name is not resolvable from inside the cluster. See
 [Monitoring](/platform/monitoring/).
 
+## Moving to Quits
+
+[Quits](/services/quits/#coming-from-settle-up) is meant to replace the Settle
+Up app. `just quits-import <handle>` runs a read-only script in this pod to copy
+the groups and expenses over, so keep this server until that is done.
+
 ## Files
 
 | Path | Purpose |
