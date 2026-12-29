@@ -32,10 +32,10 @@ configMapGenerator:
 images:
   - name: blip-api
     newName: ghcr.io/rithviknishad/blip-api
-    newTag: "0.3.0"
+    newTag: "0.4.0"
   - name: blip-web
     newName: ghcr.io/rithviknishad/blip-web
-    newTag: "0.3.0"
+    newTag: "0.4.0"
   - name: blip-mcp
     newName: ghcr.io/rithviknishad/blip-mcp
-    newTag: "0.3.0"
+    newTag: "0.4.0"

@@ -11,7 +11,7 @@ a map, where they happen, and says which one comes next. It's made for one
 person: one installation, one account. It works offline, sends alerts to the
 phone, and agents can plan the day through MCP.
 
-**Status:** live since 2026-12-28, version 0.3.0, with the AI and the voice on
+**Status:** live since 2026-12-28, version 0.4.0, with the AI and the voice on
 ([below](#ai-and-voice)).
 
 ```mermaid
@@ -85,10 +85,18 @@ deploy`.
 ## AI and voice
 
 On since 2026-12-28. Claude understands what you type or say, plans the day and
-says why; ElevenLabs hears you and speaks. No AI gets a coordinate. While you
-speak, the page sends the sound straight to ElevenLabs, with a pass that is good
-for one conversation. `BLIP_MONTHLY_LIMIT` is the most that all of it may cost
-in a month, $10; after that you tap and type.
+says why; ElevenLabs hears you and speaks. No AI gets a coordinate.
+
+Voice is **push to talk** since 0.4.0: hold the microphone, talk, let go to send.
+Slide left to throw it away; slide up, or tap instead, to talk hands-free until
+"Send". The microphone is on only in that time. Before, it stayed open and silence
+decided when a sentence was over, which outdoors ended and sent at random.
+
+While you talk, the page sends the sound straight to ElevenLabs, with a pass that is
+good for one press and 90 seconds. Blip can't see how much of that is used, so it
+counts every press as the full 90 seconds, $0.007, and ElevenLabs bills less.
+`BLIP_MONTHLY_LIMIT` is the most that all of it may cost in a month by that count,
+$10; after that you tap and type.
 
 To change a key:
 
