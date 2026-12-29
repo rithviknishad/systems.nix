@@ -14,7 +14,7 @@ export const brand = {
   shortName: "systems",
   tagline: "One repo. Five machines. A small universe.",
   description:
-    "A NixOS and k3s homelab declared in one repo: three x86 machines and a Raspberry Pi, with ZFS, sops-encrypted secrets, a Cloudflare Tunnel, a live Kubernetes cluster and throwaway CARE instances on demand.",
+    "A NixOS and k3s homelab declared in one repo: four x86 machines and a Raspberry Pi, with ZFS, sops-encrypted secrets, a Cloudflare Tunnel, a live Kubernetes cluster and throwaway CARE instances on demand.",
 
   owner: { name: "Rithvik Nishad", github: "rithviknishad" },
   repo: "https://github.com/rithviknishad/systems.nix",
@@ -29,7 +29,8 @@ export const brand = {
   // The live summary the hero polls (k8s/pulse).
   pulse: "https://pulse.rithviknishad.dev/v1/pulse.json",
   status: "https://status.rithviknishad.dev",
-  apps: "https://apps.rithviknishad.dev",
+  // The apps page, on this site (src/pages/apps.astro).
+  apps: "/apps/",
   mayfly: "https://mayfly.rithviknishad.dev",
   // Mayfly's engine repo, and the agent skill the setup prompt installs.
   mayflyRepo: "https://github.com/rithviknishad/mayfly",

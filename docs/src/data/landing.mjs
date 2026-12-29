@@ -2,6 +2,7 @@
 // the parts that only change when the repo does. Keep them true: each line
 // here should be backed by a docs page it links to.
 import { brand } from "../../brand.mjs";
+import { app, unlisted } from "./apps.mjs";
 
 const d = brand.domain;
 
@@ -84,25 +85,30 @@ export const layers = [
   { title: "Workloads and watchers", text: "CARE, Mayfly, personal apps, and VictoriaMetrics, Grafana, Gatus and ntfy watching all of it.", href: "/platform/monitoring/" },
 ];
 
-// What runs here. `url` only for public hosts; everything links to its docs.
+// What runs here. The public apps come from apps.mjs, so their words are
+// written once; `url` only for public hosts, and everything links to its docs.
+const card = (id, over = {}) => {
+  const { name, icon, what, url, doc } = app(id);
+  return { name, icon, what, url, doc, ...over };
+};
+const hidden = (name) => unlisted.find((x) => x.name === name);
 export const services = [
-  { name: "CARE", icon: "hospital", what: "The open-source EMR, tracking develop, with ABDM wired in.", url: `https://care.${d}`, doc: "/services/care/" },
-  { name: "Mayfly", icon: "timer", what: "Throwaway CARE instances for agents and people, gone when their time runs out.", url: brand.mayfly, doc: "/mayfly/" },
-  { name: "TeleICU", icon: "camera", what: "Camera gateway, device frontends and four mock PTZ cameras for CARE's TeleICU.", url: `https://care-teleicu-gateway.${d}`, doc: "/services/care/" },
-  { name: "CARE box", icon: "box", what: "CARE on a Raspberry Pi 5, backed up nightly to avocado.", url: `https://care-box.${d}`, doc: "/services/care-box/" },
-  { name: "Care apps", icon: "blocks", what: "Frontend-only CARE plugs served for any CARE deployment to load.", url: `https://careapps.${d}`, doc: "/services/careapps/" },
-  { name: "Metabase", icon: "activity", what: "Questions and dashboards over the CARE database, behind a login.", url: `https://metabase.${d}`, doc: "/services/metabase/" },
-  { name: "Moments", icon: "image", what: "Photos and 4K video on Immich v4, backed up nightly to g8way.", url: `https://moments.${d}`, doc: "/services/moments/" },
-  { name: "Immich", icon: "image", what: "The original photo library, until Moments takes over.", url: `https://photos.${d}`, doc: "/platform/kubernetes/" },
-  { name: "Garage", icon: "gauge", what: "Vehicle mileage and fuel spending, read from photos of the pump.", url: `https://garage.${d}`, doc: "/services/garage/" },
-  { name: "Blip", icon: "pin", what: "The day's tasks as missions on a map, with an MCP server for agents.", url: `https://blip.${d}`, doc: "/services/blip/" },
-  { name: "Quits", icon: "receipt", what: "Bills split with friends, read from a photo by Claude.", url: `https://quits.${d}`, doc: "/services/quits/" },
-  { name: "Suchi", icon: "files", what: "A document archive with its own accounts.", url: `https://suchi.${d}`, doc: "/services/suchi/" },
-  { name: "Kite", icon: "dashboard", what: "A Kubernetes dashboard behind GitHub sign-in.", url: `https://kite.${d}`, doc: "/services/kite/" },
-  { name: "Mailpit", icon: "mail", what: "A test-mail inbox for the CARE stacks.", url: `https://mailpit.${d}`, doc: "/services/mailpit/" },
-  { name: "MCP servers", icon: "plug", what: "Zerodha Kite and Settle Up as MCP servers, over the tailnet only.", doc: "/services/zerodha-kite/" },
-  { name: "Attic", icon: "database", what: "A Nix binary cache for the fleet, tailnet and LAN only.", doc: "/services/attic/" },
-  { name: "App gallery", icon: "grid", what: "Every public app on one page, with live cluster stats.", url: brand.apps, doc: "/services/apps/" },
+  card("care"),
+  card("mayfly"),
+  card("teleicu-gateway", { name: "TeleICU", icon: "camera", what: "Camera gateway, device frontends and four mock PTZ cameras for CARE's TeleICU." }),
+  card("care-box"),
+  { ...hidden("Care apps"), url: `https://careapps.${d}` },
+  card("metabase"),
+  card("moments"),
+  card("immich"),
+  card("garage"),
+  card("blip"),
+  card("quits"),
+  card("suchi"),
+  card("kite"),
+  card("mailpit"),
+  hidden("MCP servers"),
+  hidden("Attic"),
 ];
 
 // Milestones, from the git history.

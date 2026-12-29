@@ -1,0 +1,357 @@
+---
+// Every public app, twice: as a sky to fly through (Sky.astro) and as a list
+// to read. Both come from src/data/apps.mjs and are lit by the pulse.
+import { brand } from "../../brand.mjs";
+import Constellation from "../components/site/Constellation.astro";
+import Icon from "../components/site/Icon.astro";
+import Section from "../components/site/Section.astro";
+import SectionHeader from "../components/site/SectionHeader.astro";
+import Sky from "../components/site/Sky.astro";
+import { apps, groups, unlisted } from "../data/apps.mjs";
+import { fleet } from "../data/landing.mjs";
+import pulse from "../data/generated/pulse.json";
+import Site from "../layouts/Site.astro";
+
+const json = (v: unknown) => JSON.stringify(v).replace(/</g, "\\u003c");
+const appsJson = json({
+  apps: apps.map((a) => ({ ...a, gate: a.gate.label })),
+  groups,
+  machines: fleet.map(({ name, role, doc }) => ({ name, role, doc })),
+});
+---
+
+<Site title="Apps" description={`Every app running on the five machines behind ${brand.domain}, drawn as a sky: live status, what each one is, and which machine it runs on.`}>
+  <script is:inline type="application/json" id="pulse-snapshot" data-endpoint={brand.pulse} set:html={json(pulse)} />
+  <script is:inline type="application/json" id="apps-data" set:html={appsJson} />
+
+  <Sky />
+
+  <Section id="list" labelledby="list-title">
+    <SectionHeader
+      eyebrow="The same sky, as a list"
+      titleId="list-title"
+      title="What each one is for"
+      lead="Four constellations, named for what they do and drawn as it. Every app opens in a new tab and has a page in the docs."
+    />
+    <div class="groups">
+      {
+        groups.map((g) => (
+          <section class="group" id={g.id} aria-labelledby={`g-${g.id}`}>
+            <header>
+              <Constellation id={g.id} class="emblem" />
+              <div>
+                <h3 class="sub-title" id={`g-${g.id}`}>{g.name}</h3>
+                <p>{g.line}</p>
+              </div>
+            </header>
+            <div class="cards">
+              {apps
+                .filter((a) => a.group === g.id)
+                .map((a) => (
+                  <article class="app" data-app={a.id}>
+                    <div class="a-top">
+                      <span class="tile">
+                        <Icon name={a.icon} />
+                      </span>
+                      <span class="a-state">
+                        <span class="dot" />
+                        <span data-f="say">checking</span>
+                      </span>
+                    </div>
+                    <h4>
+                      <a href={a.url} target="_blank" rel="noopener">
+                        {a.name}
+                        <Icon name="external" />
+                      </a>
+                    </h4>
+                    <p>{a.what}</p>
+                    <div class="a-foot">
+                      <span>
+                        <Icon name={a.gate.icon} /> {a.gate.label}
+                      </span>
+                      <span>
+                        <Icon name="server" /> {a.on}
+                      </span>
+                      <a href={a.doc}>
+                        Docs<span class="vh"> for {a.name}</span>
+                      </a>
+                    </div>
+                  </article>
+                ))}
+            </div>
+          </section>
+        ))
+      }
+    </div>
+  </Section>
+
+  <Section tone="muted" spacing="compact" id="unlisted" labelledby="unlisted-title">
+    <div class="rest">
+      <div>
+        <h2 class="sub-title" id="unlisted-title">Running, but not up there</h2>
+        <p>These have nothing to open from the internet.</p>
+      </div>
+      <ul>
+        {
+          unlisted.map((u) => (
+            <li>
+              <Icon name={u.icon} />
+              <div>
+                <a href={u.doc}>{u.name}</a>
+                <p>{u.what}</p>
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+    <p class="source">
+      A star is lit when the app's last <a href={brand.status} target="_blank" rel="noopener">Gatus</a> check passed, read from the
+      <a href="/platform/pulse/">pulse</a>: <span data-live="age">a snapshot from {pulse.at}</span>. Times are measured from the cluster, not from
+      where you are. This page is hosted apart from the machines, so it still opens when they don't.
+    </p>
+  </Section>
+</Site>
+
+<style>
+  .groups {
+    display: grid;
+    gap: 72px;
+    margin-top: 56px;
+  }
+  .group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .group header {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+  }
+  .group header p {
+    margin-top: 4px;
+    font-size: 15px;
+    color: var(--muted-foreground);
+  }
+  .group :global(.emblem) {
+    width: 104px;
+    height: 92px;
+    flex: none;
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  @media (min-width: 620px) {
+    .cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1040px) {
+    .group {
+      grid-template-columns: 250px minmax(0, 1fr);
+      gap: 40px;
+    }
+    .group header {
+      flex-direction: column;
+      align-items: flex-start;
+      align-self: start;
+      position: sticky;
+      top: calc(var(--header-h) + 32px);
+    }
+    .group :global(.emblem) {
+      width: 190px;
+      height: 158px;
+    }
+  }
+  .app {
+    --mx: -400px;
+    --my: -400px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 20px;
+    min-width: 0;
+    border-radius: var(--radius-xl);
+    background:
+      radial-gradient(260px circle at var(--mx) var(--my), color-mix(in oklab, var(--primary) 9%, transparent), transparent 70%),
+      var(--card);
+    border: 1px solid var(--border);
+    transition: transform 0.2s ease;
+  }
+  /* The lit edge: a glow under the pointer, masked to the border. */
+  .app::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    padding: 1px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(220px circle at var(--mx) var(--my), var(--primary), transparent 72%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+  .app:hover {
+    transform: translateY(-2px);
+  }
+  .a-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+  .tile {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--tile);
+    color: var(--tile-fg);
+    flex: none;
+  }
+  .tile :global(svg) {
+    width: 18px;
+    height: 18px;
+  }
+  .a-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    text-align: right;
+    font: 400 12px/1.4 var(--font-mono);
+    color: var(--soft-foreground);
+  }
+  .app[data-light="ok"] .dot {
+    background: var(--ok);
+  }
+  .app[data-light="down"] .dot {
+    background: transparent;
+    box-shadow: inset 0 0 0 2px var(--down);
+  }
+  .app[data-light="down"] .a-state {
+    color: var(--down);
+  }
+  h4 {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  h4 a {
+    color: var(--foreground);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  /* The whole card opens the app; the docs link sits above it. */
+  h4 a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  h4 a:focus-visible {
+    outline: none;
+  }
+  .app:has(h4 a:focus-visible) {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  h4 :global(svg) {
+    width: 14px;
+    height: 14px;
+    color: var(--soft-foreground);
+    transition: transform 0.2s ease, color 0.2s ease;
+  }
+  .app:hover h4 :global(svg) {
+    transform: translate(2px, -2px);
+    color: var(--primary);
+  }
+  .app > p {
+    font-size: 15px;
+    color: var(--muted-foreground);
+    flex: 1;
+  }
+  .a-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--soft-foreground);
+  }
+  .a-foot span:not(.vh) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .a-foot :global(svg) {
+    width: 13px;
+    height: 13px;
+  }
+  .a-foot a {
+    position: relative;
+    z-index: 1;
+    margin-left: auto;
+    font-weight: 600;
+    color: var(--primary);
+    text-decoration: none;
+  }
+  .a-foot a:hover {
+    text-decoration: underline;
+  }
+  .rest {
+    display: grid;
+    gap: 28px;
+  }
+  .rest > div > p {
+    margin-top: 6px;
+    color: var(--muted-foreground);
+    font-size: 15px;
+  }
+  .rest ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 20px 32px;
+  }
+  @media (min-width: 760px) {
+    .rest ul {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .rest li {
+    display: flex;
+    gap: 12px;
+    min-width: 0;
+  }
+  .rest li :global(svg) {
+    width: 18px;
+    height: 18px;
+    margin-top: 4px;
+    flex: none;
+    color: var(--primary);
+  }
+  .rest li a {
+    font-weight: 600;
+    color: var(--foreground);
+  }
+  .rest li p {
+    font-size: 14.5px;
+    color: var(--muted-foreground);
+  }
+  .source {
+    margin-top: 40px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    font-size: 14.5px;
+    color: var(--soft-foreground);
+    max-width: 52rem;
+  }
+</style>

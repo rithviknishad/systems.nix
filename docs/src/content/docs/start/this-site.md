@@ -12,7 +12,7 @@ it.
 | | |
 |---|---|
 | Framework | [Astro](https://astro.build) 5 with [Starlight](https://starlight.astro.build) for the docs |
-| Pages | `docs/src/pages/`: the landing page (`index.astro`), `mayfly/`, `reference/`, `design.astro` |
+| Pages | `docs/src/pages/`: the landing page (`index.astro`), [`apps.astro`](/services/apps/), `mayfly/`, `reference/`, `design.astro` |
 | Docs | Markdown in `docs/src/content/docs/<group>/<page>.md`; URL `/<group>/<page>/` |
 | Brand | `docs/brand.mjs`: name, URLs, colour ramp, mark |
 | Hosting | Cloudflare Pages project `systems`, custom domain `{{brand.site}}` |
@@ -93,6 +93,9 @@ unknown one fails the build.
 | Landing numbers | the counts above, plus commits and the first commit's date |
 | `pulse.json` | a snapshot of the [pulse](/platform/pulse/), baked in for first paint and as the fallback when the endpoint can't be reached |
 
+It also fails the build if a public Ingress in `k8s/` is missing from the
+[apps page](/services/apps/#adding-or-removing-an-app).
+
 ## The live hero
 
 The landing page's map reads `{{brand.pulse}}` every 15 seconds in the
@@ -105,8 +108,8 @@ publishes and why it can't be made to do work.
 ## Deploying
 
 `.github/workflows/site.yml` builds on every push to `main` that touches
-`docs/`, the `justfile`, `AGENTS.md`, `modules/` or `k8s/monitoring/` (the
-generated pages read them), on a manual run, and every six hours to refresh
+`docs/`, the `justfile`, `AGENTS.md`, `modules/`, `hosts/` or `k8s/` (the
+generated pages and checks read them), on a manual run, and every six hours to refresh
 the baked-in pulse snapshot. Then it:
 
 1. deploys `docs/dist` to the Cloudflare Pages project `systems` with

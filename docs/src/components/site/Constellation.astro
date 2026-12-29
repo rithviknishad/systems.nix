@@ -1,0 +1,74 @@
+---
+// One constellation from apps.mjs as a small drawing, for the list on
+// /apps/. Its stars carry data-app, so apps.ts lights them like the big ones.
+import { apps, groups } from "../../data/apps.mjs";
+
+interface Props {
+  id: string;
+  class?: string;
+}
+const { id, class: className } = Astro.props;
+const g = groups.find((x) => x.id === id)!;
+const stars = apps.filter((a) => a.group === id);
+const at = new Map<string, number[]>([...Object.entries(g.joints), ...stars.map((a) => [a.id, a.at] as [string, number[]])]);
+const xs = [...at.values()].map((p) => p[0]);
+const ys = [...at.values()].map((p) => p[1]);
+const pad = 0.24;
+const x0 = Math.min(...xs) - pad;
+const y0 = Math.min(...ys) - pad;
+const w = Math.max(...xs) + pad - x0;
+const h = Math.max(...ys) + pad - y0;
+---
+
+<svg class:list={["constellation", className]} viewBox={`${x0} ${y0} ${w} ${h}`} role="img" aria-label={`${g.name}, drawn as ${g.shape}`}>
+  {
+    g.lines.map(([a, b]) => {
+      const p = at.get(a)!;
+      const q = at.get(b)!;
+      return <line x1={p[0]} y1={p[1]} x2={q[0]} y2={q[1]} />;
+    })
+  }
+  {Object.values(g.joints).map((p) => <circle class="joint" cx={p[0]} cy={p[1]} r="0.026" />)}
+  {
+    stars.map((a) => (
+      <g data-app={a.id}>
+        <circle class="halo" cx={a.at[0]} cy={a.at[1]} r="0.17" />
+        <circle class="core" cx={a.at[0]} cy={a.at[1]} r="0.072" />
+      </g>
+    ))
+  }
+</svg>
+
+<style>
+  .constellation {
+    display: block;
+    overflow: visible;
+  }
+  line {
+    stroke: color-mix(in oklab, var(--primary) 42%, transparent);
+    stroke-width: 1.2px;
+    vector-effect: non-scaling-stroke;
+  }
+  .joint {
+    fill: color-mix(in oklab, var(--primary) 55%, transparent);
+  }
+  .halo {
+    fill: color-mix(in oklab, var(--ok) 20%, transparent);
+  }
+  .core {
+    fill: var(--ok);
+  }
+  g[data-light="down"] .halo {
+    fill: color-mix(in oklab, var(--down) 20%, transparent);
+  }
+  /* Hollow as well as red, so it doesn't rest on colour alone. */
+  g[data-light="down"] .core {
+    fill: var(--background);
+    stroke: var(--down);
+    stroke-width: 1.8px;
+    vector-effect: non-scaling-stroke;
+  }
+  g[data-light="unknown"] .core {
+    fill: var(--soft-foreground);
+  }
+</style>

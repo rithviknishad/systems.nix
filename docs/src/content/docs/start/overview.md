@@ -48,7 +48,7 @@ together.
   [Quits](/services/quits/) for splitting bills with friends (not deployed
   yet),
   [Mailpit](/services/mailpit/), MCP servers, an [Attic](/services/attic/)
-  Nix cache and an [app gallery](/services/apps/).
+  Nix cache, and [one page](/apps/) that lists every public app.
 - [ps5-watch](/services/ps5-watch/), an experiment that checks by camera
   whether the PS5 is in its place.
 - **[Pulse](/platform/pulse/)**, the read-only live summary behind this

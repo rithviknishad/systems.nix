@@ -403,7 +403,8 @@ Infrastructure, Dev Tools, TeleICU), plus live cluster and host stats. Tiles
 are discovered from `gethomepage.dev/*` annotations on each app's Ingress,
 using a read-only ClusterRole and k3s's bundled metrics-server. Stateless, with
 no auth by design. `just apps-deploy`. Documented on its own
-[App gallery](/services/apps/) page, including exactly what it makes public.
+[Apps](/services/apps/#the-old-gallery-homepage) page, including exactly what it
+makes public. The site's own [apps page](/apps/) is taking over from it.
 
 ## The monitoring workload
 

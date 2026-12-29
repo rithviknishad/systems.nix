@@ -71,6 +71,10 @@ deleting its Gatus endpoint (and bumping `checksum/config` in the gatus
 Deployment), VMRules, ingress, gallery tile, secrets, and docs — dead probes
 create alert noise, dead tiles make the gallery lie.
 
+**Apps page (every public service).** Add it to `docs/src/data/apps.mjs` so it
+shows on `https://systems.rithviknishad.dev/apps/`; `just site-check` fails
+until you do.
+
 **App gallery tile (every public service).** `https://apps.rithviknishad.dev`
 (Homepage, `k8s/homepage/`, deep dive in `docs/src/content/docs/services/apps.md`) lists every public
 service — including Access-gated ones. It auto-discovers tiles from

@@ -95,7 +95,7 @@ export default defineConfig({
       plugins: [
         starlightLinksValidator({
           // Pages outside the docs collection (src/pages) and the live endpoint.
-          exclude: ["/", "/mayfly/", "/mayfly/#setup", "/mayfly/setup.md", "/design/", "/reference/**", "/pulse/**"],
+          exclude: ["/", "/apps/", "/mayfly/", "/mayfly/#setup", "/mayfly/setup.md", "/design/", "/reference/**", "/pulse/**"],
         }),
       ],
     }),

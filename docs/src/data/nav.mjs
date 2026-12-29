@@ -3,6 +3,7 @@ import { brand } from "../../brand.mjs";
 
 export const nav = [
   { label: "Docs", href: "/start/overview/", match: ["/start/", "/platform/", "/services/", "/reference/", "/field-notes/"] },
+  { label: "Apps", href: brand.apps, match: ["/apps"] },
   { label: "Mayfly", href: "/mayfly/", match: ["/mayfly/"] },
   { label: "Fleet", href: "/#fleet" },
   { label: "Live status", href: brand.status, external: true },
@@ -33,7 +34,7 @@ export const footerNav = [
     title: "Live",
     links: [
       { label: "Status (Gatus)", href: brand.status, external: true },
-      { label: "App gallery", href: brand.apps, external: true },
+      { label: "Apps", href: brand.apps },
       { label: "Pulse JSON", href: brand.pulse, external: true },
       { label: "How pulse works", href: "/platform/pulse/" },
     ],

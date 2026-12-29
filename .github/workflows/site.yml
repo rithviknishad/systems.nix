@@ -12,14 +12,15 @@ on:
   push:
     branches: [main]
     # The generated pages read the justfile, AGENTS.md, modules/, hosts/ and
-    # k8s/monitoring/, so changes there rebuild the site too.
+    # k8s/monitoring/, and the build checks every Ingress in k8s/ against the
+    # apps page, so changes there rebuild the site too.
     paths:
       - "docs/**"
       - "justfile"
       - "AGENTS.md"
       - "modules/**"
       - "hosts/**"
-      - "k8s/monitoring/**"
+      - "k8s/**"
       - ".github/workflows/site.yml"
   schedule:
     # Refresh the pulse snapshot baked into the page (first paint, fallback).

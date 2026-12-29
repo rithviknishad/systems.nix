@@ -1,0 +1,710 @@
+---
+// The hero of /apps/: the apps as a sky of constellations over the five
+// machines that run them. Markup and styles here; src/scripts/sky.ts draws
+// it and src/scripts/apps.ts makes it live. The stars and machines are real
+// links and buttons, so it works from the keyboard too.
+import { apps, groups } from "../../data/apps.mjs";
+import { fleet } from "../../data/landing.mjs";
+import pulse from "../../data/generated/pulse.json";
+import Backdrop from "./Backdrop.astro";
+import Icon from "./Icon.astro";
+
+type Node = { up?: boolean; cpu?: number; mem?: number; temp_c?: number; uptime_s?: number; smart_ok?: boolean };
+const nodes = pulse.nodes as Record<string, Node>;
+const pct = (v?: number) => (v == null ? "–" : `${Math.round(v * 100)}%`);
+const count = (g: string) => apps.filter((a) => a.group === g).length;
+---
+
+<section class="sky tone-ink" id="sky" aria-labelledby="sky-title">
+  <noscript>
+    <!-- Without JavaScript there's no sky to steer: leave the title, the
+         machines and the list below. -->
+    <style is:inline>
+      .sky { min-height: 0 !important; }
+      .sky form, .sky .say, .sky .tabs, .sky .region, .sky .readout, .sky .stars, .sky .pause, .sky .lead span { display: none !important; }
+    </style>
+  </noscript>
+  <Backdrop variant="ink" glow="top" grid={false} mark={false} />
+  <canvas class="gas" data-sky-gas aria-hidden="true"></canvas>
+  <canvas class="field" data-sky-stars aria-hidden="true"></canvas>
+
+  <div class="sky-stage gutter">
+    <div class="copy">
+      <p class="chip live-chip" data-live-mode="snapshot">
+        <b><span class="dot"></span>Apps</b>
+        <span data-live="status">snapshot</span>
+      </p>
+      <h1 class="display grad" id="sky-title">Pick a star.</h1>
+      <p class="lead">
+        Each one is an app running on five machines at home.
+        <span class="for-mouse">Point at it to see what it is, click to open it.</span>
+        <span class="for-touch">Tap a constellation to fly in, then a star to open it.</span>
+      </p>
+      <form role="search" autocomplete="off">
+        <label class="vh" for="sky-q">Find an app</label>
+        <Icon name="search" />
+        <input id="sky-q" type="search" placeholder="Find an app" enterkeyhint="go" spellcheck="false" aria-describedby="sky-say" />
+        <kbd aria-hidden="true">/</kbd>
+      </form>
+      <p class="say" id="sky-say" role="status" aria-live="polite"></p>
+      <div class="tabs" role="group" aria-label="Constellations">
+        <button type="button" data-go="all" aria-pressed="true">All <span>{apps.length}</span></button>
+        {
+          groups.map((g) => (
+            <button type="button" data-go={g.id} aria-pressed="false">
+              {g.name} <span>{count(g.id)}</span>
+            </button>
+          ))
+        }
+      </div>
+    </div>
+    <div class="region" data-sky-region></div>
+    <div class="readout" id="sky-readout"></div>
+  </div>
+
+  <div class="stars" aria-label="Apps" role="group">
+    {
+      groups.map((g) => (
+        <>
+          <button class="tagname" type="button" data-tag={g.id} data-go={g.id} tabindex="-1" aria-hidden="true">
+            {g.name}
+          </button>
+          {apps
+            .filter((a) => a.group === g.id)
+            .map((a) => (
+              <a class={`star side-${a.side}`} data-star={a.id} data-app={a.id} href={a.url} target="_blank" rel="noopener">
+                <span class="disc">
+                  <Icon name={a.icon} />
+                </span>
+                <span class="name">
+                  {a.name}
+                  <span class="dark" aria-hidden="true">
+                    not answering
+                  </span>
+                </span>
+                <span class="vh">
+                  . <span data-f="say" />. Opens in a new tab.
+                </span>
+              </a>
+            ))}
+        </>
+      ))
+    }
+  </div>
+
+  <div class="ground" data-sky-ground>
+    <div class="gutter machines" role="group" aria-label="Machines">
+      {
+        fleet.map((m) => {
+          const n = nodes[m.name] ?? {};
+          return (
+            <button class="machine" type="button" data-machine={m.name} data-up={String(Boolean(n.up))} aria-pressed="false">
+              <span class="m-head">
+                <b>{m.name}</b>
+                <span class="m-state" data-f="state">
+                  {n.up ? "up" : "down"}
+                </span>
+              </span>
+              <span class="m-row">
+                <span>cpu</span>
+                <span class="bar">
+                  <i data-bar="cpu" style={`width:${n.up ? pct(n.cpu) : "0%"}`} />
+                </span>
+                <span data-f="cpu">{n.up ? pct(n.cpu) : "–"}</span>
+              </span>
+              <span class="m-row">
+                <span>mem</span>
+                <span class="bar">
+                  <i data-bar="mem" style={`width:${n.up ? pct(n.mem) : "0%"}`} />
+                </span>
+                <span data-f="mem">{n.up ? pct(n.mem) : "–"}</span>
+              </span>
+              <span class="m-more">
+                <span data-f="more" />
+                <em data-f="flag" />
+              </span>
+            </button>
+          );
+        })
+      }
+    </div>
+    <button class="pause" id="sky-pause" type="button" aria-pressed="false" aria-label="Pause the animation">
+      <svg class="i-pause" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx="1"></rect><rect x="7" y="1.5" width="3" height="9" rx="1"></rect></svg>
+      <svg class="i-play" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5v9l7.5-4.5z"></path></svg>
+    </button>
+  </div>
+</section>
+
+<style is:global>
+  .vh {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .sky {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: max(700px, calc(100svh - var(--header-h)));
+  }
+  .sky canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .sky .gas {
+    opacity: 0;
+    transition: opacity 1.2s ease;
+  }
+  .sky[data-gas="on"][data-ready] .gas {
+    opacity: 1;
+  }
+  .sky-stage {
+    flex: 1;
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    padding-block: 36px 0;
+  }
+  .sky .copy {
+    display: grid;
+    gap: 16px;
+    justify-items: start;
+    align-content: start;
+    position: relative;
+    z-index: 2;
+  }
+  .sky .live-chip .dot {
+    background: currentColor;
+  }
+  .sky .live-chip:not([data-live-mode="live"]) > b {
+    background: var(--warn);
+  }
+  .sky .live-chip > span {
+    font: 500 12px var(--font-mono);
+  }
+  .sky .lead {
+    max-width: 25rem;
+    font-size: 17px;
+  }
+  .sky form {
+    position: relative;
+    width: 100%;
+    max-width: 380px;
+    margin-top: 6px;
+  }
+  .sky form .icon {
+    position: absolute;
+    left: 15px;
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    translate: 0 -50%;
+    /* Over the input, whose backdrop filter makes it a layer of its own. */
+    z-index: 1;
+    color: var(--ink-primary);
+    pointer-events: none;
+  }
+  .sky input {
+    width: 100%;
+    height: 50px;
+    padding: 0 46px;
+    border-radius: 999px;
+    border: 1px solid var(--ink-line-strong);
+    background: color-mix(in oklab, var(--ink-panel) 72%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    color: var(--ink-fg);
+    font: 500 16px var(--font-body);
+    appearance: none;
+    -webkit-appearance: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .sky input::placeholder {
+    color: var(--ink-soft);
+    opacity: 1;
+  }
+  .sky input::-webkit-search-cancel-button {
+    display: none;
+  }
+  .sky input:focus-visible {
+    outline: none;
+    border-color: var(--ink-primary);
+    box-shadow:
+      0 0 0 3px color-mix(in oklab, var(--ink-primary) 28%, transparent),
+      0 0 44px color-mix(in oklab, var(--ink-primary) 22%, transparent);
+  }
+  .sky kbd {
+    position: absolute;
+    right: 13px;
+    top: 50%;
+    translate: 0 -50%;
+    min-width: 24px;
+    text-align: center;
+    font: 500 12px/22px var(--font-mono);
+    color: var(--ink-soft);
+    border: 1px solid var(--ink-line-strong);
+    border-radius: 7px;
+    pointer-events: none;
+  }
+  .sky input:focus ~ kbd {
+    visibility: hidden;
+  }
+  @media (hover: none) {
+    .sky kbd {
+      display: none;
+    }
+  }
+  .sky .say {
+    min-height: 1.5em;
+    margin: -8px 0 -8px 18px;
+    font: 400 12.5px/1.5 var(--font-mono);
+    color: var(--ink-muted);
+  }
+  .sky .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .sky .tabs button {
+    font: 500 14px/1 var(--font-body);
+    color: var(--ink-muted);
+    background: color-mix(in oklab, var(--ink-panel) 60%, transparent);
+    border: 1px solid var(--ink-line);
+    border-radius: 999px;
+    padding: 9px 13px;
+    cursor: pointer;
+    transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+  }
+  .sky .tabs button span {
+    font: 500 12px var(--font-mono);
+    color: var(--ink-soft);
+    margin-left: 3px;
+  }
+  .sky .tabs button:hover {
+    color: var(--ink-fg);
+    border-color: var(--ink-line-strong);
+  }
+  .sky .tabs button[aria-pressed="true"] {
+    color: var(--e950);
+    background: var(--ink-primary);
+    border-color: var(--ink-primary);
+  }
+  .sky .tabs button[aria-pressed="true"] span {
+    color: var(--e900);
+  }
+  .sky .region {
+    height: 430px;
+    margin-inline: -8px;
+  }
+
+  /* Stars */
+  .sky .stars {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0;
+  }
+  .sky[data-ready] .stars {
+    opacity: 1;
+  }
+  .sky .star,
+  .sky .tagname {
+    position: absolute;
+    left: 0;
+    top: 0;
+    will-change: transform;
+    pointer-events: auto;
+  }
+  .sky .star {
+    width: 44px;
+    height: 44px;
+    margin: -22px 0 0 -22px;
+    color: var(--ink-fg);
+    text-decoration: none;
+    border-radius: 50%;
+  }
+  .sky .star:focus-visible {
+    outline: 2px solid var(--ink-fg);
+    outline-offset: 4px;
+  }
+  .sky .disc {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--e100);
+    background: radial-gradient(circle at 38% 30%, color-mix(in oklab, var(--e700) 78%, transparent), color-mix(in oklab, var(--e950) 88%, transparent) 72%);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklab, var(--e300) 46%, transparent),
+      inset 0 1px 6px color-mix(in oklab, var(--e200) 26%, transparent);
+    transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .sky .disc .icon {
+    width: 19px;
+    height: 19px;
+  }
+  .sky .star:hover .disc,
+  .sky .star:focus-visible .disc {
+    color: var(--e950);
+    background: radial-gradient(circle at 42% 36%, var(--e50), var(--e300) 60%, var(--e500));
+    box-shadow: 0 0 34px color-mix(in oklab, var(--e400) 70%, transparent);
+  }
+  .sky .name {
+    position: absolute;
+    font: 600 13px/1.25 var(--font-display);
+    letter-spacing: 0;
+    white-space: nowrap;
+    text-shadow:
+      0 0 6px var(--ink-scene),
+      0 1px 2px var(--ink-scene);
+  }
+  .sky .side-b .name {
+    top: calc(100% + 7px);
+    left: 50%;
+    translate: -50% 0;
+    text-align: center;
+  }
+  .sky .side-t .name {
+    bottom: calc(100% + 7px);
+    left: 50%;
+    translate: -50% 0;
+    text-align: center;
+  }
+  .sky .side-r .name {
+    left: calc(100% + 9px);
+    top: 50%;
+    translate: 0 -50%;
+  }
+  .sky .side-l .name {
+    right: calc(100% + 9px);
+    top: 50%;
+    translate: 0 -50%;
+    text-align: right;
+  }
+  .sky .dark {
+    display: none;
+    font: 400 10.5px/1.4 var(--font-mono);
+    color: var(--ink-down);
+  }
+  .sky .star[data-light="down"] .dark {
+    display: block;
+  }
+  .sky .star[data-light="down"] .disc {
+    color: var(--ink-down);
+    background: color-mix(in oklab, var(--ink-scene) 82%, transparent);
+    box-shadow: none;
+    border: 1.5px dashed color-mix(in oklab, var(--ink-down) 80%, transparent);
+  }
+  .sky .star[data-light="unknown"] .disc {
+    color: var(--ink-soft);
+    background: color-mix(in oklab, var(--ink-panel) 90%, transparent);
+    box-shadow: inset 0 0 0 1px var(--ink-line-strong);
+  }
+  .sky .tagname {
+    font: 500 11px/1 var(--font-mono);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-primary);
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+  }
+  .sky .tagname:hover {
+    color: var(--e100);
+  }
+  /* The whole sky on a phone: shapes and their names, no app names. */
+  .sky[data-sky="tall"]:not([data-flight="in"]) .name {
+    display: none;
+  }
+
+  /* Readout */
+  .sky .readout {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    gap: 7px;
+    align-content: start;
+    min-height: 164px;
+    padding: 16px 18px;
+    border-radius: 16px;
+    border: 1px solid var(--ink-line);
+    background: color-mix(in oklab, var(--ink-panel) 66%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  .sky .ro-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 14px;
+  }
+  .sky .ro-name {
+    font: 600 19px/1.3 var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  .sky .ro-state {
+    font: 400 12px/1.5 var(--font-mono);
+    color: var(--ink-primary);
+  }
+  .sky .ro-state[data-light="down"] {
+    color: var(--ink-down);
+  }
+  .sky .ro-state[data-light="unknown"] {
+    color: var(--ink-soft);
+  }
+  .sky .ro-what {
+    font-size: 14.5px;
+    line-height: 1.5;
+    color: var(--ink-muted);
+  }
+  .sky .ro-meta {
+    font: 400 12px/1.55 var(--font-mono);
+    color: var(--ink-soft);
+  }
+  .sky .ro-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .sky .ro-links a {
+    color: var(--e300);
+    text-decoration: none;
+  }
+  .sky .ro-links a:hover {
+    text-decoration: underline;
+  }
+
+  /* The ground */
+  .sky .ground {
+    position: relative;
+    padding-bottom: 46px;
+  }
+  .sky .machines {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0 clamp(4px, 2vw, 34px);
+    position: relative;
+    z-index: 1;
+  }
+  .sky .machine {
+    display: grid;
+    gap: 7px;
+    align-content: start;
+    padding: 24px 0 8px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--ink-fg);
+    text-align: left;
+    cursor: pointer;
+    font: inherit;
+    min-width: 0;
+  }
+  .sky .m-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+  }
+  .sky .m-head b {
+    font: 600 16px/1.2 var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  .sky .m-state,
+  .sky .m-row,
+  .sky .m-more {
+    font: 400 11.5px/1.3 var(--font-mono);
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  .sky .m-state {
+    color: var(--ink-primary);
+  }
+  .sky .machine[data-up="false"] .m-state {
+    color: var(--ink-down);
+  }
+  .sky .machine[data-up="false"] b {
+    color: var(--ink-soft);
+  }
+  .sky .m-row {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr) 32px;
+    align-items: center;
+    gap: 8px;
+  }
+  .sky .m-row > :last-child {
+    text-align: right;
+    color: var(--ink-fg);
+  }
+  .sky .bar {
+    height: 3px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+  }
+  .sky .bar i {
+    display: block;
+    height: 100%;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--e600), var(--e300));
+    transition: width 0.8s ease;
+  }
+  .sky .m-more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 10px;
+  }
+  .sky .m-more em {
+    font-style: normal;
+    color: var(--ink-warn);
+  }
+  .sky .machine:hover b,
+  .sky .machine[aria-pressed="true"] b {
+    color: var(--e300);
+  }
+  .sky .pause {
+    position: absolute;
+    right: 16px;
+    bottom: 14px;
+    z-index: 2;
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 1px solid var(--ink-line);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+  .sky .pause[hidden] {
+    display: none;
+  }
+  .sky .pause:hover {
+    color: var(--ink-fg);
+  }
+  .sky .pause svg {
+    width: 11px;
+    height: 11px;
+    fill: currentColor;
+  }
+  .sky .pause[aria-pressed="false"] .i-play,
+  .sky .pause[aria-pressed="true"] .i-pause {
+    display: none;
+  }
+
+  .sky .for-touch {
+    display: none;
+  }
+  @media (hover: none) {
+    .sky .for-touch {
+      display: inline;
+    }
+    .sky .for-mouse {
+      display: none;
+    }
+  }
+
+  @media (max-width: 719px) {
+    .sky .copy {
+      gap: 13px;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .sky .lead {
+      font-size: 16px;
+    }
+    /* One row that scrolls to the screen's edge. */
+    .sky .tabs {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      width: calc(100% + 32px);
+      margin-inline: -16px;
+      padding-inline: 16px;
+      scrollbar-width: none;
+    }
+    .sky .tabs button {
+      flex: none;
+    }
+    .sky .copy .display {
+      font-size: 46px;
+    }
+    .sky .m-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 3px 6px;
+    }
+    .sky .m-row > :first-child,
+    .sky .m-more,
+    .sky .m-state {
+      display: none;
+    }
+    .sky .m-head b {
+      font-size: 13px;
+    }
+    .sky .m-row {
+      font-size: 10.5px;
+    }
+    .sky .readout {
+      order: 3;
+      margin-bottom: 26px;
+    }
+  }
+  @media (min-width: 720px) {
+    .sky .region {
+      height: 560px;
+    }
+    .sky .readout {
+      width: min(100%, 400px);
+      justify-self: center;
+      margin-bottom: 30px;
+    }
+  }
+  @media (min-width: 1040px) {
+    .sky-stage {
+      grid-template-columns: 380px minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      column-gap: 24px;
+      padding-block: clamp(28px, 6vh, 72px) 0;
+    }
+    .sky .copy {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    .sky .readout {
+      grid-column: 1;
+      grid-row: 2;
+      align-self: start;
+      justify-self: start;
+      width: 380px;
+      margin: 20px 0 34px;
+    }
+    .sky .region {
+      grid-column: 2;
+      grid-row: 1 / 3;
+      height: auto;
+      min-height: 500px;
+      /* Use some of the space beside the page column on wide screens. */
+      margin: -20px max(-120px, calc((var(--wrap) - 100vw) / 2 + 24px)) 0 0;
+    }
+  }
+</style>
+
+<script>
+  import "../../scripts/apps";
+</script>

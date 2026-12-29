@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { parseAllDocuments } from "yaml";
 
 import { brand } from "../brand.mjs";
+import { apps, notApps } from "../src/data/apps.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const site = resolve(here, "..");
@@ -163,6 +164,41 @@ function git(...args) {
   }
 }
 
+// --- /apps/ is complete -------------------------------------------------------
+// The app list is written by hand, so check it against the cluster's own
+// manifests: every public Ingress host must be an app or a named exception,
+// and every app's probe must exist. Fails the build otherwise.
+function checkApps(probeList) {
+  const files = readdirSync(join(repo, "k8s"), { recursive: true }).filter((f) => /\.ya?ml$/.test(f));
+  const hosts = new Map();
+  for (const f of files) {
+    const text = read(`k8s/${f}`);
+    if (!/^kind: Ingress\s*$/m.test(text)) continue;
+    for (const doc of parseAllDocuments(text)) {
+      if (doc.errors.length) continue;
+      const o = doc.toJS();
+      if (o?.kind !== "Ingress") continue;
+      for (const rule of o.spec?.rules ?? []) {
+        if (rule.host?.endsWith(`.${brand.domain}`)) hosts.set(rule.host, `k8s/${f}`);
+      }
+    }
+  }
+  const listed = new Set(apps.map((a) => new URL(a.url).host));
+  const problems = [];
+  for (const [host, file] of hosts) {
+    if (!listed.has(host) && !(host.slice(0, -brand.domain.length - 1) in notApps)) {
+      problems.push(`${host} (${file}) is public but not on /apps/`);
+    }
+  }
+  const known = new Set(probeList.map((x) => `${x.group}/${x.name}`));
+  for (const a of apps) if (a.probe && !known.has(a.probe)) problems.push(`${a.name}'s probe "${a.probe}" isn't in k8s/monitoring/gatus.yaml`);
+  if (problems.length) {
+    console.error("[gen] src/data/apps.mjs is out of date (add the app, or name it in notApps):\n  " + problems.join("\n  "));
+    process.exit(1);
+  }
+  log(`${apps.length} apps cover ${hosts.size} public ingress hosts`);
+}
+
 // --- pulse snapshot ---------------------------------------------------------
 async function pulse() {
   const fallback = JSON.parse(readFileSync(join(site, "src/data/pulse-fallback.json"), "utf8"));
@@ -192,6 +228,7 @@ write("probes.json", p);
 write("alerts.json", a);
 write("modules.json", m);
 write("agents.json", goldenRules());
+checkApps(p);
 const k8sDirs = readdirSync(join(repo, "k8s"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
 write("stats.json", {
   recipes: r.length,

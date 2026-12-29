@@ -71,15 +71,20 @@ about any item you skip:
    Public services also get `gethomepage.dev/*` annotations on their Ingress
    (always with an explicit https `href`) so they show up on the app gallery
    at `apps.rithviknishad.dev` — see `docs/src/content/docs/services/apps.md`.
+   Then add the app to `docs/src/data/apps.mjs`, which puts it on
+   `systems.rithviknishad.dev/apps/`: the site's build fails when a public
+   Ingress host is in neither `apps` nor `notApps` there.
 4. **Secrets** via sops (see below), never inline.
 5. **Docs** — golden rule #1; usually `platform/kubernetes.md` or a new
    page under `services/`, plus the landing page's services list
-   (`docs/src/data/landing.mjs`) if it's something people use.
+   (`docs/src/data/landing.mjs`, whose public cards point at `apps.mjs`
+   entries) if it's something people use.
 6. **Pulse.** A new k8s namespace goes into `PULSE_PUBLIC_NAMESPACES` in
    `k8s/pulse/pulse.yaml`, or the landing page counts its pods as "other".
 7. Removing a service? Remove its Gatus endpoint, alerts, ingress, secrets,
    gallery tile (static `services.yaml` entries in `k8s/homepage` don't go
-   away with the Ingress), its `PULSE_PUBLIC_NAMESPACES` entry, and docs too — dead probes cause alert noise,
+   away with the Ingress), its `docs/src/data/apps.mjs` entry, its
+   `PULSE_PUBLIC_NAMESPACES` entry, and docs too — dead probes cause alert noise,
    which erodes trust in the ntfy topic.
 
 ## Validation (before finishing a change)

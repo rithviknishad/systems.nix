@@ -8,7 +8,7 @@ sidebar:
 
 The landing page at `https://systems.rithviknishad.dev` opens with a live map
 of the machines. Its numbers come from **pulse**, a small read-only endpoint
-in `k8s/pulse/`:
+in `k8s/pulse/`. The [apps page](/services/apps/) reads it too.
 
 ```
 https://pulse.rithviknishad.dev/v1/pulse.json
@@ -38,7 +38,7 @@ flowchart LR
     vm --> writer
     gatus --> writer
     api --> writer
-    browser[Landing page] -->|GET, polled| edge[Cloudflare edge] --> tunnel[cloudflared catch-all] --> traefik[Traefik] --> nginx
+    browser[Landing and apps pages] -->|GET, polled| edge[Cloudflare edge] --> tunnel[cloudflared catch-all] --> traefik[Traefik] --> nginx
 ```
 
 - **Readers never cause work.** The writer runs on its own clock and replaces
