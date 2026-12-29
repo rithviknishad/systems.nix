@@ -66,6 +66,26 @@ never stored, so fixing an old fill corrects everything after it. The analysis
 (spending, why it changed, whether a dearer fuel pays for itself) is
 calculated too; no model writes those sentences.
 
+## Old photos
+
+**Settings → Add old photos** (or the first screen, while a vehicle has no
+fills) takes a whole album at once. It runs on the phone, so nothing has to be
+copied to a server first.
+
+- **Dates come from the photos** (EXIF, with its time zone). A photo without one
+  is never dated by guessing: the app asks. Photos within half an hour of each
+  other are one fill.
+- **Oldest first.** Fills are read in order, on one screen that shows what became
+  of each. The questions settle each other: 15 full tanks need one answer when
+  the claimed mileage is known, and three when it isn't.
+- **The same album twice adds nothing** and costs nothing: a visit is recognised
+  by the times of its photos.
+- The app has to stay open. It keeps the screen on, and carries on where it was
+  when it's opened again.
+
+A log in another form (a notebook, a spreadsheet) comes in as CSV, with the
+columns of the download.
+
 ## Adding a vehicle
 
 Somebody who signs in for the first time is asked one thing: what do you
@@ -116,8 +136,8 @@ The photos go to Anthropic's API, without metadata. So does what somebody types
 when they add a vehicle, but not its number plate. A number plate or part of
 a card number on a bill can still be in the picture. Each person has a monthly
 budget for this (`GARAGE_MONTHLY_LIMIT_USD`, $5); a fill costs about $0.03 by
-list price. Looking up a vehicle counts too; what that costs hasn't been
-measured yet. When the budget is used up, or without an API key, the app works
+list price. Looking up a vehicle counts too: the first one cost $0.13, and its
+answer is kept. When the budget is used up, or without an API key, the app works
 and you type the numbers.
 
 [Quits](/services/quits/#the-claude-key-and-its-limits) uses a copy of the same
