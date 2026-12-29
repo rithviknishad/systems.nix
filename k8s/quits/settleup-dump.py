@@ -30,7 +30,12 @@ async def main() -> None:
                     "currency": group.get("convertedToCurrency"),
                     "me": link.get("member") if isinstance(link, dict) else None,
                     "members": [
-                        {"id": i, "name": m.get("name"), "active": bool(m.get("active", True))}
+                        {
+                            "id": i,
+                            "name": m.get("name"),
+                            "active": bool(m.get("active", True)),
+                            "weight": str(m.get("defaultWeight", "1")),
+                        }
                         for i, m in members.items()
                         if isinstance(m, dict)
                     ],

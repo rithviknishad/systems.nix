@@ -74,6 +74,14 @@ get in with nothing but the link.
 - **A name belongs to the first phone that taps it.** Another phone has to be let
   in, by the first one or by somebody in the group. Somebody else can let it into
   that one group only.
+- **One person is one profile** with one UPI ID, in all their groups. Joining one
+  group never opens another: somebody in the other one has to let them in. Only
+  the person themselves can change their UPI ID, and their groups see it change.
+- **Admins** can delete a group, choose admins and take people out. A deleted
+  group can be brought back for 30 days; then it and its photos are gone, also
+  from the backups once those have rotated out.
+- **Public doors are rate-limited** per address (Cloudflare's
+  `CF-Connecting-IP`): joining, asking to be let in, signing in.
 - **Passkeys are optional**, and belong to the host name. Changing
   `QUITS_ORIGIN` breaks them and every group link already sent.
 - **Out of the namespace** go only DNS and HTTPS to the internet. **In** come
