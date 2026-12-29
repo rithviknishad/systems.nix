@@ -36,4 +36,3 @@ the story is told in one place. Add new entries at the top of their table.
 | Hardware | headless's NVMe reports SMART FAILED at 103% of rated endurance, so it holds no state. | [headless notes](/platform/fleet/#headless-notes) |
 | Storage | avocado's ZFS pool stripes two disks with no redundancy: losing either loses everything. | [Storage](/platform/storage/) |
 | Cameras | ONVIF cameras have quirks of their own. | [ONVIF console gotchas](/services/onvif-console/#gotchas) |
-| App gallery | Tiles that don't show up, and why. | [App gallery troubleshooting](/services/apps/#troubleshooting) |

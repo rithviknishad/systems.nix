@@ -118,8 +118,7 @@ does, because Immich's first sign-up becomes admin.
    `*.rithviknishad.dev` catch-all already routes the name, so no host
    deploy is needed. The explicit entry in `modules/cloudflared.nix` goes
    live with the next `just deploy`, whenever that happens.
-5. `just mon-deploy`. Adds the Gatus probes and the backup alerts. The app
-   gallery tile appears on its own once the Ingress exists.
+5. `just mon-deploy`. Adds the Gatus probes and the backup alerts.
 6. Smoke test:
    - web login, and live updates (they ride a websocket)
    - adding a passkey
@@ -237,7 +236,7 @@ Valkey and Postgres pins follow upstream's compose file for the release.
   LoadBalancer IP straight to the pod with the node's own address, and
   kube-router rejected that, so the browser showed "connection refused". Only
   the server reaches Postgres, Valkey and ML.
-- **App gallery**: a **Moments** tile under Personal; [Pulse](/platform/pulse/)
+- **Apps page**: a star in [Everyday](/services/apps/); [Pulse](/platform/pulse/)
   counts the namespace by name.
 - Immich's Prometheus metrics (`IMMICH_TELEMETRY_INCLUDE`) are off for now.
 

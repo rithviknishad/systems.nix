@@ -1,9 +1,19 @@
 # apps.rithviknishad.dev -> the apps page on the site (docs/src/pages/apps.astro),
-# which took over from Homepage on 2026-12-29. Traefik answers by itself, with
-# no pod behind it, so this outlives Homepage. Every path goes to the page: old
-# deep links into Homepage have no equivalent there.
+# which took over from the Homepage gallery on 2026-12-29. Traefik answers by
+# itself, with no pod behind it. Every path goes to the page: old deep links
+# into Homepage have no equivalent there. The namespace keeps Homepage's name
+# so that removing Homepage never interrupted the redirect.
 #
 # 302, not 301: browsers keep a 301 for good, and the name may be reused.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: homepage
+  labels:
+    # Nothing runs here; anything that ever does gets the strict level.
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+---
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:

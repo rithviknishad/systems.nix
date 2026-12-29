@@ -56,7 +56,7 @@ beside it:
 | File | What it adds |
 |---|---|
 | `kustomization.yaml` | the settings, mars, the `restricted` pod security level, a volume for Postgres that outlives its claim |
-| `ingress.yaml` | the public name and the gallery tile |
+| `ingress.yaml` | the public name |
 | `networkpolicies.yaml` | default-deny in both directions |
 | `backup.yaml` | the nightly backup |
 

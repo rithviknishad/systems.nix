@@ -1629,30 +1629,17 @@ restic-secrets:
 restic-secrets-rekey:
     sops updatekeys secrets/restic.enc.yaml
 
-# --- App gallery (Homepage launcher) ------------------------------------------
-# The old launcher, superseded by https://systems.rithviknishad.dev/apps/:
-#   https://apps.rithviknishad.dev   redirects there (k8s/homepage/redirect.yaml)
-#   http://apps.avocado.local        still Homepage, LAN/tailnet via Traefik
-# Tiles come from `gethomepage.dev/*` annotations on each app's own Ingress, so
-# they go live with that app's deploy (e.g. `just mailpit-deploy`), not this one.
-# See docs/src/content/docs/services/apps.md.
+# --- apps.rithviknishad.dev (redirect) ----------------------------------------
+# The old app gallery's name. Traefik redirects it to the site's apps page,
+# https://systems.rithviknishad.dev/apps/ (docs/src/data/apps.mjs). See
+# docs/src/content/docs/services/apps.md.
 
-# Homepage reads its config at startup: bump `checksum/config` in
-# k8s/homepage/homepage.yaml after editing the ConfigMap, or the pod won't roll.
-# Deploy/upgrade the gallery (namespace, RBAC, config, Deployment, Ingress).
+# Apply the redirect (k8s/homepage: a namespace, a Middleware, an IngressRoute).
 apps-deploy:
     KUBECONFIG={{kubeconfig_path}} kubectl apply -k k8s/homepage
 
-# Show the state of the homepage namespace.
-apps-status:
-    KUBECONFIG={{kubeconfig_path}} kubectl -n homepage get pods,svc,ingress
-
-# Tail the Homepage logs (discovery/RBAC errors and widget failures land here).
-apps-logs:
-    KUBECONFIG={{kubeconfig_path}} kubectl -n homepage logs -f deploy/homepage
-
 # Needs the cloudflared login cert (cloudflared tunnel login) on this machine.
-# One-time: point the public gallery hostname at the tunnel.
+# One-time: point the old gallery's hostname at the tunnel.
 apps-dns:
     cloudflared tunnel route dns avocado apps.rithviknishad.dev
 

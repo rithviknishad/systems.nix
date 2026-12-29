@@ -728,9 +728,8 @@ the SPA's fallback would answer it with a 200. `care-box-tailnet` probes the
 [tailnet Service](#tailnet-tailscale-service-svccare-box)'s plug list, with
 Gatus resolving through `100.100.100.100`: the Service is up, avocado is
 allowed in, its ts.net certificate has > 10 days left, and the ABDM URL
-comes back rewritten to the tailnet origin. The app gallery
-(`apps.rithviknishad.dev`) has a static **CARE box** tile with a
-`siteMonitor` status dot ([Apps](/services/apps/)).
+comes back rewritten to the tailnet origin. The [apps page](/services/apps/) lights
+its **CARE box** star from the `care-box-fe` probe.
 
 ## Gotchas
 

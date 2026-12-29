@@ -381,11 +381,8 @@ Two independent pipelines push to ntfy across two topics:
 
 `networkpolicies.yaml` applies **default-deny ingress** to the namespace, then a
 minimal allow-list: all intra-namespace traffic, the ingress controller
-(Traefik in `kube-system`) → Grafana/Gatus, the kube-apiserver → the VM
-operator's validating webhook on `:9443`, and the [app gallery](/services/apps/)
-(`homepage` namespace) → Gatus `:8080` for the Status tile's up/down widget.
-That Gatus API is already public on `status.rithviknishad.dev`; nothing else in
-the namespace is opened to the gallery. The [pulse](/platform/pulse/) writer (`pulse`
+(Traefik in `kube-system`) → Grafana/Gatus, and the kube-apiserver → the VM
+operator's validating webhook on `:9443`. The [pulse](/platform/pulse/) writer (`pulse`
 namespace) may reach VMSingle `:8428` and Gatus `:8080` only
 (`allow-pulse-to-vmsingle`, `allow-pulse-to-gatus`); it publishes aggregates
 and can't be driven from outside. Egress is left open so scraping and

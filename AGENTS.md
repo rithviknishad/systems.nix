@@ -80,10 +80,9 @@ about any item you skip:
 6. **Pulse.** A new k8s namespace goes into `PULSE_PUBLIC_NAMESPACES` in
    `k8s/pulse/pulse.yaml`, or the landing page counts its pods as "other".
 7. Removing a service? Remove its Gatus endpoint, alerts, ingress, secrets,
-   gallery tile (static `services.yaml` entries in `k8s/homepage` don't go
-   away with the Ingress), its `docs/src/data/apps.mjs` entry, its
-   `PULSE_PUBLIC_NAMESPACES` entry, and docs too — dead probes cause alert noise,
-   which erodes trust in the ntfy topic.
+   its `docs/src/data/apps.mjs` entry, its `PULSE_PUBLIC_NAMESPACES` entry,
+   and docs too — dead probes cause alert noise, which erodes trust in the
+   ntfy topic.
 
 ## Validation (before finishing a change)
 

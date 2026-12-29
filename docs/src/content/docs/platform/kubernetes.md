@@ -109,7 +109,7 @@ unplanned. Don't bump them; retire instead.
 
 - redirect `photos.rithviknishad.dev` to `moments.rithviknishad.dev`
 - remove `k8s/immich/`, the `photos` line in `modules/cloudflared.nix`, its
-  Gatus probe, its app-gallery tile and `immich` in
+  Gatus probe, its `docs/src/data/apps.mjs` entry and `immich` in
   `PULSE_PUBLIC_NAMESPACES`
 - delete every docs mention of `photos` / the old Immich, this section
   included, and its landing-page entry. Moments' own docs never refer to it,
@@ -395,15 +395,12 @@ can only list namespaces, and only the writer gets the token. Stock images
 (`python:3.13-alpine`, `nginx-unprivileged`), no build; `just pulse-deploy`.
 Documented on its own [Pulse](/platform/pulse/) page.
 
-### App gallery (Homepage) — `k8s/homepage/`
+### The apps redirect — `k8s/homepage/`
 
-The old launcher, superseded by the site's own [apps page](/apps/).
-`https://apps.rithviknishad.dev` is now a Traefik redirect to that page
-(`redirect.yaml`), and [Homepage](https://gethomepage.dev) answers only on the LAN
-and tailnet at `http://apps.avocado.local`: one tile per public app, discovered
-from `gethomepage.dev/*` annotations on each Ingress with a read-only
-ClusterRole. Stateless. `just apps-deploy` applies both. Documented under
-[Apps](/services/apps/#the-old-gallery-homepage).
+No pods: a Traefik Middleware and IngressRoute that send
+`https://apps.rithviknishad.dev` to the site's own [apps page](/apps/), which
+replaced the Homepage gallery that used to run here. `just apps-deploy`.
+Documented under [Apps](/services/apps/#the-old-address).
 
 ## The monitoring workload
 

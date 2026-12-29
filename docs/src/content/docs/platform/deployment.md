@@ -283,7 +283,7 @@ All of these accept `host=` / `addr=` overrides (see
 just kubeconfig                    # once
 kubectl apply -k k8s/immich        # after creating k8s/immich/secret.yaml
 just mon-deploy                    # monitoring stack (infra telemetry)
-just apps-deploy                   # app gallery (apps.rithviknishad.dev)
+just apps-deploy                   # apps.rithviknishad.dev -> the apps page
 just mayfly-deploy                 # Mayfly: throwaway instances (mayfly.rithviknishad.dev)
 ```
 

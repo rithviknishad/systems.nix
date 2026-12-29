@@ -34,7 +34,7 @@ flowchart LR
 | Image | `careapps-plugs:local`, built on the box from `k8s/careapps/plugs/` and imported into k3s (no registry) |
 | Data / secrets | none |
 | Monitoring | Gatus group `ohcnetwork/careapps`, one probe per plug ([Monitoring](/platform/monitoring/)) |
-| Gallery tile | none on purpose: there is no page to browse, only module entry points |
+| [Apps page](/services/apps/) | not a star, on purpose: there is no page to browse, only module entry points |
 
 ## Plugs
 

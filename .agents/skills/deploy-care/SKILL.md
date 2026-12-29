@@ -225,12 +225,10 @@ long-running pods (exclude migration/bucket Jobs and backup CronJobs, or a
 completed Job reads as "down"). Ask before listing anything that is
 deliberately unlisted or VPN-only.
 
-> On avocado this is Homepage at `apps.rithviknishad.dev` (see
-> `docs/src/content/docs/services/apps.md`). Tiles come from `gethomepage.dev/*` annotations on the
-> `care` and `care-teleicu` Ingresses; their second hosts (`care-api`,
-> `care-teleicu-devices`) are static entries in `services.yaml` in
-> `k8s/homepage/homepage.yaml` (bump its `checksum/config`). The
-> maintenance skill has the annotation rules.
+> On avocado this is the site's apps page, `systems.rithviknishad.dev/apps/`: one
+> entry per app in `docs/src/data/apps.mjs` (see
+> `docs/src/content/docs/services/apps.md`). The site's build fails when a public
+> Ingress host is missing from it.
 
 ## Step 6 — Seed data (ask demo vs production — Step 0)
 

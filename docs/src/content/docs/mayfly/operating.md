@@ -158,7 +158,7 @@ CNAME, the Gatus probes, the recipes, `secrets/mayfly.enc.yaml` and its
 | `k8s/mayfly/priorityclass.yaml` | `mayfly-low` |
 | `k8s/mayfly/rbac.yaml` | ServiceAccount, `mayfly` + `mayfly-instance` ClusterRoles, `mayfly-self` Role |
 | `k8s/mayfly/fence-policy.yaml` | the ValidatingAdmissionPolicy + binding |
-| `k8s/mayfly/mayfly.yaml` | config, Deployment, Service, Ingress (gallery tile), reaper + warm CronJobs, NetworkPolicy |
+| `k8s/mayfly/mayfly.yaml` | config, Deployment, Service, Ingress, reaper + warm CronJobs, NetworkPolicy |
 | `k8s/mayfly/postgres.yaml` | the shared Postgres StatefulSet, Service and its NetworkPolicy (Mayfly + `mf-*` namespaces only) |
 | `k8s/mayfly/backup.yaml` | the audit log's nightly dump: `mayfly-db-backup` CronJob + `mayfly-db-backups` PVC (`local-path-retain`) |
 | `k8s/mayfly/secret.example.yaml` | shape of `secrets/mayfly.enc.yaml` |

@@ -174,7 +174,6 @@ flowchart LR
             care[care + teleicu]
             suchi[suchi]
             mailpit[mailpit]
-            apps[homepage]
             mayfly[mayfly + mf-* instances]
             metabase[metabase]
             garage[garage]
@@ -193,7 +192,7 @@ flowchart LR
     traefik -->|care*.rithviknishad.dev x5| care
     traefik -->|suchi.rithviknishad.dev| suchi
     traefik -->|mailpit.rithviknishad.dev| mailpit
-    traefik -->|apps.rithviknishad.dev| apps
+    traefik -.->|"apps.rithviknishad.dev (302)"| site["apps page<br/>on Cloudflare Pages"]
     traefik -->|mayfly + mf-*.rithviknishad.dev| mayfly
     traefik -->|metabase.rithviknishad.dev| metabase
     traefik -->|garage.rithviknishad.dev| garage
