@@ -1022,20 +1022,6 @@ kind: Ingress
 metadata:
   name: gatus
   namespace: monitoring
-  # Tile on https://apps.rithviknishad.dev (k8s/homepage, docs/src/content/docs/services/apps.md). The
-  # gatus widget shows up/down counts on the tile; Homepage fetches them
-  # server-side from the in-cluster Service, which networkpolicies.yaml (5)
-  # allows for the homepage namespace.
-  annotations:
-    gethomepage.dev/enabled: "true"
-    gethomepage.dev/group: Infrastructure
-    gethomepage.dev/weight: "30"
-    gethomepage.dev/name: Status
-    gethomepage.dev/description: Uptime checks (Gatus)
-    gethomepage.dev/icon: gatus.svg
-    gethomepage.dev/href: https://status.rithviknishad.dev
-    gethomepage.dev/widget.type: gatus
-    gethomepage.dev/widget.url: http://gatus.monitoring.svc:8080
 spec:
   rules:
     - host: status.avocado.local

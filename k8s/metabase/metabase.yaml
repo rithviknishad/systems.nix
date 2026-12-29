@@ -212,17 +212,6 @@ kind: Ingress
 metadata:
   name: metabase
   namespace: metabase
-  # Tile on https://apps.rithviknishad.dev (k8s/homepage,
-  # docs/src/content/docs/services/apps.md).
-  annotations:
-    gethomepage.dev/enabled: "true"
-    gethomepage.dev/group: Analytics
-    gethomepage.dev/weight: "10"
-    gethomepage.dev/name: Metabase
-    gethomepage.dev/description: BI over CARE and any Postgres
-    gethomepage.dev/icon: mdi-chart-box-outline
-    gethomepage.dev/href: https://metabase.rithviknishad.dev
-    gethomepage.dev/pod-selector: app.kubernetes.io/name=metabase
 spec:
   rules:
     - host: metabase.rithviknishad.dev

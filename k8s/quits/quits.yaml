@@ -127,17 +127,6 @@ kind: Ingress
 metadata:
   name: quits
   namespace: quits
-  # Tile on https://apps.rithviknishad.dev (k8s/homepage,
-  # docs/src/content/docs/services/apps.md).
-  annotations:
-    gethomepage.dev/enabled: "true"
-    gethomepage.dev/group: Personal
-    gethomepage.dev/weight: "60"
-    gethomepage.dev/name: Quits
-    gethomepage.dev/description: Split a bill with friends from a photo
-    gethomepage.dev/icon: mdi-receipt-text-outline
-    gethomepage.dev/href: https://quits.rithviknishad.dev
-    gethomepage.dev/pod-selector: app.kubernetes.io/name=quits
 spec:
   rules:
     - host: quits.rithviknishad.dev

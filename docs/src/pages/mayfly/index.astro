@@ -35,7 +35,7 @@ const fence = [
   { title: "Admission policy", text: "A ValidatingAdmissionPolicy confines every write to managed mf-* namespaces, checked before and after, so it can't adopt one by labelling it.", file: "k8s/mayfly/fence-policy.yaml" },
   { title: "Per instance", text: "ResourceQuota, LimitRange, default-deny NetworkPolicy (in from Traefik only; out to the internet and its database), no service account token, and a priority class that is evicted first.", file: "created by the engine" },
   { title: "Shared Postgres", text: "Instance roles aren't superusers and CONNECT is revoked from PUBLIC, so an instance can't reach another's database or a golden.", file: "k8s/mayfly/postgres.yaml" },
-  { title: "Templates", text: "Only workload kinds, an image allowlist, no host access, and no gallery tiles for instance Ingresses.", file: "the engine's policy pass" },
+  { title: "Templates", text: "Only workload kinds, an image allowlist, and no host access.", file: "the engine's policy pass" },
 ];
 ---
 

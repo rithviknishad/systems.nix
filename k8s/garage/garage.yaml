@@ -125,17 +125,6 @@ kind: Ingress
 metadata:
   name: garage
   namespace: garage
-  # Tile on https://apps.rithviknishad.dev (k8s/homepage,
-  # docs/src/content/docs/services/apps.md).
-  annotations:
-    gethomepage.dev/enabled: "true"
-    gethomepage.dev/group: Personal
-    gethomepage.dev/weight: "40"
-    gethomepage.dev/name: Garage
-    gethomepage.dev/description: Mileage and fuel spending from photos
-    gethomepage.dev/icon: mdi-gas-station
-    gethomepage.dev/href: https://garage.rithviknishad.dev
-    gethomepage.dev/pod-selector: app.kubernetes.io/name=garage
 spec:
   rules:
     - host: garage.rithviknishad.dev

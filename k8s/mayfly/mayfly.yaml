@@ -155,17 +155,6 @@ kind: Ingress
 metadata:
   name: mayfly
   namespace: mayfly
-  # Tile on https://apps.rithviknishad.dev (k8s/homepage, docs/src/content/docs/services/apps.md).
-  # Instance Ingresses never get these: the engine strips them.
-  annotations:
-    gethomepage.dev/enabled: "true"
-    gethomepage.dev/group: Infrastructure
-    gethomepage.dev/weight: "20"
-    gethomepage.dev/name: Mayfly
-    gethomepage.dev/description: Throwaway CARE instances · GitHub login
-    gethomepage.dev/icon: mdi-timer-sand
-    gethomepage.dev/href: https://mayfly.rithviknishad.dev
-    gethomepage.dev/pod-selector: app=mayfly
 spec:
   rules:
     - host: mayfly.rithviknishad.dev

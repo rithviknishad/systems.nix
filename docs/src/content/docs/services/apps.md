@@ -93,6 +93,3 @@ just apps-dns      # one-time: point apps.rithviknishad.dev at the tunnel
 
 Gatus probes the redirect itself (`apps.rithviknishad.dev`, group `public`: a
 302, not followed, plus TLS expiry).
-
-Some Ingresses still carry `gethomepage.dev/*` annotations. Nothing reads them any
-more; drop them the next time you change that Ingress.

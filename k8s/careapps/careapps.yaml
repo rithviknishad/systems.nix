@@ -49,7 +49,7 @@ spec:
 ---
 # Public via the Cloudflare Tunnel (modules/cloudflared.nix); paths are
 # forwarded unmodified. Only /plugs is routed: everything else on the host is
-# Traefik's 404. No gethomepage.dev tile: there is nothing to browse here
+# Traefik's 404. Not on the apps page: there is nothing to browse here
 # (no index page), only module entry points for CARE to load.
 apiVersion: networking.k8s.io/v1
 kind: Ingress

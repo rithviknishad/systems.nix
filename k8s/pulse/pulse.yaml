@@ -148,7 +148,7 @@ spec:
   selector: { app: pulse }
   ports: [{ name: http, port: 8080, targetPort: http }]
 ---
-# No gethomepage.dev tile: this is an API for the landing page, not an app.
+# Not on the apps page (notApps in docs/src/data/apps.mjs): it's an API, not an app.
 # The host rides the tunnel's *.rithviknishad.dev catch-all
 # (modules/cloudflared.nix); its DNS record comes from `just pulse-dns`.
 apiVersion: networking.k8s.io/v1

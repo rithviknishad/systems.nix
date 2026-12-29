@@ -447,17 +447,6 @@ kind: Ingress
 metadata:
   name: immich-server
   namespace: moments
-  # Tile on https://apps.rithviknishad.dev (k8s/homepage, docs/src/content/docs/services/apps.md).
-  # The selector covers the four long-running pods, not the backup Job's.
-  annotations:
-    gethomepage.dev/enabled: "true"
-    gethomepage.dev/group: Personal
-    gethomepage.dev/weight: "5"
-    gethomepage.dev/name: Moments
-    gethomepage.dev/description: Photos & videos (Immich v4)
-    gethomepage.dev/icon: immich.svg
-    gethomepage.dev/href: https://moments.rithviknishad.dev
-    gethomepage.dev/pod-selector: app.kubernetes.io/part-of=moments
 spec:
   rules:
     - host: moments.rithviknishad.dev
