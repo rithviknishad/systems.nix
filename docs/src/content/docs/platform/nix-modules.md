@@ -420,5 +420,5 @@ kill it. It asserts that `claude-code.nix` is imported too. Needs a one-time
   password (SSH key only) and admin work goes through root's key.
 - Authorized SSH keys for the user *and* for `root` (root keys let
   `nixos-anywhere` connect during install). Both accounts trust
-  the owner's key and a collaborator's (`tellmeY18`). The user also trusts a
-  second collaborator's two keys (`gigincg`); `root` doesn't.
+  the owner's key and a collaborator's (`tellmeY18`). The user also trusts
+  two more collaborators' keys (`gigincg`, `abhimanyurajeesh`); `root` doesn't.
