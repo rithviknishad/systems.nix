@@ -11,7 +11,7 @@ a map, where they happen, and says which one comes next. It's made for one
 person: one installation, one account. It works offline, sends alerts to the
 phone, and agents can plan the day through MCP.
 
-**Status:** live since 2026-12-28, version 0.4.0, with the AI and the voice on
+**Status:** live since 2026-12-28, version 0.5.0, with the AI and the voice on
 ([below](#ai-and-voice)).
 
 ```mermaid
@@ -98,6 +98,12 @@ counts every press as the full 90 seconds, $0.007, and ElevenLabs bills less.
 `BLIP_MONTHLY_LIMIT` is the most that all of it may cost in a month by that count,
 $10; after that you tap and type.
 
+**Places nearby** (0.5.0): "find food nearby", "the closest pharmacy", "biryani". The
+AI only names the kind of place; the phone finds the closest five in the map tiles
+that `blip-maps` keeps here, so no position leaves it. It works where an area is
+unlocked, up to 3 km away. The map has no ratings and hardly any opening hours, so
+each place has a button to Google Maps.
+
 To change a key:
 
 1. `just blip-secrets`: `ANTHROPIC_API_KEY`, or `ELEVENLABS_API_KEY` with the
@@ -158,7 +164,7 @@ version: the release is pinned in `base/`.
 
 ```sh
 just blip-backup-now       # an older version may not understand a migrated database
-just blip-upgrade 0.4.0    # then read the diff
+just blip-upgrade 0.6.0    # then read the diff
 just blip-deploy
 ```
 
