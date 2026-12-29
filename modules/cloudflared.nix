@@ -88,11 +88,9 @@ in
         # can't ride this tunnel for anonymous clients. See docs/src/content/docs/services/mailpit.md.
         "mailpit.rithviknishad.dev" = "http://localhost:80";
 
-        # App gallery (k8s/homepage) — a Homepage launcher listing every host
-        # above, with live cluster/host stats. Public with NO auth and NO
-        # Cloudflare Access, by the user's choice: it only links to hosts that
-        # are already public (each keeps its own gate) and the stats are
-        # homelab numbers. See docs/src/content/docs/services/apps.md for exactly what it discloses.
+        # The old app gallery's name. Traefik redirects it to the apps page on
+        # systems.rithviknishad.dev (k8s/homepage/redirect.yaml), so it needs
+        # no gate. See docs/src/content/docs/services/apps.md.
         "apps.rithviknishad.dev" = "http://localhost:80";
 
         # Mayfly (k8s/mayfly) — portal + MCP for throwaway CARE instances.

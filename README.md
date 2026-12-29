@@ -156,8 +156,8 @@ the read-only pulse endpoint in `k8s/pulse/`.
 
 Every publicly exposed app is listed, with live status, at
 <https://systems.rithviknishad.dev/apps/> (`docs/src/data/apps.mjs`; see
-[Apps](https://systems.rithviknishad.dev/services/apps/)). It takes over from the
-Homepage gallery at `apps.rithviknishad.dev` (`k8s/homepage/`).
+[Apps](https://systems.rithviknishad.dev/services/apps/)). `apps.rithviknishad.dev`
+redirects there.
 
 Throwaway CARE instances (fresh database, public URL, expiry) for agents over
 MCP and for people through a portal: **Mayfly** at

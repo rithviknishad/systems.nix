@@ -662,15 +662,17 @@ data:
         alerts:
           - type: ntfy
 
-      # Public app gallery (k8s/homepage), full edge path plus cert expiry.
-      # Gatus's Host header is apps.rithviknishad.dev, which is in Homepage's
-      # HOMEPAGE_ALLOWED_HOSTS; any other Host gets a 400.
+      # The old gallery's name, now a redirect to the site's apps page
+      # (k8s/homepage/redirect.yaml). Not followed: the site has its own probe,
+      # and this one is about the redirect itself.
       - name: apps.rithviknishad.dev
         group: public
-        url: "https://apps.rithviknishad.dev/api/healthcheck"
+        url: "https://apps.rithviknishad.dev/"
         interval: 5m
+        client:
+          ignore-redirect: true
         conditions:
-          - "[STATUS] == 200"
+          - "[STATUS] == 302"
           - "[CERTIFICATE_EXPIRATION] > 240h"
         alerts:
           - type: ntfy
@@ -947,7 +949,7 @@ spec:
         app.kubernetes.io/name: gatus
       annotations:
         # Bump to roll the pod when the config changes.
-        checksum/config: config-v53
+        checksum/config: config-v54
     spec:
       securityContext:
         runAsNonRoot: true

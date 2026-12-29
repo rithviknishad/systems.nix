@@ -68,12 +68,10 @@ about any item you skip:
    ones in `k8s/monitoring/`.
 3. **Ingress/exposure.** Local (`*.avocado.local`), Tailscale, or public via
    cloudflared — be deliberate; public exposure needs user confirmation.
-   Public services also get `gethomepage.dev/*` annotations on their Ingress
-   (always with an explicit https `href`) so they show up on the app gallery
-   at `apps.rithviknishad.dev` — see `docs/src/content/docs/services/apps.md`.
-   Then add the app to `docs/src/data/apps.mjs`, which puts it on
+   Public services also go in `docs/src/data/apps.mjs`, which puts them on
    `systems.rithviknishad.dev/apps/`: the site's build fails when a public
-   Ingress host is in neither `apps` nor `notApps` there.
+   Ingress host is in neither `apps` nor `notApps` there. See
+   `docs/src/content/docs/services/apps.md`.
 4. **Secrets** via sops (see below), never inline.
 5. **Docs** — golden rule #1; usually `platform/kubernetes.md` or a new
    page under `services/`, plus the landing page's services list

@@ -226,7 +226,7 @@ claims. Anything outside the zone returns `http_status:404`.
 | `careapps.rithviknishad.dev` | careapps `careapps-plugs` on `/plugs` only: static frontend-only CARE plugs, CORS `*`, no auth | [careapps](/services/careapps/) |
 | `suchi.rithviknishad.dev` | suchi `suchi` (own account auth) | [suchi](/services/suchi/) |
 | `mailpit.rithviknishad.dev` | Mailpit `mailpit` web inbox (own basic auth; SMTP not routed) | [Mailpit](/services/mailpit/) |
-| `apps.rithviknishad.dev` | Homepage `homepage` app gallery (no auth by design) | [App gallery](/services/apps/) |
+| `apps.rithviknishad.dev` | No pod: Traefik redirects it (302) to the [apps page](/apps/) on this site | [Apps](/services/apps/) |
 | `metabase.rithviknishad.dev` | Metabase `metabase` (own login; public links for shared dashboards) | [Metabase](/services/metabase/) |
 | `garage.rithviknishad.dev` | Garage `garage`: app (passkeys), `/mcp` + `/api/v1` (bearer token), `/healthz`. Reached through the **catch-all** rule; CNAME from `just garage-dns` | [Garage](/services/garage/) |
 | `blip.rithviknishad.dev` | Blip `blip-web`: app and `/api` (own login), `/mcp` (a key), `/tiles` and `/health/` (open). Reached through the **catch-all** rule; CNAME from `just blip-dns` | [Blip](/services/blip/) |
@@ -275,10 +275,8 @@ Notes:
   group link is the key to its group; see [Quits](/services/quits/#exposure).
 - The metrics/logs databases (VMSingle, VictoriaLogs) are **deliberately not**
   exposed through the tunnel — reach them over Tailscale.
-- The app gallery is public with **no auth at all**. It lists every host in
-  this table (including the Access-gated ONVIF console) and shows host and
-  cluster stats. See [App gallery](/services/apps/#security-and-whats-public) for
-  exactly what that discloses.
+- The [apps page](/apps/) is public with **no auth at all**, and lists the public
+  apps with their live status. It's part of this site, on Cloudflare Pages.
 - `care-box.rithviknishad.dev` is **not** on this tunnel. It's served by the
   Raspberry Pi lumine through its own tunnel `lumine`
   (`1e284975-…`, `lumine/cloudflared/config.yml`), so avocado being down
@@ -293,9 +291,7 @@ Notes:
 2. Create the DNS route once:
    `cloudflared tunnel route dns avocado <host>.rithviknishad.dev`.
 3. Add a matching k8s `Ingress` with that `host` (Traefik does the final hop).
-4. Add `gethomepage.dev/*` annotations to that Ingress so the app gets a tile
-   on `apps.rithviknishad.dev` (see [the old gallery](/services/apps/#adding-or-removing-a-tile)).
-5. Add the app to `docs/src/data/apps.mjs` so it's on the [apps page](/apps/)
+4. Add the app to `docs/src/data/apps.mjs` so it's on the [apps page](/apps/)
    (see [Apps](/services/apps/#adding-or-removing-an-app)). The site's build
    fails until you do.
 

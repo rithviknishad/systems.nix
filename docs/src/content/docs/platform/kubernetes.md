@@ -60,9 +60,9 @@ PersistentVolumes out of the host filesystem under `/var` — i.e. on the ZFS
 Traefik is the single ingress controller. Both the [Cloudflare
 Tunnel](/platform/networking/#cloudflare-tunnel-public-access) and Tailnet access funnel
 to Traefik on `:80`, which routes by `Host` header. Each workload just declares
-an `Ingress` with its public host. Public Ingresses also carry
-`gethomepage.dev/*` annotations, which put a tile for the app on the
-[app gallery](/services/apps/).
+an `Ingress` with its public host. Every public host also has an entry on the
+[apps page](/services/apps/#adding-or-removing-an-app), which the site's build
+checks.
 
 ## Workloads
 
@@ -397,14 +397,13 @@ Documented on its own [Pulse](/platform/pulse/) page.
 
 ### App gallery (Homepage) — `k8s/homepage/`
 
-[Homepage](https://gethomepage.dev) at `https://apps.rithviknishad.dev`: a
-public launcher with one tile per public app, grouped (Personal, CARE,
-Infrastructure, Dev Tools, TeleICU), plus live cluster and host stats. Tiles
-are discovered from `gethomepage.dev/*` annotations on each app's Ingress,
-using a read-only ClusterRole and k3s's bundled metrics-server. Stateless, with
-no auth by design. `just apps-deploy`. Documented on its own
-[Apps](/services/apps/#the-old-gallery-homepage) page, including exactly what it
-makes public. The site's own [apps page](/apps/) is taking over from it.
+The old launcher, superseded by the site's own [apps page](/apps/).
+`https://apps.rithviknishad.dev` is now a Traefik redirect to that page
+(`redirect.yaml`), and [Homepage](https://gethomepage.dev) answers only on the LAN
+and tailnet at `http://apps.avocado.local`: one tile per public app, discovered
+from `gethomepage.dev/*` annotations on each Ingress with a read-only
+ClusterRole. Stateless. `just apps-deploy` applies both. Documented under
+[Apps](/services/apps/#the-old-gallery-homepage).
 
 ## The monitoring workload
 

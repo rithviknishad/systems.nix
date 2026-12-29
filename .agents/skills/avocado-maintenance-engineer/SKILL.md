@@ -75,10 +75,10 @@ create alert noise, dead tiles make the gallery lie.
 shows on `https://systems.rithviknishad.dev/apps/`; `just site-check` fails
 until you do.
 
-**App gallery tile (every public service).** `https://apps.rithviknishad.dev`
-(Homepage, `k8s/homepage/`, deep dive in `docs/src/content/docs/services/apps.md`) lists every public
-service — including Access-gated ones. It auto-discovers tiles from
-`gethomepage.dev/*` annotations on Ingresses, so a new public Ingress gets:
+**Old app gallery tile (not needed for new services).** Homepage
+(`k8s/homepage/`) now answers only at `http://apps.avocado.local`;
+`https://apps.rithviknishad.dev` redirects to the apps page. Until it's removed,
+it discovers tiles from `gethomepage.dev/*` annotations on Ingresses:
 - `enabled: "true"`, `name`, `description`, `icon` (`mdi-*` or a
   dashboard-icons name), and an **explicit https `href`** — otherwise
   Homepage builds it from the first rule's host with `http://` (our Ingresses

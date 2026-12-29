@@ -1,4 +1,8 @@
-# Homepage — public app launcher / gallery for avocado on k3s.
+# Homepage — the old app launcher / gallery for avocado on k3s.
+#
+# SUPERSEDED 2026-12-29 by the site's own apps page
+# (https://systems.rithviknishad.dev/apps/, docs/src/data/apps.mjs). The public
+# name redirects there (redirect.yaml); this still answers on the LAN name.
 #
 # Homepage (https://gethomepage.dev) renders one tile per publicly exposed app,
 # grouped, with live pod status and cluster/host stats on top. Tiles are mostly
@@ -9,7 +13,7 @@
 # tile per Ingress.
 #
 # Deploy:   just apps-deploy        (kubectl apply -k k8s/homepage)
-# Public:   https://apps.rithviknishad.dev   Cloudflare tunnel, NO Access gate
+# Public:   https://apps.rithviknishad.dev   redirects to the apps page
 # LAN:      http://apps.avocado.local        Traefik by Host header
 # See docs/src/content/docs/services/apps.md.
 #
@@ -357,9 +361,8 @@ spec:
       port: 3000
       targetPort: http
 ---
-# Public via the Cloudflare tunnel (modules/cloudflared.nix), TLS at the edge,
-# no Cloudflare Access by choice. Deliberately carries NO gethomepage.dev
-# annotations: the gallery doesn't list itself.
+# LAN/tailnet only; the public name is redirect.yaml's. Deliberately carries NO
+# gethomepage.dev annotations: the gallery doesn't list itself.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -367,15 +370,6 @@ metadata:
   namespace: homepage
 spec:
   rules:
-    - host: apps.rithviknishad.dev
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: homepage
-                port: { number: 3000 }
     - host: apps.avocado.local
       http:
         paths:

@@ -140,7 +140,6 @@ export const unlisted = [
 
 // Public Ingress hosts that aren't on the page, and why. gen.mjs reads this.
 export const notApps = {
-  apps: "the old gallery's address",
   careapps: "files for CARE to load, nothing to browse",
   "care-teleicu-devices": "files for CARE to load, nothing to browse",
   "onvif-console": "an operator's tool, not for visitors",

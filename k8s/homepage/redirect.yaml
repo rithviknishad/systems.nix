@@ -1,0 +1,33 @@
+# apps.rithviknishad.dev -> the apps page on the site (docs/src/pages/apps.astro),
+# which took over from Homepage on 2026-12-29. Traefik answers by itself, with
+# no pod behind it, so this outlives Homepage. Every path goes to the page: old
+# deep links into Homepage have no equivalent there.
+#
+# 302, not 301: browsers keep a 301 for good, and the name may be reused.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: to-apps-page
+  namespace: homepage
+spec:
+  redirectRegex:
+    regex: ^.*$
+    replacement: https://systems.rithviknishad.dev/apps/
+    permanent: false
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: apps-redirect
+  namespace: homepage
+spec:
+  entryPoints: [web]
+  routes:
+    - kind: Rule
+      match: Host(`apps.rithviknishad.dev`)
+      middlewares:
+        - name: to-apps-page
+      # An IngressRoute needs a service; this built-in one is never reached.
+      services:
+        - kind: TraefikService
+          name: noop@internal

@@ -11,8 +11,10 @@ is a star, each group a constellation, and the five machines stand on the
 horizon below. It's a page of [this site](/start/this-site/), so it's hosted on
 Cloudflare and opens even when avocado is down.
 
-It takes over from the [Homepage gallery](#the-old-gallery-homepage) at
-`apps.rithviknishad.dev`, which still runs until it's retired.
+It took over from the [Homepage gallery](#the-old-gallery-homepage) on
+2026-12-29. `apps.rithviknishad.dev` now redirects here, whatever the path:
+Traefik answers with a 302 (`k8s/homepage/redirect.yaml`) and no pod is
+involved, so that name does need avocado to be up.
 
 ## What it shows
 
@@ -84,6 +86,12 @@ isn't an app (an API, files another app loads) goes in `notApps` with its reason
 
 ## The old gallery (Homepage)
 
+:::note[Superseded]
+It still runs, but only on the LAN and tailnet at `http://apps.avocado.local`.
+Nothing new needs a tile here. The rest of this page describes it as it was
+built, public name included, until it's removed from the cluster.
+:::
+
 A public launcher for everything avocado exposes. It runs Homepage on k3s under k8s/homepage/. Each public app gets a tile with a live pod-status dot and CPU/RAM. Cluster and host stats sit across…"
 sidebar:
   label: "App gallery"
@@ -109,7 +117,7 @@ flowchart TB
 
 | | |
 |---|---|
-| Public | `https://apps.rithviknishad.dev`. Cloudflare tunnel, **no auth, no Cloudflare Access** (by choice) |
+| Public | none any more: `https://apps.rithviknishad.dev` [redirects to the apps page](/apps/) |
 | LAN / tailnet | `http://apps.avocado.local`, or `curl -H "Host: apps.avocado.local" http://avocado` |
 | Image | `ghcr.io/gethomepage/homepage:v2.4.0`, pinned by digest |
 | Config | ConfigMap `homepage-config` in `k8s/homepage/homepage.yaml` |
@@ -287,9 +295,10 @@ memory.
 
 ### Monitoring
 
-Gatus probes `https://apps.rithviknishad.dev/api/healthcheck` in group `public`
-every 5 minutes, including TLS expiry, and alerts to `avocado-alerts`. The
-kubelet probes the same endpoint for readiness/liveness. See
+Gatus probes `https://apps.rithviknishad.dev/` in group `public` every 5
+minutes for the redirect (a 302, not followed) and TLS expiry, and alerts to
+`avocado-alerts`. Homepage itself has only the kubelet's readiness and liveness
+probes on `/api/healthcheck`. See
 [Monitoring](/platform/monitoring/).
 
 ### Troubleshooting
@@ -310,6 +319,7 @@ kubelet probes the same endpoint for readiness/liveness. See
 | Path | Purpose |
 |---|---|
 | `k8s/homepage/` | namespace, ServiceAccount + ClusterRole, ConfigMap, Deployment, Service, Ingress |
+| `k8s/homepage/redirect.yaml` | the redirect from `apps.rithviknishad.dev` to the apps page |
 | `k8s/*/…yaml` Ingresses | `gethomepage.dev/*` tile annotations, next to each app |
 | `k8s/monitoring/networkpolicies.yaml` | `allow-homepage-to-gatus` |
 | `k8s/monitoring/gatus.yaml` | `apps.rithviknishad.dev` probe |

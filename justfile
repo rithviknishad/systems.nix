@@ -1630,9 +1630,9 @@ restic-secrets-rekey:
     sops updatekeys secrets/restic.enc.yaml
 
 # --- App gallery (Homepage launcher) ------------------------------------------
-# Public launcher listing every exposed app, with cluster/host stats:
-#   https://apps.rithviknishad.dev   public (tunnel, no auth by design)
-#   http://apps.avocado.local        LAN/tailnet via Traefik
+# The old launcher, superseded by https://systems.rithviknishad.dev/apps/:
+#   https://apps.rithviknishad.dev   redirects there (k8s/homepage/redirect.yaml)
+#   http://apps.avocado.local        still Homepage, LAN/tailnet via Traefik
 # Tiles come from `gethomepage.dev/*` annotations on each app's own Ingress, so
 # they go live with that app's deploy (e.g. `just mailpit-deploy`), not this one.
 # See docs/src/content/docs/services/apps.md.
